@@ -1,0 +1,106 @@
+using Game.Core;
+using UnityEngine;
+
+namespace Game
+{
+    /// <summary>One place that turns every blade contact into sparks, sound, a pause and a camera kick of matching strength.</summary>
+    public sealed class ContactEffects : MonoBehaviour
+    {
+        [SerializeField] private ParticleSystem sparks;
+        [SerializeField] private ParticleSystem blood;
+        [SerializeField] private ParticleSystem flash;
+        [SerializeField] private AudioClip[] clashes;
+        [SerializeField] private AudioClip parry;
+        [SerializeField] private AudioClip hit;
+        [SerializeField] private AudioClip opened;
+        [SerializeField] private AudioClip decisive;
+        [SerializeField] private CameraRig cameraRig;
+
+        private AudioSource[] _voices;
+        private int _next;
+
+        private void Awake()
+        {
+            _voices = new AudioSource[4];
+            for (int i = 0; i < _voices.Length; i++)
+            {
+                var voice = new GameObject("Voice").AddComponent<AudioSource>();
+                voice.transform.SetParent(transform);
+                voice.spatialBlend = .7f;
+                voice.minDistance = 3f;
+                voice.playOnAwake = false;
+                _voices[i] = voice;
+            }
+        }
+
+        private void OnEnable() => Combatant.BladeContact += OnContact;
+        private void OnDisable() => Combatant.BladeContact -= OnContact;
+
+        private void OnContact(Combatant striker, Combatant victim, StrikeOutcome outcome, Vector3 point)
+        {
+            Vector3 away = (striker.transform.position - victim.transform.position).normalized;
+            switch (outcome)
+            {
+                case StrikeOutcome.Hit:
+                    Emit(blood, point, away, 16);
+                    Play(hit, point, 1f);
+                    GameTime.HitStop(.06f);
+                    cameraRig.Kick(.45f);
+                    break;
+                case StrikeOutcome.Decisive:
+                    Emit(blood, point, away, 44);
+                    Play(hit, point, 1f);
+                    Play(decisive, point, 1f);
+                    GameTime.HitStop(.13f);
+                    GameTime.SlowMotion(.35f, .6f);
+                    cameraRig.Kick(.6f);
+                    cameraRig.PushIn(1f);
+                    break;
+                case StrikeOutcome.Clashed:
+                    Emit(sparks, point, Vector3.up, 46);
+                    Emit(flash, point, Vector3.up, 1);
+                    Play(parry, point, .7f);
+                    Play(clashes[Random.Range(0, clashes.Length)], point, 1f);
+                    GameTime.HitStop(.08f);
+                    cameraRig.Kick(.5f);
+                    break;
+                case StrikeOutcome.Parried:
+                    Emit(sparks, point, away, 34);
+                    Emit(flash, point, away, 1);
+                    Play(parry, point, 1f);
+                    GameTime.HitStop(.09f);
+                    GameTime.SlowMotion(.45f, .45f);
+                    cameraRig.Kick(.35f);
+                    break;
+                case StrikeOutcome.Blocked:
+                case StrikeOutcome.GuardBroken:
+                    Emit(sparks, point, away, 18);
+                    Play(clashes[Random.Range(0, clashes.Length)], point, .8f);
+                    GameTime.HitStop(.04f);
+                    cameraRig.Kick(outcome == StrikeOutcome.Blocked ? .25f : .5f);
+                    break;
+            }
+            if (victim.Fighter.IsDead) GameTime.SlowMotion(.3f, 1.1f);
+            else if (victim.Fighter.IsOpen || striker.Fighter.IsOpen)
+            {
+                Play(opened, point, 1f);
+                GameTime.SlowMotion(.4f, .4f);
+                cameraRig.PushIn(.6f);
+            }
+        }
+
+        private static void Emit(ParticleSystem system, Vector3 point, Vector3 direction, int count)
+        {
+            system.transform.SetPositionAndRotation(point, Quaternion.LookRotation(direction + Vector3.up * .5f));
+            system.Emit(count);
+        }
+
+        private void Play(AudioClip clip, Vector3 point, float volume)
+        {
+            AudioSource voice = _voices[_next = (_next + 1) % _voices.Length];
+            voice.transform.position = point;
+            voice.pitch = Random.Range(.94f, 1.06f);
+            voice.PlayOneShot(clip, volume);
+        }
+    }
+}

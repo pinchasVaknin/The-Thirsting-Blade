@@ -1,0 +1,190 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace Game.EditorTools
+{
+    /// <summary>The scene that never unloads: player, camera, sky, light, sound and interface. Regions stream in around it.</summary>
+    internal static class MainScene
+    {
+        public const string SceneName = "Main";
+
+        public static void Build(params string[] regionPaths)
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Opening a scene unloads unused assets, so regions are loaded only now.
+            Object[] regions = System.Array.ConvertAll(regionPaths, path => (Object)Paths.Load<RegionDefinition>(path));
+            MakeLight();
+
+            var player = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>(Paths.Prefabs + "/Player.prefab"));
+            player.transform.position = ValeRegion.PlayerStart;
+            var combatant = player.GetComponent<Combatant>();
+
+            var view = new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+            view.gameObject.AddComponent<AudioListener>();
+            view.nearClipPlane = .12f;
+            view.farClipPlane = 260f;
+            view.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            view.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+
+            var systems = new GameObject("Systems");
+            Volume look = MakeVolume("Look", 0f, 1f, profile =>
+            {
+                profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
+                var color = profile.Add<ColorAdjustments>(true);
+                color.postExposure.Override(.55f);
+                color.contrast.Override(8f);
+                color.saturation.Override(6f);
+                var bloom = profile.Add<Bloom>(true);
+                bloom.threshold.Override(1.05f);
+                bloom.intensity.Override(.35f);
+                bloom.scatter.Override(.6f);
+                bloom.downscale.Override(BloomDownscaleMode.Quarter);
+                bloom.maxIterations.Override(4);
+                profile.Add<Vignette>(true).intensity.Override(.2f);
+            });
+            Volume snapshot = MakeVolume("SnapshotLook", 10f, 0f, profile =>
+            {
+                var focus = profile.Add<DepthOfField>(true);
+                focus.mode.Override(DepthOfFieldMode.Gaussian);
+                focus.gaussianStart.Override(9f);
+                focus.gaussianEnd.Override(20f);
+                focus.gaussianMaxRadius.Override(1f);
+                profile.Add<Vignette>(true).intensity.Override(.38f);
+            });
+            look.transform.SetParent(systems.transform);
+            snapshot.transform.SetParent(systems.transform);
+
+            var rig = systems.AddComponent<CameraRig>();
+            Paths.Wire(rig, ("view", view), ("player", combatant), ("snapshotLook", snapshot));
+            Paths.Wire(systems.AddComponent<EncounterDirector>(), ("cameraRig", rig));
+            Paths.Wire(player.GetComponent<PlayerController>(), ("cameraRig", rig));
+            systems.AddComponent<GameTime>();
+            systems.AddComponent<FrameMeter>();
+
+            Paths.Wire(systems.AddComponent<ContactEffects>(),
+                ("sparks", Burst("Sparks", "sparks", .012f, .035f, 2.5f, 7f, .35f, 1.2f, true)),
+                ("blood", Burst("Blood", "blood", .02f, .06f, .8f, 3f, .5f, 1.6f, false)),
+                ("flash", Burst("Flash", "sparks", .45f, .6f, 0f, .01f, .10f, 0f, false)),
+                ("clashes", PrefabSetup.Sounds("clash_0", "clash_1", "clash_2")), ("parry", PrefabSetup.Sound("parry")), ("hit", PrefabSetup.Sound("hit")),
+                ("opened", PrefabSetup.Sound("opened")), ("decisive", PrefabSetup.Sound("decisive")), ("cameraRig", rig));
+
+            var streamer = systems.AddComponent<RegionStreamer>();
+            Paths.Wire(streamer, ("regions", regions), ("player", player.transform));
+            var hud = new GameObject("Hud").AddComponent<Hud>();
+            Paths.Wire(hud, ("player", combatant), ("view", view));
+            Paths.Wire(systems.AddComponent<GameSession>(), ("streamer", streamer), ("player", combatant), ("hud", hud));
+            Paths.Wire(systems.AddComponent<SelfPlay>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
+
+            var wind = systems.AddComponent<AudioSource>();
+            wind.clip = PrefabSetup.Sound("wind");
+            wind.loop = true;
+            wind.volume = .16f;
+            Leaves(view.transform);
+            EditorSceneManager.SaveScene(scene, $"{Paths.Scenes}/{SceneName}.unity");
+        }
+
+        private static void MakeLight()
+        {
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.transform.rotation = Quaternion.Euler(27f, -128f, 0f);
+            sun.color = new Color(1f, .83f, .62f);
+            sun.intensity = 2.1f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = .92f;
+
+            var sky = Paths.Save(new Material(Shader.Find("Skybox/Procedural")), Paths.Materials + "/sky.mat");
+            sky.SetFloat("_SunSize", .045f);
+            sky.SetFloat("_AtmosphereThickness", 1.25f);
+            sky.SetColor("_SkyTint", new Color(.50f, .47f, .46f));
+            sky.SetColor("_GroundColor", new Color(.44f, .42f, .40f));
+            sky.SetFloat("_Exposure", 1.05f);
+            RenderSettings.skybox = sky;
+            RenderSettings.sun = sun;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(.66f, .74f, .90f);
+            RenderSettings.ambientEquatorColor = new Color(.60f, .58f, .55f);
+            RenderSettings.ambientGroundColor = new Color(.30f, .27f, .22f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color(.66f, .69f, .72f);
+            RenderSettings.fogDensity = .0085f;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+        }
+
+        private static Volume MakeVolume(string name, float priority, float weight, System.Action<VolumeProfile> fill)
+        {
+            string path = $"{Paths.Settings}/{name}.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            fill(profile);
+            foreach (VolumeComponent part in profile.components) AssetDatabase.AddObjectToAsset(part, profile);
+            EditorUtility.SetDirty(profile);
+            var volume = new GameObject(name).AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = priority;
+            volume.weight = weight;
+            volume.sharedProfile = profile;
+            return volume;
+        }
+
+        private static ParticleSystem Burst(string name, string material, float minSize, float maxSize, float minSpeed, float maxSpeed, float life, float gravity, bool streaks)
+        {
+            var system = new GameObject(name).AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = system.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(minSpeed, maxSpeed);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * .4f, life);
+            main.gravityModifier = gravity;
+            main.maxParticles = 120;
+            ParticleSystem.EmissionModule emission = system.emission;
+            emission.enabled = false;
+            ParticleSystem.ShapeModule shape = system.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 48f;
+            shape.radius = .01f;
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = ArtSetup.Material(material);
+            renderer.renderMode = streaks ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
+            renderer.lengthScale = 1.5f;
+            renderer.velocityScale = .035f;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return system;
+        }
+
+        private static void Leaves(Transform view)
+        {
+            var system = new GameObject("Drifting leaves").AddComponent<ParticleSystem>();
+            system.transform.SetParent(view, false);
+            system.transform.localPosition = new Vector3(0f, 4f, 9f);
+            ParticleSystem.MainModule main = system.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startSize = new ParticleSystem.MinMaxCurve(.035f, .075f);
+            main.startSpeed = 0f;
+            main.startLifetime = 9f;
+            main.gravityModifier = .02f;
+            main.maxParticles = 60;
+            ParticleSystem.EmissionModule emission = system.emission;
+            emission.rateOverTime = 5f;
+            ParticleSystem.ShapeModule shape = system.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(22f, 4f, 18f);
+            ParticleSystem.NoiseModule noise = system.noise;
+            noise.enabled = true;
+            noise.strength = .5f;
+            noise.frequency = .3f;
+            noise.quality = ParticleSystemNoiseQuality.Low;
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = ArtSetup.Material("falling_leaf");
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+        }
+    }
+}

@@ -1,0 +1,210 @@
+using Game.Core;
+using UnityEngine;
+
+namespace Game
+{
+    /// <summary>Where the sword is, relative to the fighter's feet and facing: guard position, blade and edge directions, torso twist.</summary>
+    public struct SwordPose
+    {
+        public Vector3 Guard;
+        public Quaternion Rotation;
+        public float Twist;
+        public float Lean;
+        /// <summary>1 when the left hand has let go of the handle.</summary>
+        public float Free;
+        /// <summary>Where the free arm is: 1 raised in front of the chest, -1 its elbow pulled back. It stays bent all the way.</summary>
+        public float Arm;
+        /// <summary>How far the hips go ahead of the feet, metres.</summary>
+        public float Step;
+
+        public SwordPose(Vector3 guard, Vector3 blade, Vector3 edge, float twist, float lean = 0f)
+        {
+            Guard = guard;
+            Rotation = Quaternion.LookRotation(blade, -edge);
+            Twist = twist;
+            Lean = lean;
+            Free = Arm = Step = 0f;
+        }
+
+        public static SwordPose Blend(in SwordPose a, in SwordPose b, float t) => new SwordPose
+        {
+            Guard = Vector3.LerpUnclamped(a.Guard, b.Guard, t),
+            Rotation = Quaternion.SlerpUnclamped(a.Rotation, b.Rotation, t),
+            Twist = Mathf.LerpUnclamped(a.Twist, b.Twist, t),
+            Lean = Mathf.LerpUnclamped(a.Lean, b.Lean, t),
+            Free = Mathf.LerpUnclamped(a.Free, b.Free, t), Arm = Mathf.LerpUnclamped(a.Arm, b.Arm, t), Step = Mathf.LerpUnclamped(a.Step, b.Step, t)
+        };
+
+        /// <summary>One smooth curve from a through b (at half time) to c, without a corner at b.</summary>
+        public static SwordPose Through(in SwordPose a, in SwordPose b, in SwordPose c, float t) =>
+            Blend(Blend(a, b, t * 2f), Blend(b, c, t * 2f - 1f), Mathf.SmoothStep(0f, 1f, (t - .25f) * 2f));
+    }
+
+    /// <summary>The kenjutsu vocabulary: every stance and cut as a few key poses. x = right, y = up, z = forward, metres.</summary>
+    public static class SwordPoses
+    {
+        public static readonly SwordPose Ready = Pose(.02f, 1.08f, .42f, -.05f, .50f, .86f, 0f, -.86f, .5f, 8f);
+        /// <summary>At ease, in the right hand alone: the arm hangs, the point looks at the ground in front.</summary>
+        public static readonly SwordPose Lowered = Pose(.225f, .82f, .17f, .05f, -.56f, .82f, 0f, -.82f, -.56f, 5f);
+        public static readonly SwordPose Staggered = Pose(.34f, 1.16f, .22f, .72f, .62f, .30f, .3f, -.6f, .7f, 26f, -12f);
+
+        /// <summary>Balance lost: the sword hangs away from the body and nothing covers the chest.</summary>
+        public static readonly SwordPose Opened = Pose(.33f, .92f, .27f, .60f, -.55f, .58f, .5f, -.4f, -.7f, 34f, 16f);
+
+        /// <summary>Key poses are given for the right side at these angles; the left side mirrors them and everything between is blended.</summary>
+        private static readonly float[] Angles = { 0f, 90f, 135f, 180f };
+
+        private static readonly SwordPose[] Guards =
+        {
+            // Across the line of a cut from above: a blade that points at the opponent lies in the same plane and lets it through.
+            Pose(.16f, 1.66f, .40f, -.94f, .04f, .34f, .1f, .9f, .4f, 6f, -4f),
+            Pose(.29f, 1.22f, .38f, .10f, .97f, .20f, .9f, 0f, .4f, 24f),
+            Pose(.20f, 1.02f, .42f, .68f, .45f, .55f, .6f, -.75f, -.1f, 26f, 4f),
+            Pose(.20f, .92f, .46f, .82f, -.34f, .46f, -.3f, -.94f, -.17f, 20f, 8f)
+        };
+
+        /// <summary>A cut from below is swept aside: the blade comes from the left, low, and carries it off to the right.</summary>
+        private static readonly SwordPose SweepFrom = Mirror(Guards[3]);
+        /// <summary>Where the sweep ends when it has steel to throw away.</summary>
+        private static readonly SwordPose SweptAside = Pose(.27f, 1.10f, .42f, .90f, .06f, .42f, .1f, -.98f, -.1f, 40f, 0f);
+
+        // each cut: raised, passing through the target, finished
+        private static readonly SwordPose[][] Cuts =
+        {
+            new[]
+            {
+                Pose(.05f, 1.72f, .12f, .05f, .62f, -.78f, 0f, .78f, .62f, 12f, -11f),
+                Pose(0f, 1.44f, .62f, 0f, .42f, .91f, 0f, -.91f, .42f, 0f, 6f),
+                Pose(-.01f, .94f, .54f, -.02f, -.35f, .94f, 0f, -.94f, -.35f, -6f, 19f)
+            },
+            new[]
+            {
+                Pose(.32f, 1.35f, .22f, .55f, .62f, -.56f, .75f, -.1f, .6f, 50f, -5f),
+                Pose(.02f, 1.28f, .61f, -.02f, .10f, .99f, -1f, -.15f, 0f, 0f, 5f),
+                Pose(-.24f, .97f, .46f, -.76f, -.28f, .59f, -.50f, -.82f, -.28f, -50f, 13f)
+            },
+            new[]
+            {
+                Pose(.26f, .92f, .26f, .80f, -.42f, .42f, .2f, .3f, .9f, 50f, 10f),
+                Pose(.02f, 1.18f, .60f, 0f, .04f, 1f, -.75f, .65f, 0f, 0f, 5f),
+                Pose(-.26f, 1.46f, .38f, -.58f, .66f, .48f, -.80f, -.58f, -.17f, -42f, -4f)
+            },
+            new[]
+            {
+                Pose(.06f, .90f, .42f, .16f, -.50f, .85f, 0f, .72f, .62f, 24f, 14f),
+                Pose(.02f, 1.16f, .60f, 0f, .06f, 1f, 0f, 1f, -.06f, 0f, 4f),
+                Pose(-.02f, 1.54f, .44f, -.05f, .86f, .50f, 0f, .50f, -.86f, -12f, -9f)
+            }
+        };
+
+        // One hand reaches further than two. The left arm is raised bent in front of the chest, and its elbow pulled back brings the right shoulder forward.
+
+        /// <summary>The point goes back over the right shoulder and round behind, so the blade already flies when the cut begins.</summary>
+        private static readonly SwordPose Swing = OneHand(Pose(.36f, 1.36f, .12f, .12f, .52f, -.85f, .47f, .72f, .51f, 30f, -4f), .5f, -.04f);
+
+        /// <summary>From behind the right hip, close past the knee, up through the opponent; the body leans away from its own cut.</summary>
+        private static readonly SwordPose[] Rising =
+        {
+            OneHand(Pose(.44f, .86f, -.15f, .41f, -.19f, -.89f, .61f, -.66f, .43f, 46f, 9f), 1f, -.05f),
+            OneHand(Pose(.15f, 1.07f, .68f, .08f, -.31f, .95f, -.31f, .89f, .34f, 0f, 3f), .1f, .07f),
+            OneHand(Pose(.01f, 1.63f, .49f, -.09f, .91f, .40f, -.86f, .13f, -.49f, -30f, -17f), -1f, .06f)
+        };
+
+        /// <summary>The sword is drawn back past the ribs while the chest goes forward, then the whole side of the body follows it in.</summary>
+        private static readonly SwordPose[] Thrusts =
+        {
+            OneHand(Pose(.33f, 1.07f, .00f, -.10f, .08f, .99f, .1f, -1f, .08f, 46f, -3f), 1f, -.10f),
+            OneHand(Pose(.20f, 1.12f, .60f, -.08f, .08f, 1f, 0f, -1f, .08f, 2f, 7f), .1f, .07f),
+            OneHand(Pose(.08f, 1.15f, 1.02f, -.05f, .08f, 1f, 0f, -1f, .08f, -38f, 13f), -1f, .15f)
+        };
+
+        /// <summary>The blade held to the given side; <paramref name="extent"/> 0 rests it in the middle, point to the opponent.</summary>
+        public static SwordPose Guard(BladeLine line, float extent)
+        {
+            Find(line, out int i, out float t);
+            SwordPose pose = SwordPose.Blend(Guards[i], Guards[i + 1], t);
+            // Above, the blade lies across, so it cannot meet its mirror in the middle: straight up belongs to the left, where
+            // both arms have it easy, and a little to the right of that the point is turned over.
+            // Straight down it is the same, and belongs to the right, where the sweep ends.
+            float left = i == 0 ? Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(8f, 26f, line.Angle))
+                : line.Angle < 0f ? Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(154f, 172f, -line.Angle)) : 0f;
+            return SwordPose.Blend(Ready, SwordPose.Blend(pose, Mirror(pose), left), extent);
+        }
+
+        /// <summary>How much a guard is one against a cut from below, which is swept aside and not just met.</summary>
+        public static float Sweeps(BladeLine line) => line.IsThrust ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(145f, 165f, Mathf.Abs(line.Angle)));
+
+        /// <summary>The low guard in motion.</summary>
+        /// <param name="swept">0 when the blade is still on the left, 1 when it has arrived.</param>
+        /// <param name="thrown">How far it goes on to the right with the steel it met.</param>
+        public static SwordPose Sweep(in SwordPose guard, float swept, float thrown) => SwordPose.Blend(SwordPose.Blend(SweepFrom, guard, swept), SweptAside, thrown);
+
+        public static SwordPose Raised(BladeLine line) => Key(line, 0);
+
+        /// <summary>A cut straight from below is swung with one hand.</summary>
+        private static bool Rises(BladeLine line) => !line.IsThrust && Mathf.Abs(line.Angle) > 157.5f;
+
+        /// <summary>From wherever the sword is to where the cut begins; <paramref name="t"/> 0..1, a little over when it coils.</summary>
+        public static SwordPose Windup(in SwordPose from, BladeLine line, float t)
+        {
+            if (Rises(line)) return SwordPose.Through(from, Swing, Rising[0], t);
+            SwordPose raised = Key(line, 0);
+            // From high to low the sword comes down in front of the body: straight across the chest the left arm has no room.
+            float room = line.IsThrust || Mathf.Abs(line.Angle) <= 112.5f ? 0f : Mathf.InverseLerp(1.2f, 1.5f, from.Guard.y);
+            return room <= 0f ? SwordPose.Blend(from, raised, t) : SwordPose.Through(from, SwordPose.Blend(SwordPose.Blend(from, raised, .5f), Ready, room), raised, t);
+        }
+
+        /// <summary>The blade along its cut; <paramref name="t"/> 0..1 gathers speed, is fastest at the target, and runs out.</summary>
+        public static SwordPose Cut(BladeLine line, float t)
+        {
+            t = .8f * Mathf.SmoothStep(0f, 1f, t) + .2f * t * t;
+            return SwordPose.Through(Key(line, 0), Key(line, 1), Key(line, 2), t);
+        }
+
+        private static SwordPose Key(BladeLine line, int key)
+        {
+            if (line.IsThrust) return Thrusts[key];
+            if (Rises(line)) return Rising[key];
+            Find(line, out int i, out float t);
+            return Side(SwordPose.Blend(Cuts[i][key], Cuts[i + 1][key], t), line);
+        }
+
+        private static void Find(BladeLine line, out int index, out float t)
+        {
+            float angle = Mathf.Abs(line.Angle);
+            index = angle < Angles[1] ? 0 : angle < Angles[2] ? 1 : 2;
+            t = Mathf.InverseLerp(Angles[index], Angles[index + 1], angle);
+        }
+
+        /// <summary>
+        /// Mirrors a right-hand pose for the left. Near straight up and straight down the two sides meet in the middle,
+        /// so that carrying the blade across never makes it jump.
+        /// </summary>
+        private static SwordPose Side(SwordPose pose, BladeLine line)
+        {
+            float angle = Mathf.Abs(line.Angle), edge = Mathf.Min(angle, 180f - angle) / 25f;
+            if (line.Angle >= 0f && edge >= 1f) return pose;
+            float left = edge >= 1f ? 1f : line.Angle < 0f ? .5f + .5f * edge : .5f - .5f * edge;
+            return SwordPose.Blend(pose, Mirror(pose), left);
+        }
+
+        private static SwordPose Mirror(SwordPose pose)
+        {
+            pose.Guard.x = -pose.Guard.x;
+            pose.Rotation = new Quaternion(pose.Rotation.x, -pose.Rotation.y, -pose.Rotation.z, pose.Rotation.w);
+            pose.Twist = -pose.Twist;
+            return pose;
+        }
+
+        private static SwordPose OneHand(SwordPose pose, float arm, float step)
+        {
+            pose.Free = 1f;
+            pose.Arm = arm;
+            pose.Step = step;
+            return pose;
+        }
+
+        private static SwordPose Pose(float x, float y, float z, float bx, float by, float bz, float ex, float ey, float ez, float twist, float lean = 0f) =>
+            new SwordPose(new Vector3(x, y, z), new Vector3(bx, by, bz), new Vector3(ex, ey, ez), twist, lean);
+    }
+}

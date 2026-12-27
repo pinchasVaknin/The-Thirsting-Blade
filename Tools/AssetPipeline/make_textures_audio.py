@@ -1,0 +1,87 @@
+"""Generates every tileable texture and sound effect. Usage: python make_textures_audio.py <Assets/Game/Art>"""
+import sys, os, wave
+import numpy as np
+from PIL import Image
+
+ART = sys.argv[1]
+TEX, AUD = os.path.join(ART, "Textures"), os.path.join(ART, "Audio")
+os.makedirs(TEX, exist_ok=True); os.makedirs(AUD, exist_ok=True)
+N = 512
+rng = np.random.default_rng(7)
+
+def noise(beta, stretch=(1, 1), seed=0):
+    """Tileable spectral noise in 0..1; a higher beta is smoother."""
+    r = np.random.default_rng(seed)
+    fy, fx = np.meshgrid(np.fft.fftfreq(N) * N * stretch[1], np.fft.fftfreq(N) * N * stretch[0], indexing="ij")
+    f = np.hypot(fx, fy); f[0, 0] = 1
+    s = np.fft.fft2(r.standard_normal((N, N))) / f ** beta; s[0, 0] = 0
+    a = np.fft.ifft2(s).real
+    lo, hi = np.percentile(a, [1, 99])
+    return np.clip((a - lo) / (hi - lo), 0, 1)
+
+def mix(a, b, t): return np.array(a)[None, None] * (1 - t[..., None]) + np.array(b)[None, None] * t[..., None]
+
+def save(name, rgb, height, strength, smooth):
+    """Writes albedo (alpha = smoothness) and an OpenGL normal map."""
+    a = np.dstack([np.clip(rgb, 0, 1), np.clip(np.broadcast_to(smooth, (N, N)), 0, 1)])
+    Image.fromarray((a * 255).astype(np.uint8), "RGBA").save(f"{TEX}/{name}.png")
+    dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * strength
+    dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * strength
+    n = np.dstack([-dx, dy, np.ones_like(dx)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+    Image.fromarray(((n * .5 + .5) * 255).astype(np.uint8), "RGB").save(f"{TEX}/{name}_n.png")
+
+y, x = np.mgrid[0:N, 0:N] / N
+big, mid, fine = noise(1.6, seed=1), noise(1.1, seed=2), noise(.5, seed=3)
+
+save("grass", mix((.13, .19, .06), (.33, .37, .13), .55 * mid + .45 * fine) * (.8 + .35 * big[..., None]), .5 * mid + .5 * fine, 5, .08)
+peb = np.clip((noise(.9, seed=5) - .68) * 4, 0, 1)
+save("dirt", mix((.24, .17, .11), (.45, .35, .24), .6 * big + .4 * fine) * (1 - .15 * peb[..., None]) + .1 * peb[..., None], .4 * mid + .25 * fine + .6 * peb, 6, .12)
+leaf = noise(.8, seed=8)
+save("forest", mix((.12, .10, .05), (.40, .24, .10), leaf * fine) * (.75 + .5 * mid[..., None]), leaf * .7 + fine * .3, 7, .1)
+save("rock", mix((.22, .22, .21), (.50, .49, .46), .6 * mid + .4 * fine) * mix((1, 1, 1), (.72, .82, .58), np.clip(big * 1.6 - .8, 0, 1)), .7 * mid + .3 * fine, 9, .2)
+grain = noise(.9, (1, 14), 11); g2 = noise(.6, (1, 40), 12)
+save("wood", mix((.10, .06, .035), (.33, .21, .12), .6 * grain + .4 * g2), .6 * grain + .4 * g2, 4, .25)
+save("lacquer", mix((.42, .05, .03), (.60, .11, .06), .5 * grain + .5 * big), grain, 1.5, .5)
+save("plaster", mix((.72, .67, .57), (.86, .82, .72), .7 * big + .3 * fine), .3 * mid + .3 * fine, 2, .1)
+straw, s2 = noise(.7, (14, 1), 14), noise(.4, (40, 1), 15)
+save("thatch", mix((.20, .15, .08), (.52, .42, .25), .5 * straw + .5 * s2), .5 * straw + .5 * s2, 8, .05)
+weave = .5 + .25 * np.sin(x * 2 * np.pi * 128) + .25 * np.sin(y * 2 * np.pi * 128)
+save("fabric", mix((.62, .62, .62), (.95, .95, .95), .45 * weave + .55 * mid), weave * .5 + mid, 2, .08)
+bam = np.exp(-((y * 4 % 1 - .5) / .025) ** 2)
+save("bamboo", mix((.22, .33, .10), (.45, .55, .20), .6 * noise(1, (1, 10), 17) + .4 * big) * (1 - .5 * bam[..., None]), bam, 5, .45)
+grid = np.maximum((np.abs(x * 4 % 1 - .5) > .46), (np.abs(y * 6 % 1 - .5) > .45)).astype(float)
+save("shoji", mix((.92, .86, .72), (.13, .08, .05), grid) * (.92 + .1 * fine[..., None]), grid, 4, .1)
+wrap = np.abs(((x * 8 + y * 8) % 1) - .5) + np.abs(((x * 8 - y * 8) % 1) - .5)
+save("tsuka", mix((.75, .70, .60), (.05, .05, .07), (wrap > .32).astype(float)), wrap, 5, .2)
+steel = noise(.8, (1, 30), 19)
+save("steel", mix((.60, .62, .65), (.78, .80, .83), steel), steel, .6, .82)
+Image.fromarray((np.clip(1 - np.hypot(x - .5, y - .5) * 2, 0, 1)[..., None] ** 1.6 * np.array([0, 0, 0, 255]) + np.array([255, 255, 255, 0])).astype(np.uint8), "RGBA").resize((128, 128)).save(f"{TEX}/soft_dot.png")
+
+# ---- audio ----
+SR = 44100
+def wav(name, s):
+    s = s / (np.abs(s).max() + 1e-9) * .85
+    with wave.open(f"{AUD}/{name}.wav", "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((s * 32767).astype("<i2").tobytes())
+def t(d): return np.arange(int(SR * d)) / SR
+def band(d, lo, hi, loop=False):
+    n = int(SR * d); f = np.fft.rfftfreq(n, 1 / SR); s = np.fft.rfft(rng.standard_normal(n))
+    return np.fft.irfft(s * np.exp(-((np.log(f + 1) - np.log((lo * hi) ** .5)) / np.log((hi / lo) ** .5)) ** 2), n)
+for i, base in enumerate((1850, 2130, 1640)):
+    k = t(1.1)
+    s = sum(a * np.sin(2 * np.pi * base * m * k + rng.random() * 6) * np.exp(-k * d) for m, a, d in ((1, 1, 6), (1.51, .8, 8), (2.27, .7, 11), (3.14, .5, 16), (4.4, .4, 24)))
+    wav(f"clash_{i}", s + 3 * band(1.1, 2500, 9000) / 1 * np.exp(-k * 60) * 3)
+k = t(1.6); wav("parry", sum(a * np.sin(2 * np.pi * f * k) * np.exp(-k * d) for f, a, d in ((2900, 1, 3.2), (4370, .7, 4), (6120, .4, 6), (1450, .4, 5))))
+for i in range(2):
+    k = t(.32); wav(f"swing_{i}", band(.32, 500 + 200 * i, 2600) * np.sin(np.pi * k / .32) ** 3)
+k = t(.35); wav("hit", band(.35, 120, 900) * np.exp(-k * 18) + .05 * np.sin(2 * np.pi * 85 * k) * np.exp(-k * 14))
+for i in range(3):
+    k = t(.18); wav(f"step_{i}", band(.18, 160 + 40 * i, 1300) * np.exp(-k * 28) * np.minimum(1, k * 200))
+k = t(.7); wav("draw", band(.7, 2500, 8000) * (k / .7) ** 1.5 * np.exp(-np.maximum(0, k - .5) * 25))
+k = t(8); wav("wind", band(8, 150, 700) * (1 + .5 * np.sin(2 * np.pi * k / 8) + .3 * np.sin(2 * np.pi * 3 * k / 8)))
+# balance lost: a deep drum. decisive cut: a rush of air into the drum. (own random stream, so earlier files stay the same)
+rng = np.random.default_rng(77)
+def drum(k, pitch): return np.sin(2 * np.pi * (pitch * k + 1.6 * (1 - np.exp(-k * 28)))) * np.exp(-k * 5.5)
+k = t(1.1); wav("opened", drum(k, 58) + .10 * band(1.1, 90, 500) / .3 * np.exp(-k * 16))
+k = t(1.0); wav("decisive", .8 * drum(k, 74) + .5 * band(1.0, 900, 5000) * np.exp(-((k - .04) / .05) ** 2) * 4)
+print("textures and audio done")

@@ -1,0 +1,146 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Game
+{
+    /// <summary>
+    /// One camera, three ways of looking: wide while travelling, close over the shoulder in a duel,
+    /// and short cinematic snapshots. Everything blends, nothing cuts except a snapshot.
+    /// </summary>
+    [DefaultExecutionOrder(200)]
+    public sealed class CameraRig : MonoBehaviour
+    {
+        [System.Serializable]
+        private struct Framing
+        {
+            public float distance, height, side, fieldOfView;
+
+            public static Framing Lerp(in Framing a, in Framing b, float t) => new Framing
+            {
+                distance = Mathf.Lerp(a.distance, b.distance, t), height = Mathf.Lerp(a.height, b.height, t),
+                side = Mathf.Lerp(a.side, b.side, t), fieldOfView = Mathf.Lerp(a.fieldOfView, b.fieldOfView, t)
+            };
+        }
+
+        [SerializeField] private Camera view;
+        [SerializeField] private Combatant player;
+        [SerializeField] private Volume snapshotLook;
+        [SerializeField] private Framing travel = new Framing { distance = 4.3f, height = 1.55f, side = .35f, fieldOfView = 58f };
+        [SerializeField] private Framing duel = new Framing { distance = 2.9f, height = 1.58f, side = .5f, fieldOfView = 50f };
+        [SerializeField, Tooltip("Degrees the duel camera swings out to the right, so the player never hides the opponent.")] private float duelSwing = 28f;
+        [SerializeField, Range(0f, 1f)] private float shakeStrength = .7f;
+
+        private float _pitch = 10f;
+        private float _duelBlend;
+        private float _trauma;
+        private float _pushIn;
+        private float _reach = 4f;
+        private Vector3 _pivot;
+        private bool _placed;
+        private int _rehearse = 5;
+
+        private Transform _snapA, _snapB;
+        private float _snapTime, _snapLength;
+
+        public float Yaw { get; private set; }
+        public bool InSnapshot => _snapLength > 0f;
+
+        public void Turn(Vector2 look)
+        {
+            Yaw += look.x;
+            _pitch = Mathf.Clamp(_pitch - look.y, -35f, 65f);
+        }
+
+        /// <summary>Adds shake from 0 (none) to 1 (violent). It fades by itself in real time.</summary>
+        public void Kick(float trauma) => _trauma = Mathf.Min(1f, _trauma + trauma);
+
+        /// <summary>Leans the view into a decisive moment, 0..1, and eases back by itself.</summary>
+        public void PushIn(float strength) => _pushIn = Mathf.Max(_pushIn, strength);
+
+        /// <summary>Frames two fighters from the side for a moment.</summary>
+        public void Snapshot(Transform first, Transform second, float seconds)
+        {
+            _snapA = first;
+            _snapB = second;
+            _snapTime = 0f;
+            _snapLength = seconds;
+        }
+
+        public void EndSnapshot() => _snapLength = 0f;
+
+        private void LateUpdate()
+        {
+            if (!player.isActiveAndEnabled) { _placed = false; return; }
+            float dt = Time.unscaledDeltaTime;
+            if (!_placed)
+            {
+                _placed = true;
+                Yaw = player.transform.eulerAngles.y;
+                _pivot = player.transform.position;
+            }
+            _pivot = Vector3.Lerp(_pivot, player.transform.position, Ease(16f, dt));
+            _trauma = Mathf.Max(0f, _trauma - dt * 1.9f);
+            _pushIn = Mathf.Max(0f, _pushIn - dt * 1.1f);
+
+            if (InSnapshot && (_snapTime += dt) >= _snapLength) EndSnapshot();
+            snapshotLook.weight = Mathf.MoveTowards(snapshotLook.weight, InSnapshot ? 1f : 0f, dt * 5f);
+            // The first use of a look makes the graphics card stop and prepare it. That happens here, while the screen is still dark.
+            if (_rehearse > 0) snapshotLook.weight = --_rehearse > 0 ? 1f : 0f;
+            Follow(dt);
+            if (InSnapshot) FrameSnapshot();
+            Shake();
+        }
+
+        private void Follow(float dt)
+        {
+            Combatant target = player.Target;
+            _duelBlend = Mathf.MoveTowards(_duelBlend, target != null ? 1f : 0f, dt * 1.6f);
+            if (target != null)
+            {
+                Vector3 line = target.transform.position + Vector3.up * 1.15f - (_pivot + Vector3.up * 1.45f);
+                float yaw = Mathf.Atan2(line.x, line.z) * Mathf.Rad2Deg - duelSwing;
+                Yaw = Mathf.LerpAngle(Yaw, yaw, Ease(6.5f, dt));
+                _pitch = Mathf.Lerp(_pitch, 9f, Ease(4f, dt));
+            }
+            Framing f = Framing.Lerp(travel, duel, Mathf.SmoothStep(0f, 1f, _duelBlend));
+            float close = Mathf.SmoothStep(0f, 1f, _pushIn);
+            f.fieldOfView -= 8f * close;
+            f.distance *= 1f - .12f * close;
+            Quaternion rotation = Quaternion.Euler(_pitch, Yaw, 0f);
+            Vector3 anchor = _pivot + Vector3.up * f.height;
+            Vector3 shoulder = anchor + rotation * Vector3.right * f.side;
+            Vector3 back = rotation * Vector3.back;
+
+            float free = f.distance;
+            if (Physics.SphereCast(anchor, .22f, (shoulder + back * f.distance - anchor).normalized, out RaycastHit hit, f.distance, Layers.Scenery, QueryTriggerInteraction.Ignore)) free = Mathf.Max(.6f, hit.distance);
+            // Pull in at once so walls never cut the view, ease back out.
+            _reach = free < _reach ? free : Mathf.Lerp(_reach, free, Ease(4f, dt));
+            view.transform.SetPositionAndRotation(Vector3.Lerp(anchor, shoulder, _reach / f.distance) + back * _reach, rotation);
+            view.fieldOfView = f.fieldOfView;
+        }
+
+        private void FrameSnapshot()
+        {
+            float t = _snapTime / _snapLength;
+            Vector3 a = _snapA.position, b = _snapB.position, line = b - a;
+            line.y = 0f;
+            Vector3 side = Vector3.Cross(Vector3.up, line.normalized);
+            // Low and close behind the challenger's hip, drifting: the blade in front, the player beyond.
+            Vector3 position = a - line.normalized * 1.25f + side * Mathf.Lerp(1.05f, .75f, t) + Vector3.up * Mathf.Lerp(1.0f, 1.15f, t);
+            Vector3 focus = Vector3.Lerp(a, b, .55f) + Vector3.up * 1.2f;
+            if (Physics.Raycast(position + Vector3.up * 3f, Vector3.down, out RaycastHit ground, 6f, Layers.Scenery)) position.y = Mathf.Max(position.y, ground.point.y + .35f);
+            view.transform.SetPositionAndRotation(position, Quaternion.LookRotation(focus - position));
+            view.fieldOfView = 38f;
+        }
+
+        private void Shake()
+        {
+            float amount = _trauma * _trauma * shakeStrength, t = Time.unscaledTime * 24f;
+            if (amount <= 0f) return;
+            view.transform.rotation *= Quaternion.Euler(Noise(t, 0f) * 1.8f * amount, Noise(t, 7f) * 1.8f * amount, Noise(t, 13f) * 2.4f * amount);
+        }
+
+        private static float Noise(float t, float seed) => Mathf.PerlinNoise(t, seed) * 2f - 1f;
+        private static float Ease(float rate, float dt) => 1f - Mathf.Exp(-rate * dt);
+    }
+}

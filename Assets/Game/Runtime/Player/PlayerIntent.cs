@@ -1,0 +1,25 @@
+using UnityEngine;
+
+namespace Game
+{
+    /// <summary>What the player wants this frame, whatever device (or test bot) it came from.</summary>
+    public struct PlayerIntent
+    {
+        public Vector2 Move;
+        public Vector2 Look;
+        public bool Run;
+        /// <summary>The grip is closed: sweeping the hand now cuts.</summary>
+        public bool Grip;
+        /// <summary>Pull a cut back before it falls.</summary>
+        public bool Feint;
+        public bool Thrust;
+        public bool Dodge;
+        public bool ToggleSword;
+        public bool Skip;
+    }
+
+    public interface IPlayerIntentSource
+    {
+        PlayerIntent Read();
+    }
+}

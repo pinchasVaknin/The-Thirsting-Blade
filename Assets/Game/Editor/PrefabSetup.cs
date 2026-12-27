@@ -1,0 +1,268 @@
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+
+namespace Game.EditorTools
+{
+    /// <summary>Weapons, characters and scenery prefabs, plus the data assets that describe them.</summary>
+    internal static class PrefabSetup
+    {
+        public static void Apply()
+        {
+            WeaponDefinition katana = MakeKatana();
+            FabricDefinition cotton = MakeFabric("HeavyCotton", f => { }), linen = MakeFabric("WornLinen", f => { f.weight = .32f; f.stiffness = 170f; f.pleats = 80f; f.rub = 22f; f.fall = 1.9f; });
+            // Nobody wears it yet: for a sash or a light cloak, and to see that weight decides how cloth moves.
+            MakeFabric("Silk", f => { f.weight = .07f; f.stiffness = 8f; f.pleats = 5f; f.rub = 8f; f.calm = .3f; f.friction = .08f; f.swallows = .2f; f.fall = 1f; });
+            RuntimeAnimatorController body = MakeAnimator();
+            CharacterDefinition samurai = MakeCharacter("Player", katana, c =>
+            {
+                c.displayName = "Samurai";
+                c.faction = Faction.Player;
+                c.parryWindow = .22f;
+                c.shiftParry = true;
+            });
+            CharacterDefinition ronin = MakeCharacter("Ronin", katana, c => { c.health = 120f; c.flowChance = .5f; });
+            MakePerson("Player", "Samurai", samurai, body, typeof(PlayerController), hakama: cotton);
+            MakePerson("Ronin", "Wanderer", ronin, body, typeof(EnemyController), hakama: linen);
+            // Not placed in the world: the same two without clothes, for the motion editor, where nothing may hide a wrong joint; and bodies for checks.
+            MakePerson("Bare_Player", "Body", samurai, body, typeof(PlayerController), "suit_blue");
+            MakePerson("Bare_Ronin", "Body", ronin, body, typeof(EnemyController), "suit_red");
+            MakePerson("Body", "Body", MakeCharacter("Body", katana, c => { }), body, typeof(EnemyController));
+            MakePerson("Dressed_Ronin", "Ronin", ronin, body, typeof(EnemyController), hakama: cotton);
+            MakeScenery();
+            AssetDatabase.SaveAssets();
+        }
+
+        private static WeaponDefinition MakeKatana()
+        {
+            var definition = ScriptableObject.CreateInstance<WeaponDefinition>();
+            definition.bladePrefab = Wrap("Katana");
+            definition.scabbardPrefab = Wrap("Saya");
+            return Paths.Save(definition, Paths.Data + "/Katana.asset");
+        }
+
+        /// <summary>Puts a weapon model under a root whose +Z runs along the blade.</summary>
+        private static GameObject Wrap(string model)
+        {
+            var root = new GameObject(model);
+            var child = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/{model}.fbx"), root.transform);
+            Bounds bounds = child.GetComponentInChildren<Renderer>().bounds;
+            if (bounds.center.z < 0f) child.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * child.transform.localRotation;
+            return SavePrefab(root, model);
+        }
+
+        private static FabricDefinition MakeFabric(string name, System.Action<FabricDefinition> tune)
+        {
+            var fabric = ScriptableObject.CreateInstance<FabricDefinition>();
+            tune(fabric);
+            return Paths.Save(fabric, $"{Paths.Data}/{name}.asset");
+        }
+
+        private static CharacterDefinition MakeCharacter(string name, WeaponDefinition weapon, System.Action<CharacterDefinition> tune)
+        {
+            var c = ScriptableObject.CreateInstance<CharacterDefinition>();
+            c.weapon = weapon;
+            tune(c);
+            return Paths.Save(c, $"{Paths.Data}/{name}.asset");
+        }
+
+        private static RuntimeAnimatorController MakeAnimator()
+        {
+            string path = Paths.Settings + "/Humanoid.controller";
+            AssetDatabase.DeleteAsset(path);
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Duel", AnimatorControllerParameterType.Float);
+            controller.AddParameter(new AnimatorControllerParameter { name = "Half", type = AnimatorControllerParameterType.Float, defaultFloat = .5f });
+            controller.AddParameter(new AnimatorControllerParameter { name = "PlayRate", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+
+            AnimatorState move = controller.CreateBlendTreeInController("Move", out BlendTree root);
+            root.blendParameter = "Duel";
+            root.useAutomaticThresholds = false;
+            Legs(root.CreateBlendTreeChild(0f), "Idle_Relaxed", "Walk_Relaxed", 1.55f);
+            Legs(root.CreateBlendTreeChild(1f), "Idle_Aiming", "Walk_Aiming", 1.6f);
+            move.speedParameterActive = true;
+            move.speedParameter = "PlayRate";
+
+            AnimatorState death = controller.layers[0].stateMachine.AddState("Death");
+            death.motion = Clip("Death_Stand_00");
+            controller.layers[0].stateMachine.defaultState = move;
+            return controller;
+        }
+
+        private static void Legs(BlendTree tree, string idle, string walk, float walkSpeed)
+        {
+            tree.blendParameter = "Speed";
+            tree.useAutomaticThresholds = false;
+            tree.AddChild(Clip(idle), 0f);
+            Even(tree.CreateBlendTreeChild(walkSpeed), walk);
+            Even(tree.CreateBlendTreeChild(4.4f), "Run_Relaxed");
+        }
+
+        /// <summary>The recorded steps limp: the hips drop on one side only. Mixed half and half with their own mirror image, half a cycle later, left and right become the same.</summary>
+        private static void Even(BlendTree tree, string clip)
+        {
+            tree.name = clip;
+            tree.blendParameter = "Half";
+            tree.useAutomaticThresholds = false;
+            tree.AddChild(Clip(clip), 0f);
+            tree.AddChild(Clip(clip), 1f);
+            ChildMotion[] both = tree.children;
+            both[1].mirror = true;
+            both[1].cycleOffset = .5f;
+            tree.children = both;
+        }
+
+        /// <summary>How high the soles hang above the origin of the model: the shared skeleton leaves room for sandals, and bare feet do not fill it.</summary>
+        private static float Soles(GameObject visual)
+        {
+            float lowest = float.MaxValue;
+            foreach (SkinnedMeshRenderer skin in visual.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var mesh = new Mesh();
+                skin.BakeMesh(mesh, true);
+                foreach (Vector3 point in mesh.vertices) lowest = Mathf.Min(lowest, skin.transform.TransformPoint(point).y - visual.transform.position.y);
+                Object.DestroyImmediate(mesh);
+            }
+            return lowest;
+        }
+
+        private static AnimationClip Clip(string name) =>
+            AssetDatabase.LoadAllAssetsAtPath($"{Paths.Animations}/{name}.fbx").OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
+
+        private static void MakePerson(string name, string model, CharacterDefinition definition, RuntimeAnimatorController controller, System.Type mind, string suit = null, FabricDefinition hakama = null)
+        {
+            var root = new GameObject(name) { layer = Layers.CharacterIndex };
+            var visual = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/{model}.fbx"), root.transform);
+            foreach (Transform t in visual.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layers.CharacterIndex;
+            foreach (SkinnedMeshRenderer skin in visual.GetComponentsInChildren<SkinnedMeshRenderer>()) skin.updateWhenOffscreen = false;
+            if (suit != null)
+                foreach (SkinnedMeshRenderer skin in visual.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    skin.sharedMaterials = System.Array.ConvertAll(skin.sharedMaterials, m => m.name == "Body_tabi" ? ArtSetup.Material(suit) : m);
+            Animator animator = visual.GetComponent<Animator>();
+            if (animator.avatar == null || !animator.avatar.isHuman) throw new System.InvalidOperationException(model + " did not import as a humanoid");
+            animator.runtimeAnimatorController = controller;
+            visual.transform.localPosition = Vector3.down * Soles(visual);
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+            var capsule = root.AddComponent<CharacterController>();
+            capsule.height = 1.76f;
+            capsule.radius = .27f;
+            capsule.skinWidth = .03f;
+            capsule.center = new Vector3(0f, capsule.height * .5f + capsule.skinWidth, 0f); // the skin rests on the ground, and so do the soles
+            capsule.stepOffset = .42f;
+            capsule.slopeLimit = 48f;
+            root.AddComponent<CharacterMotor>();
+            Paths.Wire(root.AddComponent<Combatant>(), ("definition", definition));
+            Paths.Wire(root.AddComponent<BodyAnimator>(), ("animator", animator));
+            Paths.Wire(root.AddComponent<SwordAnimator>(), ("animator", animator));
+            Paths.Wire(root.AddComponent<HurtBody>(), ("animator", animator));
+            if (GarmentCloth.IsWornBy(animator)) Paths.Wire(root.AddComponent<GarmentCloth>(), ("animator", animator));
+            if (hakama != null && HangingCloth.IsWornBy(animator, "Hakama")) Paths.Wire(root.AddComponent<HangingCloth>(), ("animator", animator), ("fabric", hakama));
+            root.AddComponent<BladeTracer>();
+            Paths.Wire(root.AddComponent<BladeTrail>(), ("material", ArtSetup.Material("blade_trail")));
+            var source = root.AddComponent<AudioSource>();
+            source.spatialBlend = 1f;
+            source.minDistance = 2f;
+            source.maxDistance = 30f;
+            source.playOnAwake = false;
+            Paths.Wire(root.AddComponent<CharacterSounds>(), ("steps", Sounds("step_0", "step_1", "step_2")), ("swings", Sounds("swing_0", "swing_1")), ("draw", Sound("draw")));
+            root.AddComponent(mind);
+            SavePrefab(root, name);
+        }
+
+        public static AudioClip Sound(string name) => Paths.Load<AudioClip>($"{Paths.Audio}/{name}.wav");
+        public static Object[] Sounds(params string[] names) => names.Select(n => (Object)Sound(n)).ToArray();
+
+        public static readonly string[] Pines = { "BlackPine0", "BlackPine1", "BlackPine2" }, Maples = { "RedMaple0", "RedMaple1", "RedMaple2" };
+
+        private static void MakeScenery()
+        {
+            foreach (string tree in new[] { "Pine", "Maple", "Oak" }) Scenery(tree, .30f, .025f, root => Trunk(root, .14f, 3f));
+            foreach (string tree in Pines.Concat(Maples)) Scenery(tree, .45f, .025f, root => Trunk(root, .30f, 3f));
+            foreach (string bamboo in new[] { "Bamboo0", "Bamboo1" }) Scenery(bamboo, .35f, .03f, root => Trunk(root, .45f, 4f));
+            foreach (string rock in new[] { "Rock0", "Rock1", "Rock2" }) Scenery(rock, .18f, .02f, MeshShape);
+            Scenery("House", .12f, .01f, MeshShape);
+            Scenery("Minka", .24f, .008f, null);
+            foreach (string house in new[] { "Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn" }) Scenery(house, .24f, .008f, null);
+            foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .22f, .02f, null);
+            Scenery("Torii", 0f, .01f, root => { Post(root, -1.97f); Post(root, 1.97f); });
+            Scenery("StoneLantern", 0f, .02f, root => Box(root, new Vector3(0f, .95f, 0f), new Vector3(.55f, 1.9f, .55f)));
+            Scenery("BambooFence", 0f, .02f, root => Box(root, new Vector3(0f, .6f, 0f), new Vector3(2.6f, 1.2f, .16f)));
+            Scenery("Bush", 0f, .035f, null);
+            Scenery("Fern", 0f, .045f, null);
+            Scenery("GrassTuft", 0f, 0f, null);
+        }
+
+        private static void Scenery(string model, float lodSwitch, float cull, System.Action<GameObject> shape)
+        {
+            var root = new GameObject(model);
+            var child = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/{model}.fbx"), root.transform);
+            PrefabUtility.UnpackPrefabInstance(child, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            if (child.TryGetComponent(out LODGroup imported)) Object.DestroyImmediate(imported);
+            foreach (MeshRenderer plain in child.GetComponentsInChildren<MeshRenderer>().Where(r => r.name.EndsWith("_Solid")).ToArray()) // not to be seen: it stops people and the camera
+            {
+                plain.gameObject.AddComponent<MeshCollider>().sharedMesh = plain.GetComponent<MeshFilter>().sharedMesh;
+                Object.DestroyImmediate(plain);
+            }
+            Renderer[] renderers = child.GetComponentsInChildren<Renderer>().OrderBy(r => r.name).ToArray();
+            if (model == "GrassTuft") // terrain details want the mesh on the root object
+            {
+                root.AddComponent<MeshFilter>().sharedMesh = child.GetComponentInChildren<MeshFilter>().sharedMesh;
+                var renderer = root.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = renderers[0].sharedMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Object.DestroyImmediate(child);
+                SavePrefab(root, model);
+                return;
+            }
+            var group = root.AddComponent<LODGroup>();
+            group.SetLODs(renderers.Length > 2
+                ? new[] { new LOD(lodSwitch, new[] { renderers[0] }), new LOD(lodSwitch * .4f, new[] { renderers[1] }), new LOD(cull, new[] { renderers[2] }) }
+                : renderers.Length > 1
+                ? new[] { new LOD(lodSwitch, new[] { renderers[0] }), new LOD(cull, new[] { renderers[1] }) }
+                : new[] { new LOD(cull, new[] { renderers[0] }) });
+            group.RecalculateBounds();
+            shape?.Invoke(root);
+            SavePrefab(root, model);
+        }
+
+        private static void Trunk(GameObject root, float radius, float height)
+        {
+            var c = root.AddComponent<CapsuleCollider>();
+            c.radius = radius;
+            c.height = height;
+            c.center = new Vector3(0f, height * .5f, 0f);
+        }
+
+        private static void Post(GameObject root, float x)
+        {
+            var c = root.AddComponent<CapsuleCollider>();
+            c.radius = .22f;
+            c.height = 4.6f;
+            c.center = new Vector3(x, 2.2f, 0f);
+        }
+
+        private static void Box(GameObject root, Vector3 center, Vector3 size)
+        {
+            var c = root.AddComponent<BoxCollider>();
+            c.center = center;
+            c.size = size;
+        }
+
+        private static void MeshShape(GameObject root)
+        {
+            MeshFilter filter = root.GetComponentsInChildren<MeshFilter>().OrderBy(f => f.name).Last();
+            filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+        }
+
+        private static GameObject SavePrefab(GameObject root, string name)
+        {
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Paths.Prefabs}/{name}.prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+    }
+}

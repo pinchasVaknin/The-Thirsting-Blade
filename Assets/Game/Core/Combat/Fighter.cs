@@ -1,0 +1,300 @@
+using System;
+
+namespace Game.Core
+{
+    /// <summary>
+    /// The rules of sword fighting for one fighter: what it may do now, and what a blade contact does to it.
+    /// Knows nothing about input, animation or physics, so players and every kind of enemy share it.
+    /// </summary>
+    public sealed class Fighter
+    {
+        public const int MaxFlow = 3;
+        private const float StrikeBufferTime = .25f;
+        private const float FlowDamage = .2f;
+        private const float FlowPressure = .3f;
+        private const float ShakenTime = .45f;
+        private const float GuardShift = 35f;
+
+        private readonly FighterSpec _spec;
+        private readonly WeaponSpec _weapon;
+        private float _stateDuration;
+        private float _sinceGuardRaised = float.MaxValue;
+        private float _sinceGuardLowered = float.MaxValue;
+        private bool _parryReady;
+        private BladeLine? _bufferedStrike;
+        private float _bufferAge;
+        private float _bufferedReadiness;
+        private BladeLine _guardAnchor;
+        private bool _strikeSpent;
+        private bool _open;
+        private float _riposte;
+        private float _sinceStagger = float.MaxValue;
+
+        public Fighter(FighterSpec spec, WeaponSpec weapon)
+        {
+            _spec = spec ?? throw new ArgumentNullException(nameof(spec));
+            _weapon = weapon ?? throw new ArgumentNullException(nameof(weapon));
+            Health = new ResourcePool(spec.Health, spec.HealthRegen, spec.HealthRegenDelay);
+            Stamina = new ResourcePool(spec.Stamina, spec.StaminaRegen, spec.StaminaRegenDelay);
+            Balance = new ResourcePool(spec.Balance, spec.BalanceRegen, spec.BalanceRegenDelay);
+        }
+
+        public event Action<CombatState> StateChanged;
+        public event Action<StrikeOutcome, StrikeContact> StrikeReceived;
+        public event Action Died;
+
+        public ResourcePool Health { get; }
+        public ResourcePool Stamina { get; }
+        /// <summary>Composure. While it lasts wounds are shallow; when it is gone the fighter stands open.</summary>
+        public ResourcePool Balance { get; }
+        /// <summary>Balance lost: the next cut to land is decisive.</summary>
+        public bool IsOpen => State == CombatState.Stagger && _open;
+        /// <summary>How many cuts have flowed together, 0..MaxFlow. Each makes the next heavier.</summary>
+        public int Flow { get; private set; }
+        /// <summary>The line the blade can continue on right now without a pause, if any.</summary>
+        public BladeLine? FlowLine => State == CombatState.Recovery ? BladeLines.FlowsInto(Line) : (BladeLine?)null;
+        public bool RiposteReady => _riposte > 0f && CanAct;
+        public CombatState State { get; private set; }
+        /// <summary>Line of the current strike or guard.</summary>
+        public BladeLine Line { get; private set; }
+        public float StateTime { get; private set; }
+        /// <summary>0..1 through a timed state; 0 for open-ended states.</summary>
+        public float Progress => _stateDuration > 0f ? Math.Min(1f, StateTime / _stateDuration) : 0f;
+        public bool IsDead => State == CombatState.Dead;
+        public bool CanAct => State == CombatState.Idle || State == CombatState.Guard;
+        /// <summary>True while the blade can still land; a strike lands at most once.</summary>
+        public bool BladeIsLive => State == CombatState.Strike && !_strikeSpent;
+
+        /// <param name="readiness">0..1, how well the blade was already placed for this cut.</param>
+        public bool TryStrike(BladeLine line, float readiness = 0f)
+        {
+            if (CanFlowInto(line) && !Stamina.IsEmpty)
+            {
+                Begin(line, true, readiness);
+                return true;
+            }
+            if (!CanAct)
+            {
+                bool canBuffer = State == CombatState.Recovery || State == CombatState.Strike;
+                if (canBuffer) { _bufferedStrike = line; _bufferedReadiness = readiness; _bufferAge = 0f; }
+                return false;
+            }
+            if (Stamina.IsEmpty) return false;
+
+            Begin(line, _riposte > 0f, readiness);
+            return true;
+        }
+
+        private bool CanFlowInto(BladeLine line) => State == CombatState.Recovery && BladeLines.Continues(Line, line);
+
+        private void Begin(BladeLine line, bool flowing, float readiness)
+        {
+            Flow = flowing ? Math.Min(MaxFlow, Flow + 1) : 0;
+            Stamina.Drain(flowing ? _weapon.FlowStaminaCost : _weapon.StaminaCost);
+            Line = line;
+            _riposte = 0f;
+            _strikeSpent = false;
+            _bufferedStrike = null;
+            float windup = _weapon.Windup + (_weapon.LoadedWindup - _weapon.Windup) * readiness;
+            Enter(CombatState.Windup, flowing ? Math.Min(windup, _weapon.FlowWindup) : windup);
+        }
+
+        /// <summary>Raises the guard or moves it to another line. During an early windup this is a feint.</summary>
+        public bool RaiseGuard(BladeLine line)
+        {
+            if (line.IsThrust) line = BladeLine.Right;
+            bool feint = State == CombatState.Windup && Progress <= _spec.FeintShare;
+            if (!CanAct && !feint) return false;
+
+            if (State != CombatState.Guard)
+            {
+                _parryReady = _sinceGuardLowered >= _spec.ParryCooldown && _sinceStagger >= ShakenTime;
+                _sinceGuardRaised = 0f;
+                Line = _guardAnchor = line;
+                Enter(CombatState.Guard, 0f);
+            }
+            else if (BladeLine.Gap(line, _guardAnchor) > GuardShift)
+            {
+                // Swinging a settled blade into the blow turns it aside. Waving it about never settles, so it only blocks.
+                _parryReady = _spec.ShiftParry && _sinceGuardRaised >= _spec.ParryCooldown && _sinceStagger >= ShakenTime;
+                _sinceGuardRaised = 0f;
+                _guardAnchor = line;
+            }
+            Line = line;
+            return true;
+        }
+
+        public void LowerGuard()
+        {
+            if (State != CombatState.Guard) return;
+            _sinceGuardLowered = 0f;
+            Enter(CombatState.Idle, 0f);
+        }
+
+        public bool TryDodge()
+        {
+            if (!CanAct || Stamina.IsEmpty) return false;
+            Stamina.Drain(_spec.DodgeCost);
+            Enter(CombatState.Dodge, _spec.DodgeTime);
+            return true;
+        }
+
+        /// <summary>The contact this fighter's live blade makes with <paramref name="zone"/>.</summary>
+        public StrikeContact MakeContact(BodyZone zone, bool fromFront)
+        {
+            float damage = Line.IsThrust ? _weapon.ThrustDamage : _weapon.Damage;
+            return new StrikeContact(Line, damage * (1f + Flow * FlowDamage), _weapon.GuardPressure * (1f + Flow * FlowPressure), zone, fromFront);
+        }
+
+        /// <summary>Applies an opponent's blade to this fighter and says what happened.</summary>
+        public StrikeOutcome Receive(in StrikeContact contact)
+        {
+            StrikeOutcome outcome = Resolve(contact);
+            if (outcome != StrikeOutcome.Ignored) StrikeReceived?.Invoke(outcome, contact);
+            if (outcome != StrikeOutcome.Ignored && IsDead) Died?.Invoke();
+            return outcome;
+        }
+
+        /// <summary>Tells the striker how its own blow ended.</summary>
+        public void OnStrikeLanded(StrikeOutcome outcome)
+        {
+            if (State != CombatState.Strike) return;
+            _strikeSpent = true;
+            if (outcome == StrikeOutcome.Blocked) Recoil(_spec.BlockedRecoil);
+            else if (outcome == StrikeOutcome.Clashed) { Balance.Drain(_spec.ClashBalanceLoss); Recoil(_spec.ClashRecoil); }
+            else if (outcome == StrikeOutcome.Parried) Shake(_spec.ParriedBalanceLoss, _spec.ParriedStagger);
+        }
+
+        public void Revive()
+        {
+            Health.Restore(Health.Max);
+            Stamina.Restore(Stamina.Max);
+            Balance.Restore(Balance.Max);
+            _riposte = 0f;
+            _bufferedStrike = null;
+            Enter(CombatState.Idle, 0f);
+        }
+
+        public void Tick(float deltaTime)
+        {
+            if (IsDead) return;
+            StateTime += deltaTime;
+            _sinceGuardRaised += deltaTime;
+            _sinceGuardLowered += deltaTime;
+            _bufferAge += deltaTime;
+            _sinceStagger = State == CombatState.Stagger ? 0f : _sinceStagger + deltaTime;
+            _riposte = Math.Max(0f, _riposte - deltaTime);
+            Health.Tick(deltaTime);
+            if (State != CombatState.Stagger) Balance.Tick(State == CombatState.Guard ? deltaTime * .8f : deltaTime);
+            if (State != CombatState.Guard) Stamina.Tick(deltaTime);
+            else Stamina.Tick(deltaTime * .7f);
+
+            if (_stateDuration > 0f && StateTime >= _stateDuration) LeaveTimedState();
+        }
+
+        private StrikeOutcome Resolve(in StrikeContact contact)
+        {
+            if (IsDead) return StrikeOutcome.Ignored;
+            if (State == CombatState.Dodge && Progress <= _spec.DodgeSafeShare) return StrikeOutcome.Evaded;
+
+            if (IsOpen)
+            {
+                Health.Drain(contact.Damage * _spec.DecisiveFactor);
+                Balance.Restore(Balance.Max);
+                if (Health.IsEmpty) Enter(CombatState.Dead, 0f);
+                else Stagger(_spec.DecisiveStagger);
+                return StrikeOutcome.Decisive;
+            }
+            bool cutting = BladeIsLive || State == CombatState.Windup && Progress > .7f;
+            if (cutting && contact.FromFront && BladeLines.Collide(contact.Line, Line))
+            {
+                _strikeSpent = true;
+                Balance.Drain(_spec.ClashBalanceLoss);
+                Recoil(_spec.ClashRecoil);
+                return StrikeOutcome.Clashed;
+            }
+            bool covered = State == CombatState.Guard && contact.FromFront && BladeLines.Covers(Line, contact.Line);
+            if (!covered)
+            {
+                Health.Drain(contact.Damage * ZoneFactor(contact.Zone));
+                if (Health.IsEmpty) Enter(CombatState.Dead, 0f);
+                else Shake(contact.GuardPressure * 1.2f, _spec.HitStagger);
+                return StrikeOutcome.Hit;
+            }
+            if (_parryReady && _sinceGuardRaised <= _spec.ParryWindow)
+            {
+                Stamina.Restore(contact.GuardPressure);
+                Balance.Restore(contact.GuardPressure);
+                _riposte = _spec.RiposteTime;
+                return StrikeOutcome.Parried;
+            }
+            Balance.Drain(contact.GuardPressure);
+            if (!Balance.IsEmpty) return StrikeOutcome.Blocked;
+            Shake(0f, _spec.OpenTime);
+            return StrikeOutcome.GuardBroken;
+        }
+
+        private void LeaveTimedState()
+        {
+            switch (State)
+            {
+                case CombatState.Windup:
+                    Enter(CombatState.Strike, _weapon.Strike);
+                    break;
+                case CombatState.Strike:
+                    Recoil(_weapon.Recovery);
+                    break;
+                default:
+                    if (IsOpen) Balance.Restore(Balance.Max * .6f);
+                    Flow = 0;
+                    Enter(CombatState.Idle, 0f);
+                    if (_bufferedStrike.HasValue && _bufferAge <= StrikeBufferTime) TryStrike(_bufferedStrike.Value, _bufferedReadiness);
+                    _bufferedStrike = null;
+                    break;
+            }
+        }
+
+        /// <summary>The cut is over; if the next one was already asked for and the blade is in the right place, it flows on.</summary>
+        private void Recoil(float duration)
+        {
+            Enter(CombatState.Recovery, duration);
+            if (_bufferedStrike.HasValue && _bufferAge <= StrikeBufferTime && CanFlowInto(_bufferedStrike.Value)) TryStrike(_bufferedStrike.Value, _bufferedReadiness);
+        }
+
+        /// <summary>Costs balance; when none is left the fighter stands open instead of merely flinching.</summary>
+        private void Shake(float balance, float stagger)
+        {
+            Balance.Drain(balance);
+            bool open = Balance.IsEmpty;
+            Stagger(open ? _spec.OpenTime : stagger, open);
+        }
+
+        private void Stagger(float duration, bool open = false)
+        {
+            _open = open;
+            _bufferedStrike = null;
+            _riposte = 0f;
+            Flow = 0;
+            Enter(CombatState.Stagger, duration);
+        }
+
+        private void Enter(CombatState state, float duration)
+        {
+            State = state;
+            StateTime = 0f;
+            _stateDuration = duration;
+            StateChanged?.Invoke(state);
+        }
+
+        private static float ZoneFactor(BodyZone zone)
+        {
+            switch (zone)
+            {
+                case BodyZone.Head: return 1.8f;
+                case BodyZone.Arms: return .6f;
+                case BodyZone.Legs: return .7f;
+                default: return 1f;
+            }
+        }
+    }
+}

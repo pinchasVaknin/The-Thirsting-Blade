@@ -1,0 +1,115 @@
+using Game.Core;
+using UnityEngine;
+
+namespace Game
+{
+    /// <summary>Turns intent into action: free travel when alone, footwork and blade lines when someone draws on you.</summary>
+    [RequireComponent(typeof(Combatant))]
+    [DefaultExecutionOrder(-10)]
+    public sealed class PlayerController : MonoBehaviour
+    {
+        private const float DuelRange = 14f;
+        private const float DodgeSpeed = 7.5f;
+        private const float SheatheDelay = 5f;
+
+        [SerializeField] private CameraRig cameraRig;
+
+        private Combatant _self;
+        private IPlayerIntentSource _input = new DeviceInput();
+        private float _sinceDuel;
+
+        /// <summary>The hand that carries the sword; the mouse moves it.</summary>
+        public SwordHand Hand { get; } = new SwordHand();
+
+        public void UseInput(IPlayerIntentSource source) => _input = source;
+
+        private void Awake() => _self = GetComponent<Combatant>();
+
+        private void Update()
+        {
+            PlayerIntent intent = _input.Read();
+            Fighter fighter = _self.Fighter;
+            if (GameTime.Paused || fighter.IsDead) { _self.Motor.Move(Vector3.zero); return; }
+
+            if (cameraRig.InSnapshot)
+            {
+                _self.Motor.Move(Vector3.zero);
+                if (intent.Skip) cameraRig.EndSnapshot();
+                return;
+            }
+
+            ChooseTarget();
+            if (_self.Target == null) cameraRig.Turn(intent.Look);
+            HandleSword(intent, fighter);
+            HandleMovement(intent, fighter);
+        }
+
+        private void ChooseTarget()
+        {
+            Combatant best = null;
+            float bestDistance = DuelRange;
+            foreach (Combatant other in Combatant.All)
+            {
+                if (other.Target != _self || other.Fighter.IsDead) continue;
+                float distance = _self.DistanceTo(other) - (other == _self.Target ? 1.5f : 0f);
+                if (distance >= bestDistance) continue;
+                bestDistance = distance;
+                best = other;
+            }
+            if (best != null && _self.Target == null) _self.SwordDrawn = true;
+            _self.Target = best;
+        }
+
+        private void HandleSword(in PlayerIntent intent, Fighter fighter)
+        {
+            _sinceDuel = _self.Target != null || intent.Grip ? 0f : _sinceDuel + Time.deltaTime;
+            if (intent.ToggleSword && _self.Target == null && fighter.CanAct) { _self.SwordDrawn = !_self.SwordDrawn; _sinceDuel = 0f; }
+            if (_sinceDuel > SheatheDelay) _self.SwordDrawn = false;
+
+            // The hand moves in real time even while the world slows down around a blow.
+            BladeLine? strike = Hand.Move(Time.unscaledDeltaTime, intent.Look.x, intent.Look.y, intent.Grip, out float readiness);
+            if (intent.Thrust) { strike = BladeLine.Thrust; readiness = .5f; }
+            _self.GuardExtent = Hand.Extent;
+
+            if (strike.HasValue) { _self.SwordDrawn = true; if (_self.BladeReady) fighter.TryStrike(strike.Value, readiness); }
+            if (_self.Target == null || !_self.BladeReady) fighter.LowerGuard();
+            else if (fighter.CanAct || intent.Feint) fighter.RaiseGuard(Hand.Held);
+        }
+
+        private void HandleMovement(in PlayerIntent intent, Fighter fighter)
+        {
+            Quaternion heading = Quaternion.Euler(0f, cameraRig.Yaw, 0f);
+            CharacterDefinition body = _self.Definition;
+            Vector3 toTarget = default;
+            if (_self.Target != null)
+            {
+                toTarget = _self.Target.transform.position - transform.position;
+                toTarget.y = 0f;
+                heading = Quaternion.LookRotation(toTarget);
+            }
+            Vector3 move = heading * new Vector3(intent.Move.x, 0f, intent.Move.y);
+
+            if (intent.Dodge && fighter.TryDodge())
+                _self.Motor.Push((move.sqrMagnitude > .1f ? move.normalized : -transform.forward) * DodgeSpeed);
+
+            float speed = _self.Target != null && !intent.Run ? body.duelSpeed : intent.Run ? body.runSpeed : body.walkSpeed;
+            _self.Motor.Move(move * (speed * Footing(fighter.State)));
+            if (_self.Target != null) _self.Motor.Face(toTarget);
+            else if (move.sqrMagnitude > .01f) _self.Motor.Face(move);
+            else if (fighter.State == CombatState.Windup) _self.Motor.Face(heading * Vector3.forward);
+        }
+
+        /// <summary>How freely the feet move in each state; a committed cut roots you.</summary>
+        private static float Footing(CombatState state)
+        {
+            switch (state)
+            {
+                case CombatState.Idle: return 1f;
+                case CombatState.Guard: return .9f;
+                case CombatState.Windup: return .5f;
+                case CombatState.Recovery: return .3f;
+                default: return 0f;
+            }
+        }
+    }
+}

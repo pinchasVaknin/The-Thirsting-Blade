@@ -1,0 +1,311 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Game.EditorTools
+{
+    /// <summary>Import settings and materials. A material is named after the slot it fills in the model files.</summary>
+    internal static class ArtSetup
+    {
+        private const float RunOffset = -34f, DuelWalkOffset = -41f;
+        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin" };
+        private static readonly string[] Textured = { "rock", "wood", "lacquer", "plaster", "thatch", "bamboo", "shoji", "tsuka", "steel", "bark_pine", "bark_maple" };
+
+        public static void Apply()
+        {
+            ImportTextures();
+            MakeMaterials();
+            ImportModels();
+        }
+
+        public static Material Material(string name) => Paths.Load<Material>($"{Paths.Materials}/{name}.mat");
+
+        private static void ImportTextures()
+        {
+            foreach (string path in Directory.GetFiles(Paths.Textures, "*.png").Select(p => p.Replace('\\', '/')))
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                bool normal = path.EndsWith("_n.png");
+                TextureImporterType type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                bool leaves = IsLeaf(Path.GetFileNameWithoutExtension(path));
+                if (importer.textureType == type && importer.maxTextureSize == 1024 && importer.mipMapsPreserveCoverage == leaves) continue;
+                importer.textureType = type;
+                importer.maxTextureSize = 1024;
+                importer.anisoLevel = 4;
+                importer.mipMapsPreserveCoverage = leaves;
+                importer.alphaTestReferenceValue = .4f;
+                importer.npotScale = TextureImporterNPOTScale.ToNearest;
+                importer.textureCompression = TextureImporterCompression.Compressed;
+                importer.SaveAndReimport();
+            }
+        }
+
+        private static void MakeMaterials()
+        {
+            foreach (string name in Textured) Lit(name, Color.white, name);
+            Material("thatch").SetFloat("_Cull", (float)CullMode.Off); // hats and eaves are seen from below
+            Material steel = Lit("steel", Color.white, "steel");
+            steel.SetFloat("_Metallic", 1f);
+            Lit("iron", new Color(.10f, .10f, .11f), null, .55f, .9f);
+            Lit("brass", new Color(.72f, .53f, .24f), null, .6f, 1f);
+            Lit("saya", new Color(.035f, .03f, .035f), null, .72f);
+            Lit("black", new Color(.045f, .045f, .05f), null, .35f);
+            Glow("lantern_glow", new Color(1f, .62f, .25f), 3.2f);
+
+            // People made by Tools/AssetPipeline/make_human.py on the shared body.
+            foreach (string who in new[] { "Body", "Samurai", "Wanderer" })
+            {
+                Lit(who + "_skin", Color.white, who + "_skin", .38f);
+                Lit(who + "_eye", Color.white, who + "_eye", .85f);
+                Strands(who + "_brow", .2f, .3f);
+                if (who == "Body") continue;
+                Strands(who + "_hair", .45f, .35f);
+                Lit(who + "_sandal", new Color(.62f, .47f, .27f), "fabric", .15f);
+            }
+            Lit("Body_tabi", new Color(.42f, .46f, .50f), null, .2f);
+            Lit("suit_blue", new Color(.16f, .27f, .50f), null, .2f);
+            Lit("suit_red", new Color(.52f, .13f, .11f), null, .2f);
+            Lit("studio_floor", new Color(.42f, .42f, .41f), null, .1f);
+            Lit("studio_line", new Color(.26f, .26f, .26f), null, .1f);
+            Garments("Samurai", new Color(.62f, .66f, .72f), Color.white);
+            Garments("Wanderer", new Color(2.6f, 1.15f, .62f), new Color(1.9f, 1.6f, 1.25f)); // the same clothes, dyed brown and faded
+            Lit("Wanderer_hat", new Color(.72f, .60f, .38f), "thatch", .1f).SetFloat("_Cull", (float)CullMode.Off);
+            // Characters imported whole (Tools/AssetPipeline/import_character.py) carry one textured material.
+            foreach (string path in Directory.GetFiles(Paths.Textures, "*_body.png"))
+            {
+                Material whole = Lit(Path.GetFileNameWithoutExtension(path), Color.white, Path.GetFileNameWithoutExtension(path));
+                whole.SetFloat("_Cull", (float)CullMode.Off);
+            }
+
+            foreach (string path in Directory.GetFiles(Paths.Textures, "*_?.png"))
+            {
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (name.EndsWith("_n")) continue;
+                if (IsLeaf(name)) Leaf(name, TintFor(name), name, .10f, 5f);
+                else Lit(name, new Color(.55f, .50f, .46f), name, .1f);
+            }
+            // Houses made by Tools/AssetPipeline/make_house.py.
+            foreach (string name in new[] { "clay", "tatami", "scroll" }) Built(name, name, Color.white);
+            Built("timber", "timber", new Color(1.65f, 1.7f, 1.75f));
+            Built("boards", "boards", new Color(1.5f, 1.55f, 1.6f));
+            Built("thatch_cut", "thatch_cut", new Color(1.4f, 1.4f, 1.4f));
+            Built("thatch_slope", "thatch_slope", new Color(1.35f, 1.4f, 1.5f)).SetFloat("_Cull", (float)CullMode.Off);
+            Built("washi", "washi", Color.white).SetColor("_EmissionColor", new Color(.17f, .145f, .10f)); // daylight comes through paper
+            Built("lamp_paper", "washi", Color.white).SetColor("_EmissionColor", new Color(1.5f, .82f, .36f));
+            Built("ember", null, new Color(.3f, .05f, .01f)).SetColor("_EmissionColor", new Color(3.2f, .75f, .12f));
+            Built("footing", "rock", Color.white);
+            Built("earth_floor", "dirt", new Color(1.5f, 1.5f, 1.5f));
+            Built("log", "bark_maple", Color.white);
+            Built("old_bamboo", "bamboo", new Color(1.15f, .80f, .75f));
+            Built("noren", "fabric", new Color(.17f, .26f, .44f));
+            Built("glaze", null, new Color(.24f, .15f, .085f), .6f);
+            Built("cast_iron", null, new Color(.075f, .07f, .068f), .4f);
+            Built("ash", null, new Color(.36f, .35f, .33f));
+            Built("charcoal", null, new Color(.025f, .023f, .022f));
+            Built("water", null, new Color(.03f, .045f, .045f), .9f);
+            // The village (make_village.py).
+            Built("shingles", "shingles", new Color(1.35f, 1.4f, 1.5f));
+            Built("roof_tiles", "roof_tiles", new Color(1.35f, 1.4f, 1.45f));
+            Built("tile_edge", null, new Color(.17f, .185f, .20f), .35f);
+            Built("lime", "plaster", new Color(1.05f, 1.05f, 1.05f));
+            Built("dark_boards", "boards", new Color(.95f, .95f, 1f));
+            Built("straw", "thatch_slope", new Color(1.95f, 1.75f, 1.35f));
+            Built("rope", null, new Color(.42f, .33f, .19f));
+            Built("sack", "washi", new Color(.60f, .50f, .36f));
+            Built("red_cloth", "fabric", new Color(.42f, .10f, .07f));
+            Built("leaf_green", null, new Color(.17f, .29f, .09f), .25f).SetFloat("_Cull", (float)CullMode.Off);
+            Built("persimmon", null, new Color(.80f, .30f, .06f), .45f);
+            Built("radish", null, new Color(.80f, .78f, .70f), .3f);
+            Built("plain_steel", null, new Color(.42f, .43f, .45f), .7f);
+
+            Leaf("spray_pine", new Color(.92f, 1f, .98f), "spray_pine", .10f, 9f).SetFloat("_Cutoff", .5f); // from afar the needles must not melt into leaves
+            Leaf("spray_maple", Color.white, "spray_maple", .10f, 6f);
+            Leaf("bamboo_leaf", new Color(.42f, .55f, .16f), null, .22f, 9f);
+            Material grass = Leaf("grass_blade", new Color(.38f, .50f, .17f), null, .05f, .4f);
+            grass.SetColor("_RootColor", new Color(.10f, .14f, .04f));
+            grass.SetFloat("_UpNormal", 1f);
+            grass.SetFloat("_Translucency", .3f);
+
+            Particle("sparks", new Color(4f, 2.1f, .7f, 1f), true);
+            Particle("blade_trail", new Color(1.25f, 1.25f, 1.25f, 1f), true);
+            Material("blade_trail").SetFloat("_Cull", (float)CullMode.Off);
+            Particle("blood", new Color(.30f, .01f, .01f, .9f), false);
+            Particle("falling_leaf", new Color(.75f, .22f, .06f, 1f), false);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static bool IsLeaf(string name) => name.StartsWith("spray_") || name.Length > 2 && name[name.Length - 2] == '_' && "1256".IndexOf(name[name.Length - 1]) >= 0;
+
+        private static Color TintFor(string name) => name.StartsWith("Maple") ? new Color(1.25f, .42f, .20f) : name.StartsWith("Pine") ? new Color(.55f, .72f, .52f) : Color.white;
+
+        /// <summary>The kimono and hakama of ArtSource/Clothes. Everyone wears the same pictures in a colour of his own.</summary>
+        private static void Garments(string who, Color kimono, Color hakama)
+        {
+            foreach ((string part, string picture, Color color) in new[] { ("kimono", "kimono", kimono), ("hakama", "hakama", hakama), ("trim", "fabric", new Color(.06f, .07f, .11f)) })
+            {
+                Material cloth = Lit($"{who}_{part}", color, picture);
+                cloth.SetFloat("_Cull", (float)CullMode.Off);
+                cloth.doubleSidedGI = true;
+            }
+            Lit(who + "_tabi", new Color(.78f, .76f, .71f), null, .12f);
+        }
+
+        /// <summary>Hair and brows: cards cut out by the picture's alpha.</summary>
+        private static void Strands(string name, float smoothness, float cutoff)
+        {
+            Material m = Lit(name, Color.white, name, smoothness);
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", cutoff);
+            m.SetFloat("_Cull", (float)CullMode.Off);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.SetOverrideTag("RenderType", "TransparentCutout");
+            m.renderQueue = (int)RenderQueue.AlphaTest;
+        }
+
+        private static Material Lit(string name, Color color, string texture, float smoothness = -1f, float metallic = 0f)
+        {
+            Material m = Get(name, "Universal Render Pipeline/Lit");
+            m.SetColor("_BaseColor", color);
+            m.SetFloat("_Metallic", metallic);
+            m.SetFloat("_Smoothness", smoothness < 0f ? 1f : smoothness);
+            if (texture == null) return m;
+            m.SetTexture("_BaseMap", Paths.Load<Texture2D>($"{Paths.Textures}/{texture}.png"));
+            var normal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Paths.Textures}/{texture}_n.png");
+            if (normal != null) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
+            if (smoothness < 0f) { m.SetFloat("_SmoothnessTextureChannel", 1f); m.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A"); }
+            return m;
+        }
+
+        private static void Glow(string name, Color color, float strength)
+        {
+            Material m = Lit(name, color, null, .1f);
+            m.SetColor("_EmissionColor", color * strength);
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        }
+
+        /// <summary>A material of Game/Built. Without a picture it is one colour, as smooth as told.</summary>
+        private static Material Built(string name, string texture, Color tint, float smoothness = .1f)
+        {
+            Material m = Get(name, "Game/Built");
+            m.SetColor("_BaseColor", tint);
+            m.SetFloat("_Smoothness", texture == null ? smoothness : 1f);
+            if (texture == null) return m;
+            m.SetTexture("_BaseMap", Paths.Load<Texture2D>($"{Paths.Textures}/{texture}.png"));
+            m.SetTexture("_BumpMap", Paths.Load<Texture2D>($"{Paths.Textures}/{texture}_n.png"));
+            return m;
+        }
+
+        private static Material Leaf(string name, Color tint, string texture, float wind, float bendHeight)
+        {
+            Material m = Get(name, "Game/Foliage");
+            m.SetColor("_BaseColor", tint);
+            m.SetColor("_RootColor", tint * .8f);
+            m.SetFloat("_Wind", wind);
+            m.SetFloat("_BendHeight", bendHeight);
+            if (texture != null) m.SetTexture("_BaseMap", Paths.Load<Texture2D>($"{Paths.Textures}/{texture}.png"));
+            return m;
+        }
+
+        private static void Particle(string name, Color color, bool additive)
+        {
+            Material m = Get(name, "Universal Render Pipeline/Particles/Unlit");
+            m.SetColor("_BaseColor", color);
+            m.SetTexture("_BaseMap", Paths.Load<Texture2D>($"{Paths.Textures}/soft_dot.png"));
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+            m.SetFloat("_ZWrite", 0f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)RenderQueue.Transparent;
+        }
+
+        private static Material Get(string name, string shader)
+        {
+            string path = $"{Paths.Materials}/{name}.mat";
+            Shader found = Shader.Find(shader) ?? throw new FileNotFoundException("Shader " + shader);
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(found); AssetDatabase.CreateAsset(m, path); }
+            m.shader = found;
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static IEnumerable<HumanBone> Joints()
+        {
+            HumanBone Joint(string human, string bone) => new HumanBone { humanName = human, boneName = "mixamorig:" + bone, limit = new HumanLimit { useDefaultValues = true } };
+            foreach ((string human, string bone) in new[] { ("Hips", "Hips"), ("Spine", "Spine"), ("Chest", "Spine1"), ("UpperChest", "Spine2"), ("Neck", "Neck"), ("Head", "Head") }) yield return Joint(human, bone);
+            foreach (string side in new[] { "Left", "Right" })
+            {
+                foreach ((string human, string bone) in new[] { ("Shoulder", "Shoulder"), ("UpperArm", "Arm"), ("LowerArm", "ForeArm"), ("Hand", "Hand"), ("UpperLeg", "UpLeg"), ("LowerLeg", "Leg"), ("Foot", "Foot"), ("Toes", "ToeBase") })
+                    yield return Joint(side + human, side + bone);
+                foreach (string finger in new[] { "Thumb", "Index", "Middle", "Ring", "Little" })
+                {
+                    string[] parts = { "Proximal", "Intermediate", "Distal" };
+                    for (int i = 0; i < parts.Length; i++) yield return Joint($"{side} {finger} {parts[i]}", $"{side}Hand{(finger == "Little" ? "Pinky" : finger)}{i + 1}");
+                }
+            }
+        }
+
+        private static void ImportModels()
+        {
+            Dictionary<string, Material> materials = Directory.GetFiles(Paths.Materials, "*.mat")
+                .ToDictionary(p => Path.GetFileNameWithoutExtension(p), p => Paths.Load<Material>(p.Replace('\\', '/')));
+
+            foreach (string path in Directory.GetFiles(Paths.Models, "*.fbx").Select(p => p.Replace('\\', '/')))
+            {
+                var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+                bool person = People.Contains(Path.GetFileNameWithoutExtension(path));
+                importer.animationType = person ? ModelImporterAnimationType.Human : ModelImporterAnimationType.None;
+                if (person)
+                {
+                    importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                    // Every model has the joints of Body under the same names. Told outright: Unity's own guess loses its way among the bones of the clothes.
+                    HumanDescription bones = importer.humanDescription;
+                    bones.human = Joints().ToArray();
+                    bones.skeleton = Paths.Load<GameObject>(path).GetComponentsInChildren<Transform>(true)
+                        .Select(t => new SkeletonBone { name = t.name, position = t.localPosition, rotation = t.localRotation, scale = t.localScale }).ToArray();
+                    importer.humanDescription = bones;
+                }
+                importer.importAnimation = false;
+                importer.importCameras = importer.importLights = false;
+                importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+                importer.importNormals = ModelImporterNormals.Import;
+                importer.isReadable = false;
+                foreach (Material slot in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().ToArray())
+                    if (materials.TryGetValue(slot.name, out Material m)) importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), slot.name), m);
+                    else Debug.LogWarning($"{path}: no material for slot '{slot.name}'");
+                importer.SaveAndReimport();
+            }
+
+            foreach (string path in Directory.GetFiles(Paths.Animations, "*.fbx").Select(p => p.Replace('\\', '/')))
+            {
+                var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+                importer.animationType = ModelImporterAnimationType.Human;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.SaveAndReimport();
+                bool death = path.Contains("Death");
+                ModelImporterClipAnimation[] clips = importer.defaultClipAnimations;
+                foreach (ModelImporterClipAnimation clip in clips)
+                {
+                    clip.name = Path.GetFileNameWithoutExtension(path);
+                    clip.loopTime = clip.loopPose = !death;
+                    clip.lockRootRotation = clip.lockRootHeightY = true;
+                    clip.keepOriginalOrientation = false;
+                    // Recorded turned sideways to a rifle; this makes the steps go straight ahead (see the Steps test).
+                    clip.rotationOffset = path.Contains("Run_") ? RunOffset : path.Contains("Walk_Aiming") ? DuelWalkOffset : 0f;
+                    clip.keepOriginalPositionY = true;
+                    clip.lockRootPositionXZ = death;
+                }
+                importer.clipAnimations = clips;
+                importer.SaveAndReimport();
+            }
+        }
+    }
+}

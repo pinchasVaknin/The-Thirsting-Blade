@@ -1,0 +1,53 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Game
+{
+    /// <summary>Mouse and keyboard, with gamepad sticks as a bonus.</summary>
+    public sealed class DeviceInput : IPlayerIntentSource
+    {
+        private const float MouseScale = .09f;
+        private const float StickScale = 150f;
+
+        public PlayerIntent Read()
+        {
+            var intent = new PlayerIntent();
+            Keyboard keys = Keyboard.current;
+            Mouse mouse = Mouse.current;
+            Gamepad pad = Gamepad.current;
+            if (keys != null)
+            {
+                intent.Move = new Vector2(Axis(keys.aKey.isPressed, keys.dKey.isPressed), Axis(keys.sKey.isPressed, keys.wKey.isPressed));
+                intent.Run = keys.leftShiftKey.isPressed;
+                intent.Thrust = keys.fKey.wasPressedThisFrame;
+                intent.Dodge = keys.spaceKey.wasPressedThisFrame;
+                intent.ToggleSword = keys.rKey.wasPressedThisFrame;
+                intent.Skip = keys.spaceKey.wasPressedThisFrame;
+            }
+            if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
+            {
+                intent.Look = mouse.delta.ReadValue() * MouseScale;
+                intent.Grip = mouse.leftButton.isPressed;
+                intent.Feint = mouse.rightButton.wasPressedThisFrame;
+                intent.Thrust |= mouse.middleButton.wasPressedThisFrame;
+                intent.Skip |= mouse.leftButton.wasPressedThisFrame;
+            }
+            if (pad != null)
+            {
+                intent.Move += pad.leftStick.ReadValue();
+                intent.Look += pad.rightStick.ReadValue() * (StickScale * Time.unscaledDeltaTime);
+                intent.Run |= pad.leftStickButton.isPressed || pad.leftTrigger.isPressed;
+                intent.Grip |= pad.rightShoulder.isPressed;
+                intent.Thrust |= pad.rightTrigger.wasPressedThisFrame;
+                intent.Feint |= pad.leftShoulder.wasPressedThisFrame;
+                intent.Dodge |= pad.buttonEast.wasPressedThisFrame;
+                intent.ToggleSword |= pad.buttonNorth.wasPressedThisFrame;
+                intent.Skip |= pad.buttonSouth.wasPressedThisFrame;
+            }
+            intent.Move = Vector2.ClampMagnitude(intent.Move, 1f);
+            return intent;
+        }
+
+        private static float Axis(bool negative, bool positive) => (positive ? 1f : 0f) - (negative ? 1f : 0f);
+    }
+}
