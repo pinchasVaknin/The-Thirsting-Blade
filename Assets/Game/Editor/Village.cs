@@ -102,6 +102,7 @@ namespace Game.EditorTools
             put("VillageGate", -7.75f, 33f, 184f, 1f, 3f);
             put("Well", -14.2f, 48.6f, 150f, 1f, 2.5f);
             put("Cart", -12.8f, 40.6f, 235f, 1f, 2f);
+            put("Stall", -8.4f, 53.3f, 180f, 1f, 1.5f);
             put("StrawRack", 21.8f, 29.5f, 82f, 1f, 2.5f);
             put("StrawRack", 22.6f, 24.6f, 78f, 1f, 2.5f);
             put("StrawRack", -23f, 30.4f, 20f, 1f, 2.5f);

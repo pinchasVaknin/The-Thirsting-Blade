@@ -11,7 +11,7 @@ namespace Game.Tests
     {
         /// <summary>People made on the shared body must stay interchangeable: a movement tuned on one is right for all.</summary>
         [Test]
-        public void PeopleOnTheSharedBody_HaveTheSameJoints([Values("Player")] string prefab)
+        public void PeopleOnTheSharedBody_HaveTheSameJoints([Values("Player", "Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy")] string prefab)
         {
             // Compared inside the models: each hangs in its prefab so that its own soles touch the ground.
             Transform body = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Body.prefab").GetComponentInChildren<Animator>().transform;
@@ -41,7 +41,7 @@ namespace Game.Tests
 
         /// <summary>Nobody floats: the soles touch the ground on which the body stands.</summary>
         [Test]
-        public void Soles_AreOnTheGround([Values("Player", "Ronin", "Body", "Dressed_Ronin")] string prefab)
+        public void Soles_AreOnTheGround([Values("Player", "Ronin", "Body", "Dressed_Ronin", "Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy")] string prefab)
         {
             GameObject person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/{prefab}.prefab"));
             try
@@ -63,10 +63,11 @@ namespace Game.Tests
 
         /// <summary>Walking or running, the foot that carries the body stays where it was put down, and no foot goes into the ground.</summary>
         [Test]
-        public void Gait_FeetDoNotSlide([Values(1f, 2f, 5f)] float speed)
+        public void Gait_FeetDoNotSlide([Values(1f, 2f, 5f)] float speed, [Values(1f, .69f)] float size)
         {
-            const float dt = 1f / 60f, ankle = .1f;
-            var gait = new Gait(ankle, .13f, .03f);
+            const float dt = 1f / 60f;
+            float ankle = .1f * size;
+            var gait = new Gait(ankle, .13f * size, .03f * size, size);
             for (int i = 0; i < 120; i++) gait.Tick(speed, dt);
             int stood = 0;
             for (int i = 0; i < 120; i++)

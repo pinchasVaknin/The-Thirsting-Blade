@@ -34,6 +34,7 @@ namespace Game.EditorTools
             PlaceRonin();
             Fence();
             Bake();
+            Inhabitants.Settle(OnGround);
             string path = $"{Paths.Scenes}/{SceneName}.unity";
             EditorSceneManager.SaveScene(scene, path);
 

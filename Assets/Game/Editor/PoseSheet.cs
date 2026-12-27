@@ -111,11 +111,11 @@ namespace Game.EditorTools
                 if (person.TryGetComponent(type, out Component part)) Call(part, "Awake");
         }
 
-        private static void Call(Component target, string method) =>
+        internal static void Call(Component target, string method) =>
             target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, null);
 
         /// <summary>Skinning normally happens once per frame; a baked copy shows the pose of this very moment.</summary>
-        private static GameObject Freeze(GameObject person)
+        internal static GameObject Freeze(GameObject person)
         {
             foreach (ICloth cloth in person.GetComponents<ICloth>()) cloth.Settle();
             var still = new GameObject("Still");

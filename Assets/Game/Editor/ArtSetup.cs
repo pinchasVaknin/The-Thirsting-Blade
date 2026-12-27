@@ -11,7 +11,7 @@ namespace Game.EditorTools
     internal static class ArtSetup
     {
         private const float RunOffset = -34f, DuelWalkOffset = -41f;
-        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin" };
+        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother" };
         private static readonly string[] Textured = { "rock", "wood", "lacquer", "plaster", "thatch", "bamboo", "shoji", "tsuka", "steel", "bark_pine", "bark_maple" };
 
         public static void Apply()
@@ -56,7 +56,7 @@ namespace Game.EditorTools
             Glow("lantern_glow", new Color(1f, .62f, .25f), 3.2f);
 
             // People made by Tools/AssetPipeline/make_human.py on the shared body.
-            foreach (string who in new[] { "Body", "Samurai", "Wanderer" })
+            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother" })
             {
                 Lit(who + "_skin", Color.white, who + "_skin", .38f);
                 Lit(who + "_eye", Color.white, who + "_eye", .85f);
@@ -72,6 +72,12 @@ namespace Game.EditorTools
             Lit("studio_line", new Color(.26f, .26f, .26f), null, .1f);
             Garments("Samurai", new Color(.62f, .66f, .72f), Color.white);
             Garments("Wanderer", new Color(2.6f, 1.15f, .62f), new Color(1.9f, 1.6f, 1.25f)); // the same clothes, dyed brown and faded
+            Garments("Farmer", new Color(.72f, .56f, .37f), new Color(1.6f, 1.35f, 1.05f), "kimono_plain"); // hemp, gone brown with the earth
+            Garments("Weaver", new Color(.50f, .215f, .17f), new Color(1.35f, 1.25f, 1.35f), "kimono_plain"); // madder red over grey
+            Garments("Merchant", new Color(.20f, .33f, .21f), new Color(.80f, .72f, .78f), "kimono_plain"); // deep green over nearly black: dye costs money
+            Garments("Boy", new Color(.86f, .60f, .20f), new Color(1.15f, 1.35f, 1.9f), "kimono_plain"); // bright yellow over faded blue, seen from afar when he runs
+            Garments("Smith", new Color(.33f, .39f, .47f), new Color(.75f, .72f, .70f), "kimono_plain"); // grey-blue under the soot
+            Garments("Grandmother", new Color(.47f, .40f, .47f), new Color(1.35f, 1.3f, 1.3f), "kimono_plain"); // faded plum over grey
             Lit("Wanderer_hat", new Color(.72f, .60f, .38f), "thatch", .1f).SetFloat("_Cull", (float)CullMode.Off);
             // Characters imported whole (Tools/AssetPipeline/import_character.py) carry one textured material.
             foreach (string path in Directory.GetFiles(Paths.Textures, "*_body.png"))
@@ -142,13 +148,16 @@ namespace Game.EditorTools
         private static Color TintFor(string name) => name.StartsWith("Maple") ? new Color(1.25f, .42f, .20f) : name.StartsWith("Pine") ? new Color(.55f, .72f, .52f) : Color.white;
 
         /// <summary>The kimono and hakama of ArtSource/Clothes. Everyone wears the same pictures in a colour of his own.</summary>
-        private static void Garments(string who, Color kimono, Color hakama)
+        private static void Garments(string who, Color kimono, Color hakama, string cloth = "kimono")
         {
-            foreach ((string part, string picture, Color color) in new[] { ("kimono", "kimono", kimono), ("hakama", "hakama", hakama), ("trim", "fabric", new Color(.06f, .07f, .11f)) })
+            foreach ((string part, string picture, Color color) in new[] { ("kimono", cloth, kimono), ("hakama", "hakama", hakama), ("trim", "fabric", new Color(.06f, .07f, .11f)) })
             {
-                Material cloth = Lit($"{who}_{part}", color, picture);
-                cloth.SetFloat("_Cull", (float)CullMode.Off);
-                cloth.doubleSidedGI = true;
+                Material m = Lit($"{who}_{part}", color, picture);
+                m.SetFloat("_Cull", (float)CullMode.Off);
+                m.doubleSidedGI = true;
+                if (part != "kimono") continue;
+                m.SetTexture("_BumpMap", Paths.Load<Texture2D>($"{Paths.Textures}/kimono_n.png")); // the same folds, whatever the dye
+                m.EnableKeyword("_NORMALMAP");
             }
             Lit(who + "_tabi", new Color(.78f, .76f, .71f), null, .12f);
         }

@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+
+namespace Game.Core
+{
+    /// <summary>What somebody does at a place in the village.</summary>
+    public enum Activity { Stand, Sell, Tea, Field, Rest, Sleep, Forge, Play }
+
+    public enum DayState { Walking, Settling, Busy, Rising }
+
+    /// <summary>A place where one person at a time can do one thing: a cushion, a bed, a furrow.</summary>
+    public sealed class Place
+    {
+        private object _who;
+
+        public Place(Activity activity) => Activity = activity;
+
+        public Activity Activity { get; }
+        public bool IsFreeFor(object who) => _who == null || _who == who;
+
+        public bool Take(object who)
+        {
+            if (!IsFreeFor(who)) return false;
+            _who = who;
+            return true;
+        }
+
+        public void Leave(object who) { if (_who == who) _who = null; }
+    }
+
+    /// <summary>
+    /// The round of somebody's day: walk to a place, settle there, be busy for a while, get up, walk to the next.
+    /// Places are visited in order; one that is taken is passed over.
+    /// </summary>
+    public sealed class VillagerDay
+    {
+        private readonly IReadOnlyList<Place> _places;
+        private readonly Random _random;
+        private float _left;
+
+        /// <param name="first">The place where the day begins; whoever starts there is already busy.</param>
+        public VillagerDay(IReadOnlyList<Place> places, int seed, int first = 0)
+        {
+            if (places == null || places.Count == 0) throw new ArgumentException("A day needs a place", nameof(places));
+            _places = places;
+            _random = new Random(seed);
+            Index = first % places.Count;
+            for (int i = 0; i < places.Count && !places[Index].Take(this); i++) Index = (Index + 1) % places.Count;
+            State = DayState.Busy;
+            Settled = 1f;
+            _left = Length(Activity) * (float)(.2 + .8 * _random.NextDouble()); // not everybody gets up at the same moment
+        }
+
+        public DayState State { get; private set; }
+        public int Index { get; private set; }
+        public Activity Activity => _places[Index].Activity;
+        /// <summary>0 on the feet, 1 when seated, lying or bent over the work.</summary>
+        public float Settled { get; private set; }
+
+        /// <summary>Seconds it takes to get down to an activity, or up from it.</summary>
+        public static float SettleTime(Activity activity) =>
+            activity switch { Activity.Stand => .3f, Activity.Play => .2f, Activity.Field => 1.3f, Activity.Forge => .9f, Activity.Sleep => 5f, _ => 2.2f };
+
+        /// <param name="arrived">Stands at the place, turned the right way.</param>
+        /// <param name="held">Somebody talks to them: nothing goes on until that is over.</param>
+        public void Tick(float dt, bool arrived, bool held)
+        {
+            switch (State)
+            {
+                case DayState.Walking:
+                    if (arrived && !held) State = DayState.Settling;
+                    break;
+                case DayState.Settling:
+                    Settled = Math.Min(1f, Settled + dt / SettleTime(Activity));
+                    if (Settled < 1f) break;
+                    State = DayState.Busy;
+                    _left = Length(Activity);
+                    break;
+                case DayState.Busy:
+                    if (held) break;
+                    _left -= dt;
+                    if (_left > 0f) break;
+                    int next = Next();
+                    if (next == Index) { _left = Length(Activity); break; }
+                    _next = next;
+                    _places[_next].Take(this);
+                    State = DayState.Rising;
+                    break;
+                case DayState.Rising:
+                    Settled = Math.Max(0f, Settled - dt / SettleTime(Activity));
+                    if (Settled <= 0f) SetOut(_next);
+                    break;
+            }
+        }
+
+        /// <summary>The way is barred: try another place.</summary>
+        public void GiveUp()
+        {
+            if (State != DayState.Walking) return;
+            int next = Next();
+            if (next == Index) return;
+            _places[next].Take(this);
+            SetOut(next);
+        }
+
+        private int _next;
+
+        private void SetOut(int place)
+        {
+            _places[Index].Leave(this);
+            Index = place;
+            State = DayState.Walking;
+        }
+
+        private int Next()
+        {
+            for (int i = 1; i < _places.Count; i++)
+            {
+                int at = (Index + i) % _places.Count;
+                if (_places[at] != _places[Index] && _places[at].IsFreeFor(this)) return at;
+            }
+            return Index;
+        }
+
+        private float Length(Activity activity)
+        {
+            (float least, float most) = activity switch
+            {
+                Activity.Stand => (4f, 9f), Activity.Play => (.6f, 3f), Activity.Field => (16f, 28f), Activity.Forge => (40f, 70f),
+                Activity.Tea => (45f, 75f), Activity.Rest => (30f, 50f), Activity.Sleep => (60f, 90f), _ => (100f, 200f)
+            };
+            return least + (most - least) * (float)_random.NextDouble();
+        }
+    }
+
+    /// <summary>
+    /// When somebody lifts the head to a stranger, and when they stop walking for one. They stop once, look, and go on; not again until the stranger has been away.
+    /// </summary>
+    public sealed class Curiosity
+    {
+        public const float Sees = 6.5f, StopsAt = 2.6f, Forgets = 10f, StopsFor = 2.5f;
+        private bool _greeted;
+        private float _stopped;
+
+        public bool Looks { get; private set; }
+        public bool Stops => _stopped > 0f;
+        /// <summary>True in the one moment when the stranger has come near.</summary>
+        public bool JustMet { get; private set; }
+
+        public void Tick(float dt, float distance)
+        {
+            JustMet = false;
+            _stopped = Math.Max(0f, _stopped - dt);
+            Looks = distance < (Looks ? Sees + 1f : Sees);
+            if (distance > Forgets) _greeted = false;
+            if (_greeted || distance > StopsAt) return;
+            _greeted = JustMet = true;
+            _stopped = StopsFor;
+        }
+    }
+
+    /// <summary>What somebody has to say: a greeting for everyone who comes near, then one thing after another to whoever asks, and a farewell.</summary>
+    public sealed class Conversation
+    {
+        public const float Hears = 3.4f;
+        private readonly string[] _lines;
+        private int _next;
+
+        public Conversation(string greeting, string[] lines, string farewell)
+        {
+            Greeting = greeting ?? "";
+            Farewell = farewell ?? "";
+            _lines = lines ?? Array.Empty<string>();
+        }
+
+        public string Greeting { get; }
+        public string Farewell { get; }
+        public bool Going { get; private set; }
+
+        /// <summary>The next thing said. After the last one comes the farewell, and with it the end; asked again, it starts over.</summary>
+        public string Next()
+        {
+            if (_next >= _lines.Length)
+            {
+                _next = 0;
+                Going = false;
+                return Farewell;
+            }
+            Going = true;
+            return _lines[_next++];
+        }
+
+        /// <summary>The stranger walked away. What was said is remembered: next time it goes on from there.</summary>
+        public void BreakOff() => Going = false;
+
+        /// <summary>Seconds a line stays to be read.</summary>
+        public static float ReadingTime(string line) => 1.6f + line.Length * .055f;
+    }
+}

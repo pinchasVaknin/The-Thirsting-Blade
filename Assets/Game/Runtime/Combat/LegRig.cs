@@ -41,7 +41,7 @@ namespace Game
             _sole = _root.localPosition.y;
             _toesHeight = _toes[0] != null ? _toes[0].position.y - _root.position.y : 0f;
             Vector3 ball = _toes[0] != null ? toRoot * (_toes[0].position - _foot[0].position) : new Vector3(0f, -.06f, .12f);
-            Gait = new Gait(_ankleHeight + _sole, ball.z, _ankleHeight + _sole + ball.y);
+            Gait = new Gait(_ankleHeight + _sole, ball.z, _ankleHeight + _sole + ball.y, _root.lossyScale.y);
             _length = Vector3.Distance(_thigh[0].position, _knee[0].position) + Vector3.Distance(_knee[0].position, _foot[0].position);
         }
 
@@ -58,6 +58,10 @@ namespace Game
         /// <summary>How far the hips are ahead of the middle of the stance, metres.</summary>
         public float Shift { get; set; }
 
+        /// <summary>How the body sits, kneels, lies or bends, and how far it has gone there from standing. Only people of the village do.</summary>
+        public Posture Seat { get; set; }
+        public float Seated { get; set; }
+
         public void Pose(Footwork stance, float weight, float sink, float hipYaw, float straighten, float toes, float twist, Vector3 forward)
         {
             for (int i = 0; i < 2; i++)
@@ -71,6 +75,8 @@ namespace Game
             Quaternion turn = Quaternion.AngleAxis(straighten, Vector3.up) * _hips.rotation;
             if (Gait.Weight > 0f && weight < 1f) Walk(twist, ref hips, ref turn);
             if (weight > 0f) TakeStance(stance, weight, sink, hipYaw, forward, ref hips, ref turn);
+
+            if (Seated > 0f) TakeSeat(ref hips, ref turn);
 
             _hips.SetPositionAndRotation(hips, turn);
             for (int i = 0; i < 2; i++) StayAboveGround(i);
@@ -103,6 +109,22 @@ namespace Game
             }
         }
 
+        private void TakeSeat(ref Vector3 hips, ref Quaternion turn)
+        {
+            Quaternion facing = _root.rotation;
+            Vector3 ground = _root.position - Vector3.up * _sole;
+            float size = _root.lossyScale.y;
+            hips = Vector3.Lerp(hips, ground + facing * Seat.Hips * size, Seated);
+            turn = Quaternion.Slerp(turn, facing * Quaternion.Euler(Seat.HipsPitch, 0f, 0f) * _restHips, Seated);
+            for (int i = 0; i < 2; i++)
+            {
+                Posture.Limb foot = i == 0 ? Seat.LeftFoot : Seat.RightFoot;
+                _place[i] = Vector3.Lerp(_place[i], ground + facing * foot.At * size, Seated);
+                _turn[i] = Quaternion.Slerp(_turn[i], facing * foot.Turn * _restFoot[i], Seated);
+                _bend[i] = Vector3.Slerp(_bend[i].normalized, facing * foot.Bend.normalized, Seated);
+            }
+        }
+
         /// <summary>Lifts a foot whose sole would go into the ground; it starts to give a little before, so the foot never stops dead.</summary>
         private void StayAboveGround(int i)
         {
@@ -113,6 +135,7 @@ namespace Game
                 Vector3 toes = _turn[i] * Quaternion.Inverse(_foot[i].rotation) * (_toes[i].position - _foot[i].position);
                 deep = Mathf.Max(deep, floor + _toesHeight - _place[i].y - toes.y);
             }
+            deep = Mathf.Lerp(deep, -soft, Seated * 4f); // a foot that somebody sits on lies on its back
             if (deep <= -soft) return;
             _place[i].y += deep >= soft ? deep : (deep + soft) * (deep + soft) / (4f * soft);
         }

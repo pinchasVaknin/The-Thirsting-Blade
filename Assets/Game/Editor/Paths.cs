@@ -58,6 +58,13 @@ namespace Game.EditorTools
                         property.arraySize = list.Length;
                         for (int i = 0; i < list.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = list[i];
                         break;
+                    case float number: property.floatValue = number; break;
+                    case string text: property.stringValue = text; break;
+                    case System.Enum choice: property.enumValueIndex = System.Convert.ToInt32(choice); break;
+                    case string[] texts:
+                        property.arraySize = texts.Length;
+                        for (int i = 0; i < texts.Length; i++) property.GetArrayElementAtIndex(i).stringValue = texts[i];
+                        break;
                     default: throw new System.ArgumentException($"Cannot wire {field}");
                 }
             }

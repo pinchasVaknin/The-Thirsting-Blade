@@ -30,6 +30,14 @@ namespace Game.EditorTools
             MakePerson("Bare_Ronin", "Body", ronin, body, typeof(EnemyController), "suit_red");
             MakePerson("Body", "Body", MakeCharacter("Body", katana, c => { }), body, typeof(EnemyController));
             MakePerson("Dressed_Ronin", "Ronin", ronin, body, typeof(EnemyController), hakama: cotton);
+            // People of the village: no sword, no fight.
+            Props.MakePrefabs();
+            MakeVillager("Farmer", body, linen, .96f, 9f);
+            MakeVillager("Weaver", body, cotton, .92f, 1f);
+            MakeVillager("Merchant", body, cotton, .97f, 2f);
+            MakeVillager("Smith", body, linen, 1.01f, 2f);
+            MakeVillager("Grandmother", body, linen, .86f, 13f);
+            MakeVillager("Boy", body, linen, .69f, 0f, child: true);
             MakeScenery();
             AssetDatabase.SaveAssets();
         }
@@ -131,36 +139,61 @@ namespace Game.EditorTools
         private static AnimationClip Clip(string name) =>
             AssetDatabase.LoadAllAssetsAtPath($"{Paths.Animations}/{name}.fbx").OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
 
-        private static void MakePerson(string name, string model, CharacterDefinition definition, RuntimeAnimatorController controller, System.Type mind, string suit = null, FabricDefinition hakama = null)
+        /// <summary>What everybody has: the model with its soles on the ground, and a capsule that walks.</summary>
+        /// <param name="size">1 is the height of the shared body.</param>
+        private static GameObject MakeBody(string name, string model, RuntimeAnimatorController controller, float size, out Animator animator)
         {
             var root = new GameObject(name) { layer = Layers.CharacterIndex };
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/{model}.fbx"), root.transform);
             foreach (Transform t in visual.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layers.CharacterIndex;
             foreach (SkinnedMeshRenderer skin in visual.GetComponentsInChildren<SkinnedMeshRenderer>()) skin.updateWhenOffscreen = false;
-            if (suit != null)
-                foreach (SkinnedMeshRenderer skin in visual.GetComponentsInChildren<SkinnedMeshRenderer>())
-                    skin.sharedMaterials = System.Array.ConvertAll(skin.sharedMaterials, m => m.name == "Body_tabi" ? ArtSetup.Material(suit) : m);
-            Animator animator = visual.GetComponent<Animator>();
+            animator = visual.GetComponent<Animator>();
             if (animator.avatar == null || !animator.avatar.isHuman) throw new System.InvalidOperationException(model + " did not import as a humanoid");
             animator.runtimeAnimatorController = controller;
+            visual.transform.localScale *= size;
             visual.transform.localPosition = Vector3.down * Soles(visual);
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
             var capsule = root.AddComponent<CharacterController>();
-            capsule.height = 1.76f;
+            capsule.height = 1.76f * size;
             capsule.radius = .27f;
             capsule.skinWidth = .03f;
             capsule.center = new Vector3(0f, capsule.height * .5f + capsule.skinWidth, 0f); // the skin rests on the ground, and so do the soles
             capsule.stepOffset = .42f;
             capsule.slopeLimit = 48f;
             root.AddComponent<CharacterMotor>();
+            return root;
+        }
+
+        private static void Dress(GameObject root, Animator animator, FabricDefinition hakama)
+        {
+            if (GarmentCloth.IsWornBy(animator)) Paths.Wire(root.AddComponent<GarmentCloth>(), ("animator", animator));
+            if (hakama != null && HangingCloth.IsWornBy(animator, "Hakama")) Paths.Wire(root.AddComponent<HangingCloth>(), ("animator", animator), ("fabric", hakama));
+        }
+
+        private static void MakeVillager(string name, RuntimeAnimatorController controller, FabricDefinition hakama, float size, float stoop, bool child = false)
+        {
+            GameObject root = MakeBody(name, name, controller, size, out Animator animator);
+            Paths.Wire(root.AddComponent<VillagerBody>(), ("animator", animator), ("stoop", stoop));
+            Paths.Wire(root.AddComponent<VillagerMind>(), ("bowl", Props.Load("TeaBowl")), ("hammer", Props.Load("Hammer")));
+            Paths.Wire(root.GetComponent<CharacterMotor>(), ("acceleration", 6f), ("turnSpeed", 230f)); // nobody here is in a hurry
+            Dress(root, animator, hakama);
+            if (child) root.GetComponent<CharacterController>().radius = .19f;
+            SavePrefab(root, name);
+        }
+
+        private static void MakePerson(string name, string model, CharacterDefinition definition, RuntimeAnimatorController controller, System.Type mind, string suit = null, FabricDefinition hakama = null)
+        {
+            GameObject root = MakeBody(name, model, controller, 1f, out Animator animator);
+            if (suit != null)
+                foreach (SkinnedMeshRenderer skin in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    skin.sharedMaterials = System.Array.ConvertAll(skin.sharedMaterials, m => m.name == "Body_tabi" ? ArtSetup.Material(suit) : m);
             Paths.Wire(root.AddComponent<Combatant>(), ("definition", definition));
             Paths.Wire(root.AddComponent<BodyAnimator>(), ("animator", animator));
             Paths.Wire(root.AddComponent<SwordAnimator>(), ("animator", animator));
             Paths.Wire(root.AddComponent<HurtBody>(), ("animator", animator));
-            if (GarmentCloth.IsWornBy(animator)) Paths.Wire(root.AddComponent<GarmentCloth>(), ("animator", animator));
-            if (hakama != null && HangingCloth.IsWornBy(animator, "Hakama")) Paths.Wire(root.AddComponent<HangingCloth>(), ("animator", animator), ("fabric", hakama));
+            Dress(root, animator, hakama);
             root.AddComponent<BladeTracer>();
             Paths.Wire(root.AddComponent<BladeTrail>(), ("material", ArtSetup.Material("blade_trail")));
             var source = root.AddComponent<AudioSource>();
@@ -188,6 +221,7 @@ namespace Game.EditorTools
             Scenery("Minka", .24f, .008f, null);
             foreach (string house in new[] { "Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn" }) Scenery(house, .24f, .008f, null);
             foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .22f, .02f, null);
+            Scenery("Stall", .2f, .02f, root => { Box(root, new Vector3(.95f, .17f, 0f), new Vector3(.6f, .34f, 1f)); Box(root, new Vector3(-.98f, .2f, 0f), new Vector3(.6f, .4f, 1f)); });
             Scenery("Torii", 0f, .01f, root => { Post(root, -1.97f); Post(root, 1.97f); });
             Scenery("StoneLantern", 0f, .02f, root => Box(root, new Vector3(0f, .95f, 0f), new Vector3(.55f, 1.9f, .55f)));
             Scenery("BambooFence", 0f, .02f, root => Box(root, new Vector3(0f, .6f, 0f), new Vector3(2.6f, 1.2f, .16f)));

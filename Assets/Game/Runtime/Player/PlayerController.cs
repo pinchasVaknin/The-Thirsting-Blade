@@ -21,6 +21,11 @@ namespace Game
         /// <summary>The hand that carries the sword; the mouse moves it.</summary>
         public SwordHand Hand { get; } = new SwordHand();
 
+        /// <summary>The player speaks to whoever is near.</summary>
+        public event System.Action WantsToTalk;
+
+        public void AskToTalk() => WantsToTalk?.Invoke();
+
         public void UseInput(IPlayerIntentSource source) => _input = source;
 
         private void Awake() => _self = GetComponent<Combatant>();
@@ -40,6 +45,7 @@ namespace Game
 
             ChooseTarget();
             if (_self.Target == null) cameraRig.Turn(intent.Look);
+            if (intent.Talk) AskToTalk();
             HandleSword(intent, fighter);
             HandleMovement(intent, fighter);
         }

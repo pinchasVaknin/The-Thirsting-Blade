@@ -16,7 +16,7 @@ namespace Game
             "Hold left button and sweep to cut in any direction     Quick click  Thrust\n" +
             "Right button  Pull back a cut\n" +
             "WASD  Move     Shift  Run     Space  Dodge\n" +
-            "R  Draw sword     H  Hide help     Esc  Pause";
+            "E  Talk     R  Draw sword     H  Hide help     Esc  Pause";
 
         [SerializeField] private Combatant player;
         [SerializeField] private Camera view;
@@ -24,7 +24,7 @@ namespace Game
         private Image _wound, _fade, _mark;
         private bool _wantsHelp = true;
         private float _pain;
-        private Text _help, _message;
+        private Text _help, _message, _speaker, _speech, _offer;
         private float _fadeGoal = 1f;
 
         private void Awake()
@@ -37,6 +37,16 @@ namespace Game
             scaler.matchWidthOrHeight = .5f;
             Build();
         }
+
+        /// <summary>What somebody says, below in the middle. Empty takes it away.</summary>
+        public void Say(string who, string line)
+        {
+            _speaker.text = who;
+            _speech.text = line;
+        }
+
+        /// <summary>What the player can do here and now.</summary>
+        public void Offer(string what) { if (_offer.text != what) _offer.text = what; }
 
         public void FadeIn() => _fadeGoal = 0f;
         public void FadeOut() => _fadeGoal = 1f;
@@ -55,7 +65,7 @@ namespace Game
             if (player.Fighter == null) return;
 
             Fighter me = player.Fighter;
-            _help.enabled = _wantsHelp && player.Target == null;
+            _help.enabled = _wantsHelp && player.Target == null && _speech.text.Length == 0; // the words of people come first
             float hurt = 1f - me.Health.Fraction;
             if (hurt > _pain + .01f) _pain = Mathf.Min(1f, hurt + .45f);
             _pain = Mathf.MoveTowards(_pain, hurt, dt * .6f);
@@ -97,6 +107,10 @@ namespace Game
 
             _help = Label(Controls, 21, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-36f, 30f), new Vector2(1100f, 200f));
             _message = Label("", 46, TextAnchor.MiddleCenter, new Vector2(.5f, .5f), new Vector2(0f, 120f), new Vector2(1200f, 100f));
+            _speech = Label("", 32, TextAnchor.UpperCenter, new Vector2(.5f, 0f), new Vector2(0f, 70f), new Vector2(1150f, 100f));
+            _speaker = Label("", 24, TextAnchor.LowerCenter, new Vector2(.5f, 0f), new Vector2(0f, 176f), new Vector2(800f, 40f));
+            _speaker.color = new Color(.96f, .80f, .55f, .95f);
+            _offer = Label("", 22, TextAnchor.LowerCenter, new Vector2(.5f, 0f), new Vector2(0f, 30f), new Vector2(800f, 40f));
             _fade = Picture(transform, null, Vector2.zero);
             _fade.color = Color.black;
             Fill(_fade);

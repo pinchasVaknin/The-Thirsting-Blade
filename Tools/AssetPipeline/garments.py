@@ -5,6 +5,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 from cloth import Net, around_arm, around_hips, put
+from skeleton import half
 
 SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../ArtSource/Clothes")
 PRE = "mixamorig:"
@@ -23,12 +24,39 @@ def load(name, material):
     o.data.materials.clear(); o.data.materials.append(material); o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
     return o
 
+UNFOLDED = []  # the places in the picture (three corners each) where a fold was taken out of the kimono
+
+def lift_shadows(pixels, folds, size):
+    """A fold that is no longer there must not stay behind as a painted shadow: there the cloth gets the brightness of the cloth around it, and lies flat."""
+    import numpy as np
+    w, h = size; mask = np.zeros((h, w), np.float32)
+    for tri in UNFOLDED:
+        t = np.array(tri) * (w, h); x0, y0 = np.floor(t.min(0)).astype(int); x1, y1 = np.ceil(t.max(0)).astype(int)
+        if x1 - x0 > w / 8 or y1 - y0 > h / 8: continue
+        x, y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); side = [(b[0] - a[0]) * (y + .5 - a[1]) - (b[1] - a[1]) * (x + .5 - a[0]) for a, b in zip(t, np.roll(t, -1, 0))]
+        inside = np.all([k >= -1 for k in side], 0) | np.all([k <= 1 for k in side], 0); mask[y[inside] % h, x[inside] % w] = 1
+    def blur(a, r):
+        for axis in (0, 1):
+            for _ in range(2):
+                c = np.cumsum(np.concatenate([np.take(a, range(-r - 1, 0), axis), a, np.take(a, range(r), axis)], axis), axis); n = a.shape[axis]
+                a = (np.take(c, range(2 * r + 1, 2 * r + 1 + n), axis) - np.take(c, range(n), axis)) / (2 * r + 1)
+        return a
+    soft = np.clip(blur(mask, 4) * 1.6, 0, 1); grey = pixels[:, :3].mean(1).reshape(h, w); low = blur(grey, 5)
+    if mask.sum() < 1: return
+    goal = np.median(grey[mask > 0]) * 1.1; cloth = np.median(pixels[:, :3][(mask > 0).ravel() & (grey.ravel() > goal * .9)], 0); weave = np.clip(grey / np.maximum(low, .01), .7, 1.4)
+    k = (soft * np.clip((goal - low) / (goal * .35), 0, 1)).reshape(-1, 1)  # deep shadow has no colour of its own left: it is woven anew
+    pixels[:, :3] = pixels[:, :3] * (1 - k) + np.clip(cloth * (goal / cloth.mean()) * weave.reshape(-1, 1), 0, 1) * k
+    k = soft.reshape(-1, 1); folds[:, :3] = folds[:, :3] * (1 - k) + np.array((.5, .5, 1), np.float32) * k
+    print(f"## shadows lifted on {mask.mean() * 100:.1f} % of the picture")
+
 def save_textures(art):
     """Colour with the smoothness in its alpha, and the folds. Shared by everyone who wears the garment; the game tints them."""
     import numpy as np
     for name in ("Kimono", "Hakama"):
         colour, rough, folds = (bpy.data.images.load(f"{SOURCE}/{name}/{f}.jpg") for f in ("basecolor", "roughness", "normal"))
         size = colour.size[:]; rough.scale(*size); a, b = (np.array(i.pixels[:], dtype=np.float32).reshape(-1, 4) for i in (colour, rough))
+        bumps = np.array(folds.pixels[:], dtype=np.float32).reshape(-1, 4)
+        if name == "Kimono" and folds.size[:] == size: lift_shadows(a, bumps, size); folds.pixels = bumps.ravel().tolist()
         out = bpy.data.images.new(name.lower(), *size, alpha=True); a[:, 3] = np.clip(1 - b[:, 0], .02, .3); out.pixels = a.ravel().tolist(); out.file_format = "PNG"; out.filepath_raw = f"{art}/Textures/{name.lower()}.png"; out.save()
         folds.pixels[0]; folds.file_format = "PNG"; folds.filepath_raw = f"{art}/Textures/{name.lower()}_n.png"; folds.save()
 
@@ -87,6 +115,51 @@ def relax(o, where, turns):
                 new.append(p + (sum((co[j] for j in near[i]), Vector()) / len(near[i]) - p) * step * how[i])
             co = new
     for v, p in zip(o.data.vertices, co): v.co = p
+
+def unfold(o, body, where, painted):
+    """Folds that are modelled as pockets, cloth over cloth over cloth, cannot be ironed: their inside comes out as a dark hole when the arm moves. They are found by the
+    second layer above or below them, and the cloth is stretched smooth from one side of the fold to the other. painted: where shadows of folds are in the picture as well."""
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); bm.verts.ensure_lookup_table(); total = 0; uv = bm.loops.layers.uv.active
+    for turn in range(3):
+        tree = BVHTree.FromBMesh(bm); marked = set()
+        for f in bm.faces:
+            c = f.calc_center_median()
+            if not where(c): continue
+            hit, n, _, _ = body.find_nearest(c, .3)
+            if hit is None: continue
+            out = c - hit if (c - hit).dot(n) > .004 else n; out = out.normalized()
+            if f.normal.dot(out) < .1 or any(tree.ray_cast(c + way * .0006, way, .022)[0] for way in (out, -out)): marked.update(f.verts)
+        if not marked: break
+        total += len(marked)
+        for _ in range(2): marked |= {e.other_vert(v) for v in marked for e in v.link_edges}
+        marked = [v for v in marked if where(v.co) and not v.is_boundary]; UNFOLDED.extend([tuple(l[uv].uv) for l in f.loops] for f in {f for v in marked for f in v.link_faces} if len(f.verts) == 3)
+        for _ in range(150):
+            new = [sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges) for v in marked]
+            for v, q in zip(marked, new): v.co = v.co.lerp(q, .8)
+        bm.normal_update()
+    UNFOLDED.extend([tuple(l[uv].uv) for l in f.loops] for f in bm.faces if len(f.verts) == 3 and painted(f.calc_center_median()))
+    print("## unfolded", total, "last", len(marked)); bm.to_mesh(o.data); bm.free()
+
+def snug(o, body, gap, where):
+    """Lets cloth that stands off lie down on the body: over the shoulder nothing holds it up, and there it would look like a puffed sleeve."""
+    near = neighbours(o); move = []
+    for v in o.data.vertices:
+        w = where(v.co); hit = n = None
+        if w > 0: hit, n, _, _ = body.find_nearest(v.co, .12)
+        off = (v.co - hit).dot(n) - gap if hit else 0; move.append(n * -off * .8 * w if off > 0 else Vector())
+    for _ in range(6): move = [m * .5 + sum((move[j] for j in near[i]), Vector()) * (.5 / max(1, len(near[i]))) for i, m in enumerate(move)]
+    for v, m in zip(o.data.vertices, move): v.co += m
+
+def iron_rims(o, cuff):
+    """The rim of each cuff becomes one smooth line."""
+    near, uses = {}, {}
+    for f in o.data.polygons:
+        for k in f.edge_keys: uses[k] = uses.get(k, 0) + 1
+    for (a, b), n in uses.items():
+        if n == 1 and all(abs(o.data.vertices[i].co.x) > cuff - .03 for i in (a, b)): near.setdefault(a, []).append(b); near.setdefault(b, []).append(a)
+    co = {i: Vector((math.copysign(cuff, o.data.vertices[i].co.x), *o.data.vertices[i].co.yz)) for i in near}
+    for _ in range(20): co = {i: p.lerp(sum((co[j] for j in near[i]), Vector()) / len(near[i]), .5) for i, p in co.items()}
+    for i, p in co.items(): o.data.vertices[i].co = p
 
 def patch_hips(o):
     """The model has a flap on each hip that stands off like a wing, with no cloth behind it: a thigh that rises tears it open. It is cut out (in the measures
@@ -151,19 +224,13 @@ def push_out(o, bodies, where):
     for v, p, m in zip(o.data.vertices, rest, move): v.co = p + m
     print(f"## {o.name}: pushed out by at most {max(m.length for m in move) * 100:.1f} cm")
 
-def dress(human, arm, outfit, material):
-    """Returns (kimono, hakama, nets); weights are set, the bones of the nets are in the armature."""
-    J = lambda b: arm.data.bones[PRE + b].head_local.copy()
-    shoulder, elbow, wrist, hips, foot = J("LeftArm"), J("LeftForeArm"), J("LeftHand"), J("Hips"), J("LeftFoot")
-    deps = bpy.context.evaluated_depsgraph_get(); body = BVHTree.FromObject(human, deps)
-    waist = hips.z + .09; belt = waist - .005; cuff = elbow.x + (wrist.x - elbow.x) * outfit["cuff"]
-    middle_y = lambda z: (lambda ys: (min(ys) + max(ys)) / 2)([v.co.y for v in human.data.vertices if abs(v.co.z - z) < .03 and abs(v.co.x) < .12])
-
-    # ---- the kimono: from the sash up; the rest of it is under the trousers
+def fit_kimono(body, J, outfit, material, waist, back, cuff, tidy):
+    """Brings the kimono onto a body. tidy: mends what is wrong with the sleeves of the model; without it, it is only the thing the trousers are worn over."""
+    shoulder, elbow = J("LeftArm"), J("LeftForeArm")
     kimono = load("Kimono", material("kimono"))
     carve(kimono, .03, lambda c, n: abs(c.x) > .44 and n.x * math.copysign(1, c.x) > .75 or c.z < .42,
           [((s * .478, 0, .79), (s, 0, -.1)) for s in (1, -1)])
-    seam, high = .19, 1.07; back = middle_y(waist + .2)
+    seam, high = .19, 1.07
     for v in kimono.data.vertices:
         x, y, z = v.co; a = abs(x); out = a * 1.10 if a < seam else seam * 1.10 + (a - seam) / (.5 - seam) * (cuff - seam * 1.10)
         v.co = Vector((math.copysign(out, x), back + y * 1.14, waist + .010 + (z - .495) * high))
@@ -173,6 +240,7 @@ def dress(human, arm, outfit, material):
     for v in kimono.data.vertices:
         t = smooth(shoulder.x - .02, shoulder.x + .16, abs(v.co.x)); v.co.y += t * (elbow.y + (v.co.y - (low + up) / 2) * room - v.co.y); v.co.z -= drop * smooth(.08, shoulder.x + .06, abs(v.co.x))
         if v.co.z < elbow.z: v.co.z += (elbow.z - v.co.z) * (1 - outfit["sleeve"]) * smooth(shoulder.x + .02, shoulder.x + .16, abs(v.co.x))  # how deep the sleeves hang
+    if tidy: straighten_cuffs(kimono, elbow, cuff); close_armpits(kimono, shoulder)
     # The model closes its sleeves to a narrow cuff. A cuff as tight as the arm gets caught at the elbow and stays up like a rolled sleeve: open it as wide as the sleeve is.
     def size(x):
         ring = [v.co for v in kimono.data.vertices if abs(abs(v.co.x) - x) < .03]; return max(p.y for p in ring) - min(p.y for p in ring) + max(p.z for p in ring) - min(p.z for p in ring)
@@ -185,6 +253,75 @@ def dress(human, arm, outfit, material):
             if x0 <= a <= x1: k = k0 + (k1 - k0) * (a - x0) / (x1 - x0); break
         v.co.y = elbow.y + (v.co.y - elbow.y) * k; v.co.z = elbow.z + (v.co.z - elbow.z) * k
     push_out(kimono, [(body, .009)], lambda p: 1)
+    return kimono
+
+def straighten_cuffs(o, elbow, cuff):
+    """The model ends its sleeves askew and frayed. Every thread of the forearm is drawn out until the rim is one straight ring."""
+    uses = {}
+    for f in o.data.polygons:
+        for k in f.edge_keys: uses[k] = uses.get(k, 0) + 1
+    rim = {i for k, n in uses.items() if n == 1 for i in k}
+    for side in (1, -1):
+        ends = [o.data.vertices[i].co.copy() for i in rim if o.data.vertices[i].co.x * side > cuff - .12]; low = min(p.z for p in ends); high = max(p.z for p in ends); steps = 12; reach = []
+        for n in range(steps + 1):  # how far out the cloth goes at every height
+            z = low + (high - low) * n / steps; reach.append(max(abs(p.x) for p in ends if abs(p.z - z) < (high - low) / steps * 1.5 or p in (min(ends, key=lambda q: abs(q.z - z)),)))
+        for v in o.data.vertices:
+            a = v.co.x * side
+            if a < elbow.x + .04: continue
+            t = min(steps - .001, max(0, (v.co.z - low) / (high - low) * steps)); n = int(t); end = reach[n] + (reach[n + 1] - reach[n]) * (t - n)
+            v.co.x = side * (elbow.x + .04 + (a - elbow.x - .04) * (cuff + .004 - elbow.x - .04) / (end - elbow.x - .04))
+
+def close_armpits(o, shoulder):
+    """In the model the inner corner of each sleeve hangs down free beside the flank. On a raised arm that is a flap with a gap behind it, like a tear. The underside of the
+    sleeve is led straight from the armpit to the elbow instead."""
+    pit, far, cell = shoulder.x + .012, shoulder.x + .20, .012
+    for side in (1, -1):
+        mine = [v for v in o.data.vertices if v.co.x * side > pit]; low = {}
+        for v in mine: k = int((v.co.x * side - pit) / cell); low[k] = min(low.get(k, 9), v.co.z)
+        end = low[int((far - pit) / cell)]; start = shoulder.z - .125; top = shoulder.z - .02
+        for v in mine:
+            x = v.co.x * side
+            if x > far or v.co.z > top: continue
+            t = (x - pit) / cell - .5; k = max(0, int(t)); a, b = low[k], low.get(k + 1, low[k]); lowest = min(a, b, a + (b - a) * max(0, t - k)); goal = start + (end - start) * (x - pit) / (far - pit)
+            if lowest < goal: v.co.z = top + (v.co.z - top) * (top - goal) / (top - lowest)
+        # What is left of the corner on the inner side of the armpit; it is told from the flank by following the cloth from the sleeve.
+        near = neighbours(o); co = [v.co for v in o.data.vertices]; todo = [v.index for v in mine if v.co.x * side < pit + .03 and v.co.z < start + .03]; corner = set(todo)
+        while todo:
+            for j in near[todo.pop()]:
+                if j not in corner and shoulder.x - .03 < co[j].x * side <= pit and co[j].z < start: corner.add(j); todo.append(j)
+        for i in corner:
+            if co[i].z < start: co[i].z = start - (start - co[i].z) * .1
+
+def renew_cuffs(o, elbow, cuff):
+    """The model ends its sleeves frayed, with scraps of a second layer inside. The last piece is cut off, and the clean piece before it is laid on once more, mirrored:
+    a straight rim, and the weave goes on without a seam."""
+    bm = bmesh.new(); bm.from_mesh(o.data); long = .10; cut = cuff - long
+    for s in (1, -1):
+        for x, clear in ((cut, True), (cut - long, False)):
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(s * x, 0, 0), plane_no=(s, 0, 0), clear_outer=clear, dist=1e-6)
+        piece = [f for f in bm.faces if f.calc_center_median().x * s > cut - long]
+        made = bmesh.ops.duplicate(bm, geom=piece)["geom"]; faces = [g for g in made if isinstance(g, bmesh.types.BMFace)]; verts = [g for g in made if isinstance(g, bmesh.types.BMVert)]
+        for v in verts:
+            out = cut - v.co.x * s; k = 1 + .12 * smooth(0, long, out)
+            v.co = Vector((s * (cut + out), elbow.y + (v.co.y - elbow.y) * k, elbow.z + (v.co.z - elbow.z) * k))
+        bmesh.ops.reverse_faces(bm, faces=faces)
+        bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if abs(v.co.x * s - cut) < 1e-4], dist=1e-4)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    print("## cuffs: open edges before the rim", sum(e.is_boundary and all(elbow.x < abs(v.co.x) < cuff - .002 for v in e.verts) for e in bm.edges))
+    bm.to_mesh(o.data); bm.free()
+
+def dress(human, form, arm, outfit, material):
+    """Returns (kimono, hakama, nets); weights are set, the bones of the nets are in the armature. form: the body the trousers are cut to."""
+    J = lambda b: arm.data.bones[PRE + b].head_local.copy()
+    shoulder, elbow, wrist, hips, foot = J("LeftArm"), J("LeftForeArm"), J("LeftHand"), J("Hips"), J("LeftFoot")
+    deps = bpy.context.evaluated_depsgraph_get(); body = BVHTree.FromObject(human, deps); plain = BVHTree.FromObject(form, deps)
+    waist = hips.z + .09; belt = waist - .005; cuff = elbow.x + (wrist.x - elbow.x) * outfit["cuff"]
+    middle_y = lambda z: (lambda ys: (min(ys) + max(ys)) / 2)([v.co.y for v in form.data.vertices if abs(v.co.z - z) < .03 and abs(v.co.x) < .12])
+
+    # ---- the kimono: from the sash up; the rest of it is under the trousers
+    under = fit_kimono(plain, J, outfit, material, waist, middle_y(waist + .2), cuff, False)
+    kimono = fit_kimono(body, J, outfit, material, waist, middle_y(waist + .2), cuff, True)
+    for v, u in zip(kimono.data.vertices, under.data.vertices): v.co = u.co.lerp(v.co, max(smooth(waist + .06, waist + .14, u.co.z), smooth(shoulder.x - .012, shoulder.x + .005, abs(u.co.x))))  # at the belt the trousers fit it as it was
 
     # ---- the hakama
     hakama = load("Hakama", material("hakama")); hem = foot.z - .05 + outfit["hem"]
@@ -194,11 +331,20 @@ def dress(human, arm, outfit, material):
     for v in hakama.data.vertices:
         x, y, z = v.co; k = 1.12 + (wide - 1) * (1 - z) * .5
         v.co = Vector((x * k, centre + y * k, hem + z / .945 * (belt - hem)))
-    push_out(hakama, [(body, .022), (BVHTree.FromObject(kimono, bpy.context.evaluated_depsgraph_get()), .007)], lambda p: smooth(hips.z - .25, hips.z - .05, p.z))
+    push_out(hakama, [(plain, .022), (BVHTree.FromObject(under, bpy.context.evaluated_depsgraph_get()), .007)], lambda p: smooth(hips.z - .25, hips.z - .05, p.z))
 
+    bpy.data.objects.remove(under); renew_cuffs(kimono, elbow, cuff)
     refine(kimono, .032); refine(hakama, .04)
-    relax(kimono, lambda p: smooth(shoulder.x - .05, shoulder.x + .03, abs(p.x)) * (1 - smooth(cuff - .07, cuff - .015, abs(p.x))), 40)
+    relax(kimono, lambda p: smooth(shoulder.x - .05, shoulder.x + .03, abs(p.x)) , 40)
+    unfold(kimono, body, lambda p: p.z > shoulder.z - .12 and (shoulder.x - .02 < abs(p.x) < cuff - .03 or .06 < abs(p.x) <= shoulder.x - .02 and p.y > centre + .02 and p.z < shoulder.z + .03),
+           lambda p: shoulder.x + .03 < abs(p.x) < elbow.x + .05)
+    relax(kimono, lambda p: smooth(shoulder.x, shoulder.x + .06, abs(p.x)) * (1 - smooth(elbow.x, elbow.x + .08, abs(p.x))), 60)
+    snug(kimono, body, .012, lambda p: smooth(.11, .17, abs(p.x)) * (1 - smooth(shoulder.x + .10, shoulder.x + .22, abs(p.x))) * smooth(shoulder.z - .09, shoulder.z - .01, p.z))
     push_out(kimono, [(body, .010)], lambda p: smooth(shoulder.x - .07, shoulder.x + .01, abs(p.x)))
+    iron_rims(kimono, cuff)
+    bpy.context.view_layer.objects.active = kimono  # the model brings its own normals, which still see the folds that are gone: black spots on smooth cloth
+    if kimono.data.has_custom_normals: bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    kimono.data.polygons.foreach_set("use_smooth", [True] * len(kimono.data.polygons))
 
     # ---- nets
     top = hips.z + .02; middle = Vector((0, centre, 0))
@@ -232,6 +378,7 @@ def dress(human, arm, outfit, material):
         for _, i, _ in skin.find_n(p, 12):
             for g in human.data.vertices[i].groups:
                 n = names[g.group]
+                if not n.startswith(PRE): continue  # MakeHuman's own groups are no bones
                 if any(b in n for b in ("Neck", "Head", "Jaw")): n = PRE + "Spine2"
                 if any(b in n for b in ("ForeArm", "Hand", "UpLeg", "Leg")): n = PRE + ("LeftArm" if "Left" in n else "RightArm") if "Arm" in n or "Hand" in n else PRE + "Hips"
                 out[n] = out.get(n, 0) + g.weight / 12
@@ -248,16 +395,18 @@ def dress(human, arm, outfit, material):
     follows = []
     for i, p in enumerate(co):
         w = soft[i]; name = sleeve_of.get(i)
-        # From the chest to the arm the cloth passes over the whole breadth of the shoulder. A narrow passage turns inside out when the arm goes down, and looks torn.
+        # From the chest to the arm the cloth passes over the whole breadth of the shoulder, by way of the helper that goes half the way with the arm (skeleton.add_half):
+        # first trunk, then half, then sleeve. A narrow passage, or one without the half, turns inside out or stands up in a point when the arm goes down.
         # The arm's share goes with the ring the sleeve is sewn to, not with the bone: the bone turns with the hand, the cloth does not.
-        side = name or ("Left" if p.x > 0 else "Right")
-        w = {n: x for n, x in w.items() if n not in (PRE + "LeftArm", PRE + "RightArm")}; total = sum(w.values()) or 1
+        side = name or ("Left" if p.x > 0 else "Right"); arms = (PRE + "LeftArm", PRE + "RightArm")
+        held = sum(x for n, x in w.items() if n in arms); w = {n: x for n, x in w.items() if n not in arms}; total = sum(w.values()) or 1
         if not sum(w.values()): w = {PRE + "Spine2": 1}
-        out = smooth(shoulder.x - .05, shoulder.x + .10, abs(p.x)); low = smooth(under - .06, under + .06, p.z)
-        loose = max(out, 1 - low) if name else out * low  # below the armhole the sleeve is free of the flank
-        w = {n: x / total * (1 - loose) for n, x in w.items()}
-        if loose:
-            for n, x in nets[side].weights(p if name else Vector(((shoulder.x + .035) * math.copysign(1, p.x), p.y, p.z))).items(): w[n] = w.get(n, 0) + x * loose
+        out = smooth(shoulder.x - .07, shoulder.x + .09, abs(p.x)); low = smooth(under - .06, under + .06, p.z)
+        loose = max(held, out if name else out * low); both = 1 - abs(2 * loose - 1); ring = max(0, 2 * loose - 1)
+        w = {n: x / total * (1 - both - ring) for n, x in w.items()}
+        if both > .001: w[half(side)] = both
+        if ring > 0:
+            for n, x in nets[side].weights(p if name else Vector(((shoulder.x + .035) * math.copysign(1, p.x), p.y, p.z))).items(): w[n] = w.get(n, 0) + x * ring
         follows.append(w)
     # Where the sleeve leaves the shoulder no thread may go with the body while its neighbour goes with the cloth: that would tear open.
     for _ in range(12):

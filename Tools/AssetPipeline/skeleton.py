@@ -49,6 +49,30 @@ def weigh_back(o, arm):
             if w > .001: o.vertex_groups[PRE + b].add([v.index], w * held, "REPLACE")
             else: o.vertex_groups[PRE + b].remove([v.index])
 
+def half(side): return f"Half_{side}Arm"
+
+def add_half(arm, meshes):
+    """A helper in each shoulder that goes half the way with the arm (TwistBones). The flesh between trunk and arm follows it, so the shoulder stays round and the armpit
+    does not fold up: between a bone that stands still and one that is turned by a right angle, flesh would shrink to nothing."""
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    edit = arm.data.edit_bones
+    for side in ("Left", "Right"):
+        a = edit[f"{PRE}{side}Arm"]; b = edit.new(half(side)); b.head = a.head; b.tail = a.head + (a.tail - a.head).normalized() * .05; b.roll = a.roll; b.parent = edit[f"{PRE}{side}Shoulder"]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for o in meshes:
+        names = {g.index: g.name for g in o.vertex_groups}
+        for side in ("Left", "Right"):
+            limb = {f"{PRE}{side}Arm"} | {helper(side + "Arm", i) for i in range(HELPERS)}; trunk = {PRE + b for b in ("Hips", *BACK, "Neck", side + "Shoulder")}; g = o.vertex_groups.get(half(side)) or o.vertex_groups.new(name=half(side))
+            for v in o.data.vertices:
+                held = [(e.group, e.weight, names.get(e.group)) for e in v.groups]
+                a, b = (sum(w for _, w, n in held if n in part) for part in (limb, trunk)); both = min(a, b)
+                if both < .001: continue
+                for i, w, n in held:
+                    if n in limb: o.vertex_groups[i].add([v.index], w * (1 - both / a), "REPLACE")
+                    elif n in trunk: o.vertex_groups[i].add([v.index], w * (1 - both / b), "REPLACE")
+                g.add([v.index], both * 2, "REPLACE")
+
 def add_twist(arm, meshes):
     """Adds the helpers and gives them the flesh of their limb."""
     bpy.context.view_layer.objects.active = arm

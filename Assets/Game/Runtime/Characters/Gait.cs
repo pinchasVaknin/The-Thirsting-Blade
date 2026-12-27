@@ -11,16 +11,20 @@ namespace Game
     {
         private const float HeelBehind = .045f; // from the ankle to the back of the heel
 
-        private readonly float _ankle, _ball, _ballHeight;
+        private readonly float _ankle, _ball, _ballHeight, _size, _quick;
         private float _pace, _running;
 
         /// <param name="ankle">Height of the ankle over the sole.</param>
         /// <param name="ball">From the ankle forward to the joint of the toes, and that joint's height.</param>
-        public Gait(float ankle, float ball, float ballHeight)
+        /// <param name="size">1 for a grown body. A small one takes shorter steps, and more of them; it runs at a speed at which others still walk.</param>
+        public Gait(float ankle, float ball, float ballHeight, float size = 1f)
         {
-            _ankle = ankle;
-            _ball = ball;
-            _ballHeight = ballHeight;
+            // All below is worked out for a body of full size.
+            _ankle = ankle / size;
+            _ball = ball / size;
+            _ballHeight = ballHeight / size;
+            _size = size;
+            _quick = Mathf.Sqrt(size);
         }
 
         /// <summary>0..1 through a pair of steps; at 0 the left heel lands, at one half the right.</summary>
@@ -40,14 +44,14 @@ namespace Game
         /// <param name="speed">Metres a second along the way the hips face; negative goes backwards.</param>
         public void Tick(float speed, float dt)
         {
-            float fast = Mathf.Abs(speed);
+            float fast = Mathf.Abs(speed) / _quick; // legs swing like pendulums: the shorter, the quicker
             // From standing, the first step is one foot in the air over the other that stays.
             if (Weight <= 0f) Phase = speed < 0f ? .81f : .31f;
             // Legs take a moment longer than the body to start and to come to rest; the last step is still stepped, not slid.
             _pace = Mathf.Lerp(_pace, fast, 1f - Mathf.Exp((fast > _pace ? -16f : -8f) * dt));
             _running = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, 3.6f, _pace));
             Weight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.06f, .5f, _pace));
-            Phase = Mathf.Repeat(Phase + Mathf.Sign(speed) * Mathf.Max(fast, _pace * .8f) / Stride * dt, 1f);
+            Phase = Mathf.Repeat(Phase + Mathf.Sign(speed) * Mathf.Max(fast, _pace * .8f) * _quick / (Stride * _size) * dt, 1f);
         }
 
         /// <summary>How far the hips are from where they are when standing: metres, and turned by yaw and roll in degrees.</summary>
@@ -60,7 +64,7 @@ namespace Game
             yaw = Mathf.Lerp(5f, 8f, _running) * Mathf.Cos(round) * size;
             roll = Mathf.Lerp(3f, 4f, _running) * overLeg * size;
             tilt = Mathf.Lerp(1f, 9f, _running);
-            return new Vector3(-Mathf.Lerp(.022f, .012f, _running) * overLeg * size, Mathf.Lerp(walk, run, _running) * Mathf.Lerp(.5f, 1f, size), 0f);
+            return new Vector3(-Mathf.Lerp(.022f, .012f, _running) * overLeg * size, Mathf.Lerp(walk, run, _running) * Mathf.Lerp(.5f, 1f, size), 0f) * _size;
         }
 
         /// <summary>Where an ankle is, and how far its toes point down, in degrees.</summary>
@@ -84,7 +88,7 @@ namespace Game
                 place.y += Mathf.Lerp(.035f, .27f, _running) * Mathf.Clamp01(_pace / 1.2f) * bump;
             }
             place.x = (foot == 0 ? -1f : 1f) * Mathf.Lerp(.075f, .045f, _running);
-            return place;
+            return place * _size;
         }
 
         /// <summary>The ankle of a foot that carries weight, from landing (0) to leaving (1): first over the heel, then flat, then over the ball.</summary>

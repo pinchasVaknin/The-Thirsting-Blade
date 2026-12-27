@@ -5,6 +5,7 @@ namespace Game
     /// <summary>
     /// Spreads the turning of an arm or a thigh along the limb. When a hand turns over, the skin at the elbow stays where it is
     /// and only the wrist end goes all the way round; without this the limb is wrung like a wet cloth at one joint.
+    /// In the shoulder, another helper goes half the way with the arm, so that the flesh between trunk and arm stays round.
     /// The helper bones come from the model (skeleton.py). Turned after everything else has posed the body.
     /// </summary>
     public sealed class TwistBones
@@ -31,6 +32,27 @@ namespace Game
             }
         }
 
+        private readonly struct Shoulder
+        {
+            public readonly Transform Arm, Half;
+            private readonly Quaternion _rest;
+            private readonly Vector3 _along, _way;
+
+            public Shoulder(Transform arm, Transform elbow, Transform half)
+            {
+                Arm = arm;
+                Half = half;
+                _rest = half.localRotation;
+                _along = arm.InverseTransformPoint(elbow.position).normalized;
+                _way = arm.localRotation * _along;
+            }
+
+            /// <summary>Only the swing of the arm: how it turns about its own length is not the shoulder's business.</summary>
+            public void Apply() => Half.localRotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(_way, Arm.localRotation * _along), .5f) * _rest;
+        }
+
+        private readonly Shoulder[] _shoulders = new Shoulder[2];
+        private int _halves;
         private readonly Limb[] _limbs = new Limb[6];
         private int _count;
 
@@ -43,6 +65,8 @@ namespace Game
             {
                 bool left = side < 0;
                 Add(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm, left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm, new Vector3(side * .5f, -.6f, .6f));
+                Transform arm = animator.GetBoneTransform(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm), half = arm.parent.Find(left ? "Half_LeftArm" : "Half_RightArm");
+                if (half != null) _shoulders[_halves++] = new Shoulder(arm, animator.GetBoneTransform(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm), half);
                 Add(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm, left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand, Vector3.forward);
                 Add(left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg, left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg, new Vector3(0f, -.75f, .65f));
             }
@@ -64,6 +88,7 @@ namespace Game
 
         public void Apply()
         {
+            for (int n = 0; n < _halves; n++) _shoulders[n].Apply();
             for (int n = 0; n < _count; n++)
             {
                 Limb limb = _limbs[n];

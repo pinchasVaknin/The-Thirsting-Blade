@@ -15,6 +15,9 @@ namespace Game
         private const float FingerRound = .0075f, ThumbRound = .009f;
         private static readonly float[] MostBend = { 78f, 100f, 68f };
         private const float RollSpeed = 1200f, WristGive = 28f;
+        /// <summary>How far collarbone and shoulder blade go along with the arm, degrees: up when it is raised, ahead when it reaches forward and across the chest, back when it is pulled back.</summary>
+        private const float CollarUp = 31f, CollarAhead = 20f, CollarAcross = 12f, CollarBack = 10f;
+        private const float CollarSpeed = 420f; // degrees per second: a shoulder is heavy, it does not jump when steel stops the hand
 
         /// <summary>Directions of the three thumb bones around a handle, in the T-pose of the right hand: palm down, fingers to the right.</summary>
         private static readonly Vector3[] ThumbClosed = { new Vector3(.58f, -.68f, .45f), new Vector3(.76f, -.62f, -.12f), new Vector3(.80f, -.28f, -.52f) };
@@ -31,6 +34,9 @@ namespace Game
         private readonly HumanBodyBones _collarJoint, _upperJoint, _lowerJoint, _handJoint;
         private readonly Transform _shoulder, _upper, _lower, _hand;
         private readonly Quaternion _restShoulder, _restUpper, _restLower, _restHand;
+        private readonly Quaternion _chest; // the way the chest faces, seen from the bone that carries the collarbone
+        private float _drop;
+        private Quaternion _lifted;
         private readonly bool _right;
         private readonly Quaternion _fromBend;
         private readonly Quaternion _straightHand;
@@ -57,7 +63,11 @@ namespace Game
             Transform root = animator.transform;
             _trunk = new BodyShape(animator);
             Quaternion toRoot = Quaternion.Inverse(root.rotation);
-            if (_shoulder != null) _restShoulder = _shoulder.localRotation;
+            if (_shoulder != null)
+            {
+                _restShoulder = _shoulder.localRotation;
+                _chest = Quaternion.Inverse(_shoulder.parent.rotation) * root.rotation;
+            }
             _restUpper = toRoot * _upper.rotation;
             _restLower = toRoot * _lower.rotation;
             _restHand = toRoot * _hand.rotation;
@@ -113,12 +123,14 @@ namespace Game
             }
         }
 
+        /// <summary>The same; which way the body faces is known by now.</summary>
+        public void RelaxShoulder(Vector3 forward, float drop) => RelaxShoulder(drop);
+
         /// <summary>Lets the shoulder drop to its natural place, whatever the leg animation was recorded with.</summary>
-        public void RelaxShoulder(Vector3 forward, float drop)
+        public void RelaxShoulder(float drop)
         {
-            if (_shoulder == null) return;
-            _shoulder.localRotation = _restShoulder;
-            _shoulder.rotation = Quaternion.AngleAxis(_right ? -drop : drop, forward) * _shoulder.rotation;
+            _drop = drop;
+            LiftShoulder(_shoulder == null ? Vector3.zero : _shoulder.parent.rotation * _chest * Vector3.down, 1f);
         }
 
         /// <summary>Hangs the arm along two directions given relative to the body. The palm faces the thigh.</summary>
@@ -126,6 +138,7 @@ namespace Game
         {
             Vector3 hinge = facing * Vector3.Cross(upperDirection, lowerDirection);
             Quaternion lower = Bent(facing * lowerDirection, hinge);
+            LiftShoulder(facing * upperDirection, 1f);
             _upper.rotation = Bent(facing * upperDirection, hinge) * _restUpper;
             _joints.Limit(_upperJoint);
             _lower.rotation = lower * _restLower;
@@ -146,10 +159,18 @@ namespace Game
         public void Hold(Vector3 grip, Vector3 handle, Vector3 edge, Vector3 elbowHint, float weight, float dt = -1f, float closed = 1f, Thing thing = default)
         {
             if (weight <= 0f) { _swivel = float.NaN; return; }
-            ReachWithShoulder(grip, weight);
             bool fresh = dt < 0f || float.IsNaN(_swivel);
             var reach = new Reaching { Grip = grip, Handle = handle, Edge = edge, Usual = elbowHint, Roll = thing.Roll, Firm = thing.Firm };
-            _best = fresh ? Search(reach) : Improve(reach, _best);
+            LiftShoulder(grip - _upper.position, weight);
+            if (fresh) { _best = Search(reach); _swivel = _best.Swivel; _roll = _best.Roll; }
+            // The shoulder goes with the upper arm, and the arm starts from the shoulder; two rounds settle it.
+            for (int round = 0; round < 2; round++) LiftShoulder(Reach(reach, _swivel, _roll).Elbow - _upper.position, weight);
+            if (_shoulder != null)
+            {
+                if (!fresh) _shoulder.localRotation = Quaternion.RotateTowards(_lifted, _shoulder.localRotation, CollarSpeed * dt);
+                _lifted = _shoulder.localRotation;
+            }
+            _best = Improve(reach, _best);
             if (!fresh) _best = LookElsewhere(reach, _best);
             if (fresh) { _swivel = _best.Swivel; _roll = _best.Roll; _swivelSpeed = _rollSpeed = 0f; }
             else if (dt > 0f)
@@ -328,7 +349,7 @@ namespace Game
         private struct Hand
         {
             public Quaternion Upper, Lower, Fist;
-            public Vector3 Wrist;
+            public Vector3 Wrist, Elbow;
             public float Turn, Strain;
         }
 
@@ -360,6 +381,7 @@ namespace Game
                 wrist = grip - palm * FistForward + back * FistBack;
             }
             arm.Wrist = wrist;
+            arm.Elbow = elbow;
             arm.Upper = Bent(elbow - shoulder, hinge);
             arm.Lower = Bent(forearm, hinge);
             Quaternion bent = Quaternion.Inverse(arm.Lower) * arm.Fist;
@@ -389,12 +411,21 @@ namespace Game
                 if (_fingers[i] != null) _fingers[i].localRotation = Quaternion.Slerp(_openHand[i], _fist[i], weight);
         }
 
-        /// <summary>The collarbone follows a reaching or raised arm a little, as it does in life.</summary>
-        private void ReachWithShoulder(Vector3 target, float weight)
+        /// <summary>
+        /// Collarbone and shoulder blade go with the arm: they carry a good part of every movement of it, a third of raising it. An arm that is raised without them stands
+        /// in the shoulder like the leg of a roast chicken.
+        /// </summary>
+        /// <param name="arm">Where the upper arm points.</param>
+        private void LiftShoulder(Vector3 arm, float weight)
         {
-            if (_shoulder == null) return;
-            Quaternion turn = Quaternion.FromToRotation(_upper.position - _shoulder.position, target - _shoulder.position);
-            _shoulder.rotation = Quaternion.RotateTowards(Quaternion.identity, Quaternion.Slerp(Quaternion.identity, turn, .22f * weight), 20f) * _shoulder.rotation;
+            if (_shoulder == null || arm == Vector3.zero) return;
+            Quaternion chest = _shoulder.parent.rotation * _chest;
+            Vector3 way = Quaternion.Inverse(chest) * arm.normalized;
+            float side = _right ? 1f : -1f, raised = Mathf.Acos(Mathf.Clamp(-way.y, -1f, 1f)) * Mathf.Rad2Deg;
+            float up = CollarUp * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(20f, 160f, raised)) - _drop;
+            float ahead = CollarAhead * Mathf.Max(0f, way.z) - CollarBack * Mathf.Max(0f, -way.z) + CollarAcross * Mathf.Max(0f, -way.x * side);
+            Quaternion lifted = chest * Quaternion.Euler(0f, -side * ahead, 0f) * Quaternion.Euler(0f, 0f, side * up) * Quaternion.Inverse(chest) * _shoulder.parent.rotation * _restShoulder;
+            _shoulder.rotation = Quaternion.Slerp(_shoulder.rotation, lifted, weight);
             _joints.Limit(_collarJoint);
         }
     }

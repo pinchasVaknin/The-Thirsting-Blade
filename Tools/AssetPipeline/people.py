@@ -4,6 +4,8 @@ To add a character: add an entry here, run make_human.py with its name, then a m
 
 # Shared by everyone: it decides where the joints are.
 SKELETON = dict(gender=1.0, proportions=.8, height=.55)
+# Also shared: the muscles that make a shoulder of an arm and a chest. Without them an arm sits on the trunk like a stick. A person has "flesh" times as much of it (1; women .3).
+FLESH = {"torso-muscle-dorsi-incr": .7, "torso-muscle-pectoral-incr": .55, **{side + part: x for side in "lr" for part, x in (("-upperarm-shoulder-muscle-incr", .5), ("-upperarm-muscle-incr", .5), ("-lowerarm-muscle-incr", .35))}}
 
 # Outfit: cuff = how far down the forearm the sleeve reaches (0..1), hem = height of the trouser hem above the ankle, flare = width of the trousers, hat = a straw hat.
 PEOPLE = {
@@ -27,18 +29,50 @@ PEOPLE = {
         outfit=dict(cuff=.92, sleeve=.58, hem=.075, flare=.45, hat=True)),
 
     # ---- people of the village ----
+    # Ears sit a little high and the neck is not short: make_human.py takes away the skin under the collar, and a low earlobe would go with it.
     # An old farmer: thin, sunburnt, grey hair combed back, narrow trousers cut above the ankle for the field.
     "Farmer": dict(
         build=dict(age=.98, muscle=.42, weight=.34, race=dict(asian=.95, caucasian=.05, african=0.0)),
-        face={"head-oval": .5, "head-age-incr": 1.0, "neck-double-incr": .3, "l-cheek-volume-decr": .7, "r-cheek-volume-decr": .7, "l-cheek-bones-incr": .6, "r-cheek-bones-incr": .6, "l-eye-bag-incr": .9, "r-eye-bag-incr": .9,
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6, "head-oval": .5, "head-age-incr": 1.0, "neck-double-incr": .3, "l-cheek-volume-decr": .7, "r-cheek-volume-decr": .7, "l-cheek-bones-incr": .6, "r-cheek-bones-incr": .6, "l-eye-bag-incr": .9, "r-eye-bag-incr": .9,
               "l-eye-height2-decr": .3, "r-eye-height2-decr": .3, "eyebrows-angle-up": .45, "mouth-angles-up": .55, "mouth-laugh-lines-in": .9, "mouth-upperlip-volume-decr": .5, "mouth-lowerlip-volume-decr": .4,
               "nose-width2-incr": .4, "nose-volume-incr": .3, "chin-width-decr": .3, "forehead-scale-vert-incr": .35},
-        skin="old_asian_male", hair="short04", brows="eyebrow009", hair_tint=(2.7, 2.6, 2.5), skin_tint=(.80, .80, .78), outfit=dict(cuff=.94, sleeve=.50, hem=.075, flare=.45)),
+        skin="old_asian_male", hair="short04", brows="eyebrow009", hair_tint=(2.7, 2.6, 2.5), skin_tint=(.88, .89, .86), outfit=dict(cuff=.94, sleeve=.50, hem=.075, flare=.45)),
 
     # A young weaver: slight, a soft face, dark hair tied back.
     "Weaver": dict(
         build=dict(gender=0.0, age=.46, muscle=.42, weight=.44, race=dict(asian=.95, caucasian=.05, african=0.0)),
-        face={"head-oval": .6, "chin-triangle": .35, "chin-width-decr": .4, "forehead-scale-vert-decr": .6, "mouth-angles-up": .45, "mouth-scale-horiz-decr": .2, "nose-scale-vert-decr": .2, "nose-point-up": .2,
-              "l-eye-scale-incr": .3, "r-eye-scale-incr": .3, "eyebrows-trans-up": .2, "eyebrows-angle-up": .3, "neck-scale-horiz-decr": .4},
-        skin="young_asian_female", hair="ponytail01", brows="eyebrow001", hair_tint=(.24, .19, .16), skin_tint=(.92, .84, .77), outfit=dict(cuff=1.06, sleeve=.62, hem=.015, flare=.62)),
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6, "head-oval": .6, "chin-triangle": .35, "chin-width-decr": .4, "forehead-scale-vert-decr": .6, "mouth-angles-up": .45, "mouth-scale-horiz-decr": .2, "nose-scale-vert-decr": .2, "nose-point-up": .2,
+              "l-eye-scale-incr": .3, "r-eye-scale-incr": .3, "eyebrows-trans-up": .2, "eyebrows-angle-up": .3},
+        skin="young_asian_female", hair="ponytail01", brows="eyebrow001", hair_tint=(.24, .19, .16), skin_tint=(.88, .77, .68), outfit=dict(cuff=1.06, sleeve=.62, hem=.015, flare=.62)),
+
+    # A well-fed merchant: round face and belly, tidy dark hair, full sleeves and wide trousers down to the foot. Seen from close up before his shop.
+    "Merchant": dict(
+        build=dict(age=.70, muscle=.42, weight=1.0, race=dict(asian=.92, caucasian=.08, african=0.0)),
+        face={"neck-scale-vert-incr": .45, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-round": .7, "head-fat-incr": .4, "neck-double-incr": .35, "stomach-pregnant-incr": .6, "l-cheek-volume-incr": .5, "r-cheek-volume-incr": .5,
+              "chin-width-incr": .25, "mouth-angles-up": .8, "mouth-scale-horiz-incr": .35, "mouth-laugh-lines-in": .7, "forehead-temple-decr": .3, "l-cheek-bones-decr": .4, "r-cheek-bones-decr": .4, "nose-width2-incr": .4, "nose-volume-incr": .35, "l-eye-height2-decr": .25, "r-eye-height2-decr": .25, "eyebrows-angle-up": .5, "eyebrows-trans-up": .6},
+        skin="middleage_asian_male", hair="short04", brows="eyebrow001", hair_tint=(.24, .22, .215), skin_tint=(.90, .81, .73), outfit=dict(cuff=1.08, sleeve=.62, hem=.015, flare=.85)),
+
+    # A boy of eight. The joints are those of everyone, so a child is made of proportions: MakeHuman's age and a small "height" give the soft body and,
+    # with the three head scales, a head a good third larger than a man's; longer thighs then bring hips and knees back to the shared joints.
+    # "head-trans-up" and the small chin keep the cheeks above the collar, where make_human.py takes the skin away. His prefab is about .69 as large.
+    "Boy": dict(
+        build=dict(age=.19, muscle=.42, weight=.52, height=.34, race=dict(asian=.95, caucasian=.05, african=0.0)), flesh=0,
+        face={"head-scale-horiz-incr": .85, "head-scale-vert-incr": .50, "head-scale-depth-incr": .85, "head-trans-up": .8, "upperlegs-height-incr": .45, "head-invertedtriangular": .4, "head-age-decr": .6,
+              "chin-height-decr": .35, "chin-jaw-drop-decr": .4, "chin-width-decr": .5, "l-cheek-volume-incr": .5, "r-cheek-volume-incr": .5, "nose-scale-vert-decr": .3, "nose-volume-decr": .4, "nose-point-up": .3, "nose-hump-decr": .5, "mouth-scale-horiz-decr": .2, "mouth-angles-up": .7,
+              "l-eye-scale-incr": .5, "r-eye-scale-incr": .5, "l-eye-trans-down": .2, "r-eye-trans-down": .2, "eyebrows-trans-up": .3, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6},
+        skin="young_asian_female", hair="short02", brows="eyebrow001", hair_tint=(.24, .20, .18), skin_tint=(.92, .81, .71), outfit=dict(cuff=1.02, sleeve=.50, hem=.19, flare=.50)),
+
+    # The smith: broad and strong, a square face darkened by the fire, short hair, narrow clothes that keep clear of the sparks.
+    "Smith": dict(
+        build=dict(age=.60, muscle=.95, weight=.68, race=dict(asian=.95, caucasian=.05, african=0.0)), flesh=1.4,
+        face={"neck-scale-vert-incr": .35, "neck-scale-horiz-incr": .45, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6, "head-square": .75, "chin-width-incr": .7, "chin-prominent-incr": .35, "l-cheek-bones-incr": .4, "r-cheek-bones-incr": .4,
+              "eyebrows-trans-down": .3, "eyebrows-trans-forward": .4, "nose-width2-incr": .5, "nose-hump-incr": .35, "nose-volume-incr": .3, "mouth-scale-horiz-incr": .3, "l-eye-height2-decr": .3, "r-eye-height2-decr": .3},
+        skin="middleage_asian_male", hair="short01", brows="eyebrow012", hair_tint=(.17, .16, .16), skin_tint=(.76, .66, .59), outfit=dict(cuff=.92, sleeve=.50, hem=.06, flare=.45)),
+
+    # A grandmother: small and slight, a soft lined face, grey hair tied back.
+    "Grandmother": dict(
+        build=dict(gender=0.0, age=.97, muscle=.35, weight=.42, race=dict(asian=.95, caucasian=.05, african=0.0)),
+        face={"neck-scale-vert-incr": .4, "neck-scale-horiz-incr": .6, "neck-scale-depth-incr": .3, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6, "head-round": .5, "hip-scale-horiz-decr": 1.0, "measure-hips-circ-decr": .8, "head-age-incr": .9, "l-eye-bag-incr": .7, "r-eye-bag-incr": .7, "l-eye-height2-decr": .35, "r-eye-height2-decr": .35, "eyebrows-angle-up": .5,
+              "mouth-angles-up": .5, "mouth-laugh-lines-in": .8, "mouth-upperlip-volume-decr": .4, "mouth-scale-horiz-decr": .2, "nose-width2-incr": .25, "chin-width-decr": .2},
+        skin="old_asian_female", hair="ponytail01", brows="eyebrow006", hair_tint=(1.25, 1.22, 1.2), skin_tint=(.93, .88, .82), outfit=dict(cuff=1.02, sleeve=.56, hem=.03, flare=.55)),
 }

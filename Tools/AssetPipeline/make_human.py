@@ -17,9 +17,9 @@ DATA = os.path.join(os.environ["BLENDER_USER_RESOURCES"], "extensions/.user/blen
 HEIGHT = 1.78
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from people import PEOPLE, SKELETON
+from people import FLESH, PEOPLE, SKELETON
 from garments import dress, save_textures
-from skeleton import BACK, add_twist, spread_back, weigh_back
+from skeleton import BACK, add_half, add_twist, spread_back, weigh_back
 WHO = PEOPLE[NAME]; OUTFIT = WHO["outfit"]
 JOINTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "body_joints.json")
 MACRO = {**SKELETON, **WHO["build"]}
@@ -53,6 +53,14 @@ for kind, file in (("Eyes", "eyes/low-poly/low-poly"), ("Eyebrows", f"eyebrows/{
     if kind == "Hair" and not HAIR: continue
     parts[kind] = HumanService.add_mhclo_asset(f"{DATA}/{file}.mhclo", human, asset_type=kind, subdiv_levels=0, material_type="MAKESKIN")
 TargetService.bake_targets(human)
+PLAIN = []  # the body before its muscles
+def add_flesh():
+    """The muscles of FLESH, only above the ribs: the waist stays as it is, for the trousers are cut to it."""
+    much = WHO.get("flesh", 1 if MACRO["gender"] > .5 else .3); plain = [v.co.copy() for v in human.data.vertices]
+    for target, weight in FLESH.items(): TargetService.load_target(human, TargetService.target_full_path(target), weight=weight * much, name=target)
+    TargetService.bake_targets(human); PLAIN.extend(plain); hip, top = (arm.data.bones["mixamorig:" + b].head_local.z for b in ("Hips", "LeftArm"))
+    for v, p in zip(human.data.vertices, plain): v.co = p.lerp(v.co, smooth(hip + (top - hip) * .45, hip + (top - hip) * .72, p.z))
+add_flesh()
 
 def J(b): return arm.data.bones["mixamorig:" + b].head_local.copy()
 def pose_straight():
@@ -78,7 +86,7 @@ zs = [v.co.z for v in human.data.vertices]; floor = min(zs) - pose_straight(); k
 MAIN = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"] + [s_ + b for s_ in ("Left", "Right") for b in ("Shoulder", "Arm", "ForeArm", "Hand", "UpLeg", "Leg", "Foot", "ToeBase")]
 def share_skeleton():
     """Moves every main joint to where the shared body has it; the flesh follows. Everyone then bends and reaches alike."""
-    if NAME == "Body": return
+    if not os.path.exists(JOINTS): return  # the very first body decides; after that flesh may change, the joints stay
     joints = json.load(open(JOINTS)); far = 0
     for b in MAIN:  # parents come before children
         if b in BACK and b != "Spine": continue  # spread_back places these; no flesh moves with them
@@ -89,12 +97,39 @@ def share_skeleton():
     print(f"## joints moved to the shared skeleton, at most {far * 100:.1f} cm"); assert far < .08, "build too far from the shared body"
 share_skeleton()
 everything = [human] + list(parts.values())
+def keep_shoulders():
+    """Straightening the arms wrings the shoulders thin, and that would stay in the model. Above the ribs the flesh is moved so that it keeps its volume; below, where trousers are worn, as always."""
+    armature = next(m for m in human.modifiers if m.type == "ARMATURE"); deps = bpy.context.evaluated_depsgraph_get(); threads = []
+    joint, elbow, hips = (arm.pose.bones["mixamorig:" + b].head.copy() for b in ("LeftArm", "LeftForeArm", "Hips")); low, high = (hips.z + (joint.z - hips.z) * f for f in (.60, .78)); size = (elbow.x - joint.x) * .36  # about 9 cm
+    def shape(full):
+        armature.use_deform_preserve_volume = full; bpy.context.view_layer.update(); me = human.evaluated_get(deps).to_mesh(); out = [v.co.copy() for v in me.vertices]; threads[:] = [tuple(e.vertices) for e in me.edges]; human.evaluated_get(deps).to_mesh_clear(); return out
+    thin = shape(False)
+    out = [b.lerp(a, smooth(low, high, b.z) * (.3 + .7 * smooth(joint.z - size * .7, joint.z + size * .1, b.z))) for a, b in zip(shape(True), thin)]
+    # Between chest and arm the armpit is one smooth hollow.
+    near = [[] for _ in out]
+    for a, b in threads: near[a].append(b); near[b].append(a)
+    pit = [(1 - smooth(size * .6, size * 1.5, abs(abs(p.x) - joint.x * .98))) * (1 - smooth(joint.z - size * .4, joint.z + size * .1, p.z)) * smooth(joint.z - size * 2.6, joint.z - size * 1.6, p.z) for p in out]
+    for _ in range(10): out = [p.lerp(sum((out[j] for j in near[i]), Vector()) / len(near[i]), pit[i] * .5) if pit[i] > 0 and near[i] else p for i, p in enumerate(out)]
+    fleshy = [v.co.copy() for v in human.data.vertices]
+    for v, p in zip(human.data.vertices, PLAIN): v.co = p
+    human.data.update(); plain = shape(False)
+    for v, p in zip(human.data.vertices, fleshy): v.co = p
+    human.data.update(); return out, plain
+shoulders, plain = keep_shoulders()
 for o in everything:
-    apply_modifiers(o); w = o.matrix_world.copy(); o.parent = None; o.matrix_world = w
+    apply_modifiers(o)
+    if o == human and len(shoulders) == len(o.data.vertices):
+        for v, p in zip(o.data.vertices, shoulders): v.co = p
+    elif o == human: raise RuntimeError("the body changed its vertices")
+    if o == human:  # what the trousers are fitted to: they sit well, and nothing that is done to the shoulders may change them
+        form = human.copy(); form.data = human.data.copy(); form.name = "form"; bpy.context.collection.objects.link(form)
+        for v, p in zip(form.data.vertices, plain): v.co = p
+        w = form.matrix_world.copy(); form.parent = None; form.matrix_world = w
+    w = o.matrix_world.copy(); o.parent = None; o.matrix_world = w
 activate(arm); bpy.ops.object.mode_set(mode="POSE"); bpy.ops.pose.armature_apply(); bpy.ops.object.mode_set(mode="OBJECT")
-for o in [arm] + everything: o.matrix_world = Matrix.Translation((0, 0, .022)) @ Matrix.Scale(k, 4) @ Matrix.Translation((0, 0, -floor)) @ o.matrix_world
+for o in [arm, form] + everything: o.matrix_world = Matrix.Translation((0, 0, .022)) @ Matrix.Scale(k, 4) @ Matrix.Translation((0, 0, -floor)) @ o.matrix_world
 bpy.ops.object.select_all(action="DESELECT")
-for o in [arm] + everything: o.select_set(True)
+for o in [arm, form] + everything: o.select_set(True)
 bpy.context.view_layer.objects.active = arm; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 def stand():
     """Below the ankle the flesh is stretched so that the sole rests exactly on the sandal or the floor."""
@@ -104,7 +139,7 @@ def stand():
         for v in low: v.co.z = ankle - (ankle - v.co.z) * f
 stand()
 spread_back(arm); weigh_back(human, arm)
-if NAME == "Body": json.dump({b: [round(c, 5) for c in J(b)] for b in MAIN}, open(JOINTS, "w"), indent=1)
+if NAME == "Body" and not os.path.exists(JOINTS): json.dump({b: [round(c, 5) for c in J(b)] for b in MAIN}, open(JOINTS, "w"), indent=1)
 
 hips, neck, knee, foot, shoulder, elbow, wrist = J("Hips"), J("Neck"), J("LeftLeg"), J("LeftFoot"), J("LeftArm"), J("LeftForeArm"), J("LeftHand")
 WAIST = hips.z + .09
@@ -112,8 +147,9 @@ tree = BVHTree.FromObject(human, bpy.context.evaluated_depsgraph_get())
 
 kimono = hakama = hat = None; soles = []
 if OUTFIT:
+    kimono, hakama, nets = dress(human, form, arm, OUTFIT, lambda part: material(f"{NAME}_{part}"))
     save_textures(ART)
-    kimono, hakama, nets = dress(human, arm, OUTFIT, lambda part: material(f"{NAME}_{part}"))
+    bpy.data.objects.remove(form)
     # Under the trousers the legs are slimmer, from the hip to the middle of the shin: between two knots of the cloth a knee must not come through. After dressing: the clothes are cut to the body as it is.
     names = {g.index: g.name for g in human.vertex_groups}
     for v in human.data.vertices:
@@ -233,7 +269,7 @@ for o in pieces:
             for v in o.data.vertices:
                 for e in v.groups:
                     if e.group == gi and e.weight > 0: to.add([v.index], e.weight, "ADD"); break
-    for g in [g for g in o.vertex_groups if g.name not in keep]: o.vertex_groups.remove(g)
+    for g in [g for g in o.vertex_groups if g.name not in keep and not g.name.startswith("Half_")]: o.vertex_groups.remove(g)
 bpy.ops.object.select_all(action="DESELECT")
 for o in pieces: o.select_set(True)
 bpy.context.view_layer.objects.active = human; bpy.ops.object.join()
@@ -250,7 +286,7 @@ for b in arm.data.edit_bones:  # Mixamo's bone axes, as in import_character.py
     elif "UpLeg" in n or n.endswith("Leg"): b.align_roll(Vector((0, -1, 0)))
     elif "Foot" in n or "Toe" in n: b.align_roll(Vector((0, 0, 1)))
 bpy.ops.object.mode_set(mode="OBJECT")
-add_twist(arm, [human]); activate(human)
+add_twist(arm, [human]); add_half(arm, [human]); activate(human)
 bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
 human.parent = arm; human.modifiers.new("Armature", "ARMATURE").object = arm; arm.name = NAME
 bpy.ops.object.select_all(action="DESELECT"); human.select_set(True); arm.select_set(True); bpy.context.view_layer.objects.active = arm

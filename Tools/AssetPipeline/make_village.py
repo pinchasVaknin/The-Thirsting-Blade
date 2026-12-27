@@ -162,6 +162,7 @@ def cottage(h, bays, open_front, weather):
         bale(h, L + .55, F + .68, .40, r=.20); h.stop((L + .1, F + .2, 0), (L + .95, F + 1.65, .75))
         for i in range(5): straw_sheaf(h, (R - .5 - i * .30, F + .4, 3.0), (R - .5 - i * .30, F + .42, 2.3), .09)
         h.pole([(X[2] + .1, F + .42, 2.72), (R - .1, F + .42, 2.72)], [.025, .025], "old_bamboo", 6)
+    if h.version < 2: M.futon(h, m - .67, 2.15, (1, 0))
     M.roof(h); M.yard(h)
 
 def shop(h):
@@ -352,9 +353,31 @@ def crops(h):
             for p, q, wa, wb in ((a, b, .012, .065 * size), (b, c, .065 * size, .012)):
                 f = [p - side * wa, p + side * wa, q + side * wb, q - side * wb]; up = (d * -.4 + V((0, 0, 1))); h.face(f, [up] * 4, [(0, 0), (1, 0), (1, 1), (0, 1)], "leaf_green", [.2] * 4); h.near and h.face(f, [-up] * 4, [(0, 0), (1, 0), (1, 1), (0, 1)], "leaf_green", [.2] * 4)
 
+def stall(h):
+    """Where the merchant sits before the shop: a mat, a cushion, and the best of the goods beside it."""
+    h.box((-1.35, -.55, -.05), (1.35, .55, .035), "straw", grain=0); M.cushion(h, 0, .05, .03, .31)
+    if h.version == 2: return
+    basket(h, -.95, -.18, .035, .25, "persimmon"); basket(h, -.95, .34, .035, .21, "radish"); basket(h, .98, -.20, .035, .23, "leaf_green")
+    h.box((.72, .12, .035), (1.24, .48, .26), "timber", grain=0)
+    if h.near:
+        for i, x in enumerate((.82, .98, 1.13)): h.turned((x, .30, .26), [(.035, 0), (.065, .06), (.06, .13), (.03, .17), (.037, .19), (0, .18)], "glaze" if i % 2 == 0 else "clay", 10)
+
+def quilt(h):
+    """The blanket of a futon, pulled up. It starts at the foot of the bed and reaches to the chest."""
+    n, m = (14, 14) if h.near else (6, 6); full = lambda t: max(0, 1 - abs(t) ** 2.6) ** .75
+    at = lambda i, j: V(((i / n * 2 - 1) * .60, -1.52 * j / m, .03 + .42 * full(i / n * 2 - 1) * (min(1, j / m * 5 + .6) ** .5) * (1 + .03 * math.sin(i * 1.9 + j * .7) + .03 * math.sin(j * 1.3))))
+    for i in range(n):
+        for j in range(m):
+            q = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]; h.face(q, [(at(max(0, a - 1), b) - at(min(n, a + 1), b)).cross(at(a, max(0, b - 1)) - at(a, min(m, b + 1))) * -1 for a, b in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))], [(p.x * 1.5, p.y * 1.5) for p in q], "quilt")
+
+def tea_bowl(h): h.turned((0, 0, -.035), [(.028, 0), (.032, .008), (.058, .035), (.062, .072), (.056, .072), (.048, .032), (0, .018)], "bowl_glaze", 18 if h.near else 8)
+
+def hammer(h): h.pole([(0, .10, 0), (0, -.27, 0)], [.015, .017], "hammer_wood", 8); h.box((-.026, -.30, -.085), (.026, -.245, .065), "hammer_iron")
+
 THINGS = {
     "Cottage0": (lambda h: cottage(h, 4, True, (9, 4, 2)), True, (-5, -12, 1.7)), "Cottage1": (lambda h: cottage(h, 5, False, (2, 8, 6)), True, (6, -12, 1.7)), "Shop": (shop, False, (-4.5, -9.5, 1.7)), "Smithy": (smithy, False, (-4.5, -9.5, 1.7)), "Storehouse": (storehouse, False, (6, -9, 1.7)), "Barn": (barn, False, (-4, -9, 1.7)),
     "Well": (well, False, (-3, -4.5, 1.7)), "VillageGate": (gate, False, (-3.5, -7, 1.7)), "BrushFence": (brush_fence, False, (-1.5, -3, 1.5)), "StrawRack": (rack, False, (-2.5, -4.5, 1.6)), "Cart": (cart, False, (-3, -3.5, 1.7)), "Crops": (crops, False, (-1.5, -3, 1.5)),
+    "Stall": (stall, False, (-1.5, -3, 1.5)), "Quilt": (quilt, False, (-1.5, 2, 1.5)), "TeaBowl": (tea_bowl, False, (-.2, -.3, .2)), "Hammer": (hammer, False, (-.5, -.5, .3)),
 }
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:

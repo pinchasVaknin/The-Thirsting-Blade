@@ -28,6 +28,8 @@ namespace Game
         private readonly List<float> _gpu = new List<float>();
         private readonly Dictionary<StrikeOutcome, int> _outcomes = new Dictionary<StrikeOutcome, int>();
         private readonly FrameTiming[] _timing = new FrameTiming[1];
+        private readonly Dictionary<string, Unity.Profiling.ProfilerRecorder> _costs = new Dictionary<string, Unity.Profiling.ProfilerRecorder>();
+        private readonly Dictionary<string, (double Sum, long Most, int Frames, double Late, int LateFrames)> _spent = new Dictionary<string, (double, long, int, double, int)>();
         private readonly StringBuilder _log = new StringBuilder(), _story = new StringBuilder();
         private string _folder;
         private Combatant _self;
@@ -61,6 +63,12 @@ namespace Game
                 _outcomes[outcome] = _outcomes.TryGetValue(outcome, out int n) ? n + 1 : 1;
                 Shot($"contact_{outcome}_{_outcomes[outcome]}", _outcomes[outcome] <= 2);
             };
+            if (Debug.isDebugBuild)
+            {
+                Measure(Unity.Profiling.ProfilerCategory.Internal, "Main Thread");
+                Measure(Unity.Profiling.ProfilerCategory.Render, "CPU Render Thread Frame Time");
+                Measure(Unity.Profiling.ProfilerCategory.Render, "CPU Main Thread Frame Time");
+            }
             StartCoroutine(Run());
         }
 
@@ -112,6 +120,33 @@ namespace Game
         private bool Visited => _visiting && _room >= Places;
 
         private Vector3 PlaceOf(int room) => _touring ? In(Tour[room].House, Tour[room].At) : In("Minka", Rooms[room]);
+
+        /// <summary>Unity names a marker after every method it calls; it exists once the method ran.</summary>
+        private void MeasureScripts()
+        {
+            var all = new List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle>();
+            Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(all);
+            foreach (Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle handle in all)
+            {
+                var about = Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription(handle);
+                if (about.Name.StartsWith("Game.") || about.Name.Contains("BehaviourUpdate") || about.Name.StartsWith("Physics.") || about.Name is "Animators.Update" or "Physics.Processing" or "MeshSkinning.Update" or "PostLateUpdate.UpdateAllSkinnedMeshes" or "Shadows.RenderShadowMap" or "Culling" or "WaitForTargetFPS" or "Gfx.WaitForPresentOnGfxThread") Measure(about.Category, about.Name);
+            }
+        }
+
+        private void Measure(Unity.Profiling.ProfilerCategory category, string marker) =>
+            _costs[marker] = Unity.Profiling.ProfilerRecorder.StartNew(category, marker, 1, Unity.Profiling.ProfilerRecorderOptions.Default | Unity.Profiling.ProfilerRecorderOptions.SumAllSamplesInFrame);
+
+        /// <summary>What the last frame spent, apart for frames that came late.</summary>
+        private void Spend(bool late)
+        {
+            foreach (KeyValuePair<string, Unity.Profiling.ProfilerRecorder> cost in _costs)
+            {
+                if (!cost.Value.Valid) continue;
+                long ns = cost.Value.LastValue;
+                _spent.TryGetValue(cost.Key, out var s);
+                _spent[cost.Key] = (s.Sum + ns, Math.Max(s.Most, ns), s.Frames + 1, s.Late + (late ? ns : 0), s.LateFrames + (late ? 1 : 0));
+            }
+        }
 
         private static Vector3 In(string house, Vector2 p) => GameObject.Find(house).transform.TransformPoint(new Vector3(-p.x, 0f, -p.y));
 
@@ -172,6 +207,8 @@ namespace Game
                 yield return null;
             }
             player.UseInput(this);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nobody") >= 0) foreach (VillagerMind who in VillagerMind.All.ToArray()) who.gameObject.SetActive(false); // what do the people cost?
+            if (Debug.isDebugBuild) MeasureScripts();
             if (_visiting) GoToTheStart();
             yield return new WaitForSecondsRealtime(2.5f);
             if (!_asPlayed) QualitySettings.vSyncCount = 0;
@@ -187,6 +224,7 @@ namespace Game
                 if (Time.frameCount > _shotFrame + 4) list.Add(Time.unscaledDeltaTime * 1000f);
                 if (_asPlayed && Time.unscaledDeltaTime > .03f) Note($"late frame, {Time.unscaledDeltaTime * 1000f:0} ms, {now:0.0} s after the start{(_visiting ? $", on the way to place {_room}" : "")}");
                 if (phase == "snapshot" && _seen.Add(phase)) nextShot = now + .5f;
+                Spend(Time.unscaledDeltaTime > .025f);
                 FrameTimingManager.CaptureFrameTimings();
                 if (FrameTimingManager.GetLatestTimings(1, _timing) > 0 && _timing[0].gpuFrameTime > 0) _gpu.Add((float)_timing[0].gpuFrameTime);
                 if (now >= nextShot) { nextShot = now + (phase == "travel" ? 3f : _visiting ? 1.5f : phase == "snapshot" ? .6f : 1.6f); Shot($"{++shot:00}_{phase}", shot <= (_touring ? 50 : 26)); }
@@ -267,6 +305,7 @@ namespace Game
             }
             _gpu.Sort();
             if (_gpu.Count > 0) text.AppendLine($"gpu median {_gpu[_gpu.Count / 2]:0.0} ms, p95 {_gpu[(int)(_gpu.Count * .95f)]:0.0} ms");
+            foreach (var s in _spent) if (s.Value.Sum / s.Value.Frames > 5e4) text.AppendLine($"cost {s.Key}: avg {s.Value.Sum / s.Value.Frames * 1e-6:0.00} ms, most {s.Value.Most * 1e-6:0.0} ms, in late frames {s.Value.Late / Math.Max(1, s.Value.LateFrames) * 1e-6:0.00} ms");
             foreach (KeyValuePair<StrikeOutcome, int> o in _outcomes) text.AppendLine($"{o.Key}: {o.Value}");
             text.AppendLine($"player health {_self.Fighter.Health.Current:0}  dead {_self.Fighter.IsDead}  errors {_errors}");
             text.Append(_log);

@@ -22,6 +22,7 @@ namespace Game
                 intent.Thrust = keys.fKey.wasPressedThisFrame;
                 intent.Dodge = keys.spaceKey.wasPressedThisFrame;
                 intent.ToggleSword = keys.rKey.wasPressedThisFrame;
+                intent.Talk = keys.eKey.wasPressedThisFrame;
                 intent.Skip = keys.spaceKey.wasPressedThisFrame;
             }
             if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
@@ -42,6 +43,7 @@ namespace Game
                 intent.Feint |= pad.leftShoulder.wasPressedThisFrame;
                 intent.Dodge |= pad.buttonEast.wasPressedThisFrame;
                 intent.ToggleSword |= pad.buttonNorth.wasPressedThisFrame;
+                intent.Talk |= pad.buttonWest.wasPressedThisFrame;
                 intent.Skip |= pad.buttonSouth.wasPressedThisFrame;
             }
             intent.Move = Vector2.ClampMagnitude(intent.Move, 1f);

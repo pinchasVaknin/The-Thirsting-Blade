@@ -358,8 +358,8 @@ namespace Game
         private void RestArms()
         {
             float drop = Mathf.Lerp(6f, 3f, _drawn);
-            _right.RelaxShoulder(transform.forward, drop);
-            _left.RelaxShoulder(transform.forward, drop);
+            _right.RelaxShoulder(drop);
+            _left.RelaxShoulder(drop);
             Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(_trunk[_trunk.Length - 1].rotation * _trunkRest[_trunk.Length - 1] * Vector3.forward, Vector3.up), Vector3.up);
             float swing = _legs.Gait.Swing * _legs.Gait.Weight, run = _legs.Gait.Running;
             Swinging(_right, facing, 1f, swing, run);
@@ -370,7 +370,7 @@ namespace Game
 
         /// <summary>An arm that goes with the steps: nearly straight and loose when walking, bent and pumping from the shoulder when running.</summary>
         /// <param name="ahead">1 when this arm is furthest in front, -1 when it is behind.</param>
-        private static void Swinging(ArmRig arm, Quaternion facing, float side, float ahead, float run)
+        internal static void Swinging(ArmRig arm, Quaternion facing, float side, float ahead, float run)
         {
             float shoulder = Mathf.Lerp(1f + 17f * ahead, -14f + 34f * ahead, run), elbow = Mathf.Lerp(16f + 7f * ahead, 92f + 13f * ahead, run);
             float outwards = Mathf.Lerp(7f, 11f, run), inwards = Mathf.Lerp(4f, 20f, run);

@@ -15,6 +15,7 @@ namespace Game
         public bool Thrust;
         public bool Dodge;
         public bool ToggleSword;
+        public bool Talk;
         public bool Skip;
     }
 

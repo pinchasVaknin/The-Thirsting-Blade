@@ -357,7 +357,7 @@ def mats(h):
     for a in (-.38, .38):
         for b in (-.24, .24): h.beam((x + a, y + b, FLOOR + .01), (x + a, y + b, FLOOR + .26), .045, up=V((0, 1, 0)))
     for a, b in ((3.3, -1.0), (3.3, .32)): cushion(h, a, b)
-    lamp(h, 4.95, -2.2)
+    lamp(h, 4.95, -2.2); futon(h, 4.65, -.95, (0, -1))
 
 def lamp(h, x, y):
     w = .115; h.fires.append((V((x, y, FLOOR + .4)) + h.shift, .5))
@@ -369,6 +369,19 @@ def cushion(h, x, y, z=FLOOR + .012, s=.29):
     n = 4; at = lambda i, j: V((x + (i / n * 2 - 1) * s, y + (j / n * 2 - 1) * s, z + .07 * (max(0, 1 - abs(i / n * 2 - 1) ** 3) * max(0, 1 - abs(j / n * 2 - 1) ** 3)) ** .5))
     for i in range(n):
         for j in range(n): q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; h.face(q, [V(((p.x - x) * 1.6, (p.y - y) * 1.6, .7)) for p in q], [(p.x * 2, p.y * 2) for p in q], "noren")
+
+def pad(h, lo, hi, z, high, mat, nx=6, ny=9, seam=3):
+    """Something soft and flat: highest in the middle, falling off to its seams."""
+    n = (nx, ny) if h.near else (2, 3); full = lambda t: max(0, 1 - abs(t * 2 - 1) ** seam)
+    at = lambda i, j: V((lo[0] + (hi[0] - lo[0]) * i / n[0], lo[1] + (hi[1] - lo[1]) * j / n[1], z + high * (full(i / n[0]) * full(j / n[1])) ** .5))
+    c = (V((*lo, 0)) + V((*hi, 0))) / 2; w = V((hi[0] - lo[0], hi[1] - lo[1], 0)) / 2; lean = lambda p: V(((p.x - c.x) / w.x * abs((p.x - c.x) / w.x) ** 3, (p.y - c.y) / w.y * abs((p.y - c.y) / w.y) ** 5, .55))
+    for i in range(n[0]):
+        for j in range(n[1]): q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; h.face(q, [lean(p) for p in q], [(p.x * 1.6, p.y * 1.6) for p in q], mat)
+
+def futon(h, x, y, way):
+    """A bed on the floor: a mattress of cotton and a round pillow. way: where the feet are, (1, 0) or (0, -1) and so on."""
+    a, b = (1.0, .48) if way[0] else (.48, 1.0); z = FLOOR + .012; pad(h, (x - a, y - b), (x + a, y + b), z, .10, "sack", *((9, 6) if way[0] else (6, 9)), seam=8)
+    p = V((x - way[0] * .80, y - way[1] * .80, z + .125)); s = V((way[1], way[0], 0)) * .21; h.pole([p - s, p - s * .9, p + s * .9, p + s], [.035, .06, .06, .035], "red_cloth", 12 if h.near else 6)
 
 def bucket(h, at, r, high):
     h.turned(at, [(r * .86, 0), (r, high), (r * .9, high), (r * .78, .06), (0, .05)], "boards", 14)

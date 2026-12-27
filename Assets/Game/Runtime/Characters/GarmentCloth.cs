@@ -125,15 +125,16 @@ namespace Game
 
             var limbs = new List<Bones>();
             var body = new List<ClothStep.Limb>();
+            float size = animator.transform.lossyScale.y; // the measures below are those of the shared body; around the arm of a child they would pull the sleeve long
             void Limb(HumanBodyBones from, HumanBodyBones to, float a, float b, int touches, float aside = 0f, float part = 1f)
             {
-                limbs.Add(new Bones { From = Bone(from), To = Bone(to), Aside = Vector3.right * aside, Part = part });
-                body.Add(new ClothStep.Limb { RadiusA = a, RadiusB = b, Touches = touches });
+                limbs.Add(new Bones { From = Bone(from), To = Bone(to), Aside = Vector3.right * (aside * size), Part = part });
+                body.Add(new ClothStep.Limb { RadiusA = a * size, RadiusB = b * size, Touches = touches });
             }
             const float palm = 1.3f; // a sleeve reaches past the wrist: the arm goes on into the hand, or the cuff would count as fallen off
-            Limb(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, .056f, .066f, leftSleeve);
+            Limb(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, .066f, .066f, leftSleeve);
             Limb(HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, .066f, .044f, leftSleeve, part: palm);
-            Limb(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, .056f, .066f, rightSleeve);
+            Limb(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, .066f, .066f, rightSleeve);
             Limb(HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, .066f, .044f, rightSleeve, part: palm);
             Limb(HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, .115f, .092f, sleeves);
             Limb(HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, .115f, .092f, sleeves);
@@ -199,11 +200,11 @@ namespace Game
                         _cloth.Bend[i] = bend;
                         _cloth.Axis[i] = _carriers[p].InverseTransformPoint(axis);
                         _cloth.AxisEnd[i] = _ends[p].InverseTransformPoint(axis);
-                        _cloth.Slide[i] = Mathf.Lerp(.15f, .055f, (r - 3f) / (piece.Rows - 4f)); // a bent elbow gathers the cloth inside and needs more of it outside; the cuff stays at the wrist
+                        _cloth.Slide[i] = r == 1 ? .012f : r == 2 ? .05f : Mathf.Lerp(.15f, .055f, (r - 3f) / (piece.Rows - 4f)); // a bent elbow gathers the cloth inside and needs more of it outside; the cuff stays at the wrist; next to the shoulder the sleeve may not creep under it
                         _cloth.Wander[i] = Mathf.Cos(60f * Mathf.Deg2Rad); // with the angle between two knots this stays under half a turn, so the ring cannot open
                         _cloth.CutEnd[i] = _ends[p].InverseTransformPoint(_knots[i].position);
                         _cloth.Hold[i] = _knots[i].name.EndsWith("_held") ? 1f : 0f;
-                        _cloth.Shape[i] = r == 1 ? 700f : r == 2 ? 180f : r >= piece.Rows - 2 ? 200f : 12f; // the cuff is kept at the wrist, along the arm; round the elbow the cloth finds its own folds
+                        _cloth.Shape[i] = r == 1 ? 1800f : r == 2 ? 300f : r >= piece.Rows - 2 ? 200f : 12f; // the cuff is kept at the wrist, along the arm; round the elbow the cloth finds its own folds
                         _cloth.Fitted[i] = r <= 1 ? 1f : r == 2 ? .6f : 0f;
                         if (ClothStep.Look(_cloth.At, piece, r, c, out quaternion look)) _cloth.FromLook[i] = math.mul(math.inverse(look), _knots[i].rotation);
                         else _cloth.FromLook[i] = quaternion.identity;

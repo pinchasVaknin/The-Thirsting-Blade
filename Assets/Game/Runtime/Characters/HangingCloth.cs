@@ -29,7 +29,7 @@ namespace Game
         private struct Bones { public Transform From, To; public float Start, End; public Vector3 Aside, StoodA, StoodB; } // Aside: how far the upper end is moved, seen from the hips
 
         /// <summary>Where a knot is, seen from the bones of the legs, when the garment is worn standing.</summary>
-        private struct OnLegs { public Vector3 LeftThigh, LeftShin, RightThigh, RightShin; public float Right, Low; }
+        private struct OnLegs { public Vector3 LeftThigh, LeftShin, RightThigh, RightShin, Stood; public float Right, Low; }
 
         private Transform[] _knots;
         private Transform _carrier, _hips;
@@ -46,6 +46,22 @@ namespace Game
         private float _sinceLook;
 
         public bool NeverRests { get; set; }
+        /// <summary>1 when its wearer sits: the skirt is spread over the folded legs, as <see cref="Lap"/> says, and needs no physics.</summary>
+        public float Seated { get; set; }
+        public Lap Lap { get; set; }
+        /// <summary>Metres from the ground to what its wearer sits on.</summary>
+        public float Raised { get; set; }
+        /// <summary>Lies under a blanket and does not move.</summary>
+        public bool Resting { get; set; }
+        /// <summary>Its wearer is far away: half the steps are enough.</summary>
+        public bool Coarse { get; set; }
+
+        private static readonly Unity.Profiling.ProfilerMarker Cost = new Unity.Profiling.ProfilerMarker("Game.HangingCloth");
+        private void OnDisable() // carried along when it is needed again
+        {
+            Finish();
+            _asleep = true;
+        }
         public int Rows => _cloth.Net.Rows;
         public int Columns => _cloth.Net.Columns;
         public FabricDefinition Fabric { get => fabric; set => fabric = value; }
@@ -72,12 +88,13 @@ namespace Game
 
             var limbs = new List<Bones>();
             var body = new List<DrapeStep.Limb>();
+            float size = animator.transform.lossyScale.y; // the measures below are those of the shared body; on a child they would hold the skirt out like a shelf
             void Limb(HumanBodyBones from, HumanBodyBones to, float a, float b, float start = 0f, float end = 1f, float inwards = 0f)
             {
-                Vector3 aside = Vector3.ProjectOnPlane(_hips.position - Bone(from).position, _hips.up).normalized * inwards;
+                Vector3 aside = Vector3.ProjectOnPlane(_hips.position - Bone(from).position, _hips.up).normalized * (inwards * size);
                 Vector3 At(float part) => Vector3.LerpUnclamped(Bone(from).position, Bone(to).position, part);
                 limbs.Add(new Bones { From = Bone(from), To = Bone(to), Start = start, End = end, Aside = _hips.InverseTransformVector(aside), StoodA = _carrier.InverseTransformPoint(At(start) + aside), StoodB = _carrier.InverseTransformPoint(At(end)) });
-                body.Add(new DrapeStep.Limb { RadiusA = a, RadiusB = b });
+                body.Add(new DrapeStep.Limb { RadiusA = a * size, RadiusB = b * size });
             }
             // At the hips the cloth hangs from the belt past the thigh: a thigh as wide as the joint sits would hold it out like a hoop.
             Limb(HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, .083f, .075f, .08f, inwards: .025f);
@@ -97,6 +114,8 @@ namespace Game
         private void OnDestroy()
         {
             if (!_body.IsCreated) return;
+            _job.Complete();
+            _pending = false;
             _body.Dispose();
             _cloth.Along.Dispose(); _cloth.Round.Dispose(); _cloth.Askew.Dispose(); _cloth.Cut.Dispose(); _cloth.CutTurn.Dispose(); _cloth.FromLook.Dispose(); _cloth.Free.Dispose(); _cloth.Stitched.Dispose(); _cloth.Depth.Dispose(); _cloth.Reach.Dispose(); _cloth.Worn.Dispose(); _cloth.WornAlong.Dispose();
             _cloth.At.Dispose(); _cloth.Speed.Dispose(); _cloth.Before.Dispose(); _cloth.Out.Dispose(); _cloth.Contact.Dispose(); _cloth.ContactSpeed.Dispose(); _cloth.Pressed.Dispose(); _cloth.Turn.Dispose();
@@ -124,6 +143,7 @@ namespace Game
                 float aside = Vector3.Dot(p - _hips.position, (_rightThigh.position - _leftThigh.position) / between) / between;
                 _onLegs[i] = new OnLegs
                 {
+                    Stood = Quaternion.Inverse(transform.rotation) * (p - _hips.position),
                     LeftThigh = _leftThigh.InverseTransformPoint(p), LeftShin = _leftShin.InverseTransformPoint(p), RightThigh = _rightThigh.InverseTransformPoint(p), RightShin = _rightShin.InverseTransformPoint(p),
                     Right = Mathf.SmoothStep(0f, 1f, aside + .5f), Low = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(_leftShin.position.y + .08f, _leftShin.position.y - .08f, p.y))
                 };
@@ -135,7 +155,7 @@ namespace Game
             for (int c = 1; c < n; c++) usual += Apart(c - 1, c) / (n - 1);
             _cloth.Net.Ring = Apart(n - 1, 0) < usual * 3f;
             for (int c = 0; c < n; c++) if (c < n - 1 || _cloth.Net.Ring) hem += Apart((rows - 1) * n + c, (rows - 1) * n + (c + 1) % n);
-            float spare = Mathf.Max(1.1f, HemCloth / hem);
+            float spare = Mathf.Max(1.1f, HemCloth * animator.transform.lossyScale.y / hem);
 
             // Which side of the net is its outside?
             float outside = 0f;
@@ -181,7 +201,11 @@ namespace Game
             _cloth.Askew = new NativeArray<DrapeStep.Thread>(askew.ToArray(), Allocator.Persistent);
         }
 
-        public void Settle() => PutOn(StepsToSettle);
+        public void Settle()
+        {
+            Finish();
+            PutOn(StepsToSettle);
+        }
 
         private void PutOn(int steps)
         {
@@ -229,18 +253,39 @@ namespace Game
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+            using var cost = Cost.Auto();
             bool seen = NeverRests || _unrested > 0f;
             _unrested -= dt;
             foreach (Renderer skin in _skins) seen |= skin.isVisible;
             if (!seen) { _asleep = true; return; } // nobody looks: no work
             Vector3 was = _cloth.Net.Now.c3.xyz, faced = _cloth.Net.Now.c0.xyz;
             if (_asleep) { _asleep = false; Wake(); return; }
+            if (Resting) return;
+            if (Seated >= 1f) { Sit(); return; }
             if (Vector3.Distance(_carrier.position, was) > Leap * Mathf.Max(dt, .016f) || Vector3.Angle(_carrier.right, faced) > 70f) { PutOn(StepsToPutOn); return; } // moved to another place
-            Advance(dt);
+            ReadBody();
+            Prepare(Mathf.Min(dt, .05f), StepsFor(dt));
+            _job = _cloth.Schedule();
+            JobHandle.ScheduleBatchedJobs();
+            _pending = true;
+            ClothEnd.Await(this);
+        }
+
+        private JobHandle _job;
+        private bool _pending;
+
+        /// <summary>Waits for what was begun in this frame and puts it on.</summary>
+        internal void Finish()
+        {
+            if (!_pending) return;
+            using var cost = Cost.Auto();
+            _pending = false;
+            _job.Complete();
+            Wear(_cloth.Time);
             // Should a leg ever come out beside the cloth, it would stay there: put the skirt on anew.
-            if ((_sinceLook += dt) < LooksEvery) return;
+            if ((_sinceLook += _cloth.Time) < LooksEvery) return;
             _sinceLook = 0f;
-            bool escaped = !_cloth.Lying && Escaped() > 1;
+            bool escaped = !_cloth.Lying && Seated <= 0f && Escaped() > 1;
             if (escaped && _escaped) PutOn(StepsToPutOn);
             _escaped = escaped;
         }
@@ -248,9 +293,12 @@ namespace Game
         /// <summary>The body has moved for so long.</summary>
         public void Advance(float dt)
         {
+            Finish();
             ReadBody();
-            Run(Mathf.Min(dt, .05f), Mathf.Clamp(Mathf.CeilToInt(dt * StepsPerSecond), 2, MostSteps));
+            Run(Mathf.Min(dt, .05f), StepsFor(dt));
         }
+
+        private int StepsFor(float dt) => Mathf.Clamp(Mathf.CeilToInt(dt * (Coarse ? StepsPerSecond * .5f : StepsPerSecond)), 2, MostSteps);
 
         private void ReadBody()
         {
@@ -275,6 +323,13 @@ namespace Game
 
         private void Run(float seconds, int steps)
         {
+            Prepare(seconds, steps);
+            _cloth.Run();
+            Wear(seconds);
+        }
+
+        private void Prepare(float seconds, int steps)
+        {
             _cloth.Time = seconds;
             _cloth.Steps = steps;
             _cloth.Clock = Time.time;
@@ -283,8 +338,78 @@ namespace Game
             _cloth.Fallen = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.85f, .6f, _hips.up.y / _hipsUp));
             if (_cloth.Fallen > 0f) FollowLegs();
             _cloth.Weight = fabric.weight; _cloth.Stiffness = fabric.stiffness; _cloth.Pleats = fabric.pleats; _cloth.Rub = fabric.rub; _cloth.Calm = fabric.calm; _cloth.Friction = fabric.friction; _cloth.Swallowed = fabric.swallows; _cloth.Fall = fabric.fall;
-            _cloth.Run();
+        }
+
+        private void Wear(float seconds)
+        {
+            if (Seated > 0f) Spread(Seated >= 1f ? 1f : 1f - Mathf.Exp(-60f * Seated * Seated * Seated * Seated * seconds));
             for (int i = 0; i < _knots.Length; i++) _knots[i].SetPositionAndRotation(_cloth.At[i], _cloth.Turn[i]);
+        }
+
+        private void Sit()
+        {
+            // Whoever sits hardly moves: the skirt goes along with the hips, and is spread anew only when they really shifted.
+            if (Vector3.Distance(_carrier.position, _cloth.Net.Now.c3.xyz) < .002f && Vector3.Angle(_carrier.forward, _cloth.Net.Now.c2.xyz) < .4f) return;
+            ReadBody();
+            Spread(1f);
+            for (int i = 0; i < _knots.Length; i++) _knots[i].SetPositionAndRotation(_cloth.At[i], _cloth.Turn[i]);
+        }
+
+        /// <summary>Lays the skirt over the lap, or a part of the way there.</summary>
+        private void Spread(float share)
+        {
+            const int sewn = 1; // down to this row it is stitched to the body
+            float size = animator.transform.lossyScale.y;
+            Quaternion facing = transform.rotation, inverse = Quaternion.Inverse(facing);
+            Vector3 root = transform.position;
+            int n = Columns;
+            for (int c = 0; c < n; c++)
+            {
+                Vector3 belt = inverse * (_carrier.TransformPoint(_cloth.Cut[sewn * n + c]) - root) / size;
+                Vector3 stood = _onLegs[(Rows - 1) * n + c].Stood;
+                Vector2 way = new Vector2(stood.x, stood.z).normalized;
+                for (int r = 0; r < Rows; r++)
+                {
+                    int i = r * n + c;
+                    Vector3 place = r <= sewn ? _carrier.TransformPoint(_cloth.Cut[i])
+                        : root + facing * Lap.Point(belt, way, (_cloth.Reach[i] - _cloth.Reach[sewn * n + c]) / size, Raised) * size;
+                    if (r > sewn) place.y = Mathf.Max(place.y, OverLegs(place, .032f * size));
+                    _cloth.At[i] = Vector3.Lerp(_cloth.At[i], place, share);
+                    _cloth.Speed[i] = (Vector3)_cloth.Speed[i] * (1f - share);
+                }
+            }
+            for (int r = 0; r < Rows; r++)
+            for (int c = 0; c < n; c++)
+            {
+                int i = r * n + c;
+                if (DrapeStep.Look(_cloth.At, _cloth.Net, r, c, out float3 along, out float3 face)) _cloth.Turn[i] = Quaternion.Slerp(_cloth.Turn[i], math.mul(quaternion.LookRotation(along, face), _cloth.FromLook[i]), share);
+            }
+            // The pleats stay pressed in: every other fold stands out a little.
+            for (int r = sewn + 1; r < Rows; r++)
+            for (int c = 0; c < n; c++)
+            {
+                int i = r * n + c;
+                if (DrapeStep.Look(_cloth.At, _cloth.Net, r, c, out _, out float3 face)) _cloth.Out[i] = face * (_cloth.Depth[i] * .3f * share);
+                else _cloth.Out[i] = float3.zero;
+            }
+            for (int i = (sewn + 1) * n; i < _knots.Length; i++) _cloth.At[i] += _cloth.Out[i];
+        }
+
+        /// <summary>How high cloth must lie at this place to be over thighs and shins, with so much to spare.</summary>
+        private float OverLegs(Vector3 place, float spare)
+        {
+            float top = float.MinValue;
+            for (int k = 0; k < 5; k++)
+            {
+                if (k == 2) continue; // a foot
+                Vector3 a = _body[k].A1, along = (Vector3)_body[k].B1 - a;
+                var flat = new Vector2(along.x, along.z);
+                float t = Mathf.Clamp01(Vector2.Dot(new Vector2(place.x - a.x, place.z - a.z), flat) / Mathf.Max(1e-5f, flat.sqrMagnitude));
+                Vector3 leg = a + along * t;
+                float thick = Mathf.Lerp(_body[k].RadiusA, _body[k].RadiusB, t) + spare, beside = new Vector2(place.x - leg.x, place.z - leg.z).magnitude;
+                if (beside < thick) top = Mathf.Max(top, leg.y + Mathf.Sqrt(thick * thick - beside * beside));
+            }
+            return top;
         }
 
         private void FollowLegs()

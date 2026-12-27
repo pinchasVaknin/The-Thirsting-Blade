@@ -11,11 +11,18 @@ namespace Game.EditorTools
         [MenuItem("Game/Rebuild World")]
         public static void RebuildWorld()
         {
+            RebuildPrefabs();
+            RebuildScenes();
+        }
+
+        [MenuItem("Game/Rebuild Prefabs Only")]
+        public static void RebuildPrefabs()
+        {
             Paths.EnsureFolders();
             ProjectSetup.Apply();
+            Props.MakeMaterials();
             ArtSetup.Apply();
             PrefabSetup.Apply();
-            RebuildScenes();
         }
 
         [MenuItem("Game/Rebuild Scenes Only")]
@@ -33,12 +40,18 @@ namespace Game.EditorTools
         public static void Open() => EditorSceneManager.OpenScene($"{Paths.Scenes}/{MainScene.SceneName}.unity");
 
         [MenuItem("Game/Build For Windows")]
-        public static void BuildWindows()
+        public static void BuildWindows() => Build("Builds/Windows", BuildOptions.None);
+
+        /// <summary>Slower, but its self-play report says what every kind of component costs.</summary>
+        [MenuItem("Game/Build For Measuring")]
+        public static void BuildMeasuring() => Build("Builds/Measuring", BuildOptions.Development);
+
+        private static void Build(string folder, BuildOptions options)
         {
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { Scene(MainScene.SceneName).path, Scene(ValeRegion.SceneName).path, Scene(MotionStudio.SceneName).path },
-                locationPathName = "Builds/Windows/SamuraiWorld.exe", target = BuildTarget.StandaloneWindows64
+                locationPathName = folder + "/SamuraiWorld.exe", options = options, target = BuildTarget.StandaloneWindows64
             });
             Debug.Log($"Build {report.summary.result}: {report.summary.totalSize / 1048576} MB in {report.summary.totalTime.TotalSeconds:0} s");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
