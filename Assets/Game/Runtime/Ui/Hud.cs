@@ -16,7 +16,7 @@ namespace Game
             "Hold left button and sweep to cut in any direction     Quick click  Thrust\n" +
             "Right button  Pull back a cut\n" +
             "WASD  Move     Shift  Run     Space  Dodge\n" +
-            "E  Talk     R  Draw sword     H  Hide help     Esc  Pause";
+            "E  Talk, sit down     R  Draw sword     H  Hide help     Esc  Pause";
 
         [SerializeField] private Combatant player;
         [SerializeField] private Camera view;

@@ -38,6 +38,8 @@ namespace Game.EditorTools
             MakeVillager("Smith", body, linen, 1.01f, 2f);
             MakeVillager("Grandmother", body, linen, .86f, 13f);
             MakeVillager("Boy", body, linen, .69f, 0f, child: true);
+            AssetDatabase.SaveAssets();
+            Props.MakeQuilt();
             MakeScenery();
             AssetDatabase.SaveAssets();
         }
@@ -172,10 +174,12 @@ namespace Game.EditorTools
             if (hakama != null && HangingCloth.IsWornBy(animator, "Hakama")) Paths.Wire(root.AddComponent<HangingCloth>(), ("animator", animator), ("fabric", hakama));
         }
 
+        private static Texture2D Lid(string who) => Paths.Load<Texture2D>($"{Paths.Textures}/{(who == "Ronin" ? "Wanderer" : who)}_lid.png");
+
         private static void MakeVillager(string name, RuntimeAnimatorController controller, FabricDefinition hakama, float size, float stoop, bool child = false)
         {
             GameObject root = MakeBody(name, name, controller, size, out Animator animator);
-            Paths.Wire(root.AddComponent<VillagerBody>(), ("animator", animator), ("stoop", stoop));
+            Paths.Wire(root.AddComponent<VillagerBody>(), ("animator", animator), ("lid", Lid(name)), ("stoop", stoop));
             Paths.Wire(root.AddComponent<VillagerMind>(), ("bowl", Props.Load("TeaBowl")), ("hammer", Props.Load("Hammer")));
             Paths.Wire(root.GetComponent<CharacterMotor>(), ("acceleration", 6f), ("turnSpeed", 230f)); // nobody here is in a hurry
             Dress(root, animator, hakama);
@@ -191,7 +195,7 @@ namespace Game.EditorTools
                     skin.sharedMaterials = System.Array.ConvertAll(skin.sharedMaterials, m => m.name == "Body_tabi" ? ArtSetup.Material(suit) : m);
             Paths.Wire(root.AddComponent<Combatant>(), ("definition", definition));
             Paths.Wire(root.AddComponent<BodyAnimator>(), ("animator", animator));
-            Paths.Wire(root.AddComponent<SwordAnimator>(), ("animator", animator));
+            Paths.Wire(root.AddComponent<SwordAnimator>(), ("animator", animator), ("lid", Lid(model)));
             Paths.Wire(root.AddComponent<HurtBody>(), ("animator", animator));
             Dress(root, animator, hakama);
             root.AddComponent<BladeTracer>();
@@ -213,15 +217,18 @@ namespace Game.EditorTools
 
         private static void MakeScenery()
         {
-            foreach (string tree in new[] { "Pine", "Maple", "Oak" }) Scenery(tree, .30f, .025f, root => Trunk(root, .14f, 3f));
-            foreach (string tree in Pines.Concat(Maples)) Scenery(tree, .45f, .025f, root => Trunk(root, .30f, 3f));
-            foreach (string bamboo in new[] { "Bamboo0", "Bamboo1" }) Scenery(bamboo, .35f, .03f, root => Trunk(root, .45f, 4f));
-            foreach (string rock in new[] { "Rock0", "Rock1", "Rock2" }) Scenery(rock, .18f, .02f, MeshShape);
-            Scenery("House", .12f, .01f, MeshShape);
-            Scenery("Minka", .24f, .008f, null);
-            foreach (string house in new[] { "Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn" }) Scenery(house, .24f, .008f, null);
-            foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .22f, .02f, null);
-            Scenery("Stall", .2f, .02f, root => { Box(root, new Vector3(.95f, .17f, 0f), new Vector3(.6f, .34f, 1f)); Box(root, new Vector3(-.98f, .2f, 0f), new Vector3(.6f, .4f, 1f)); });
+            // First number: how much of the height of the picture a thing fills when its finest version gives way to the next. Chosen with -pops:
+            // small enough that nobody sees it happen. Check with -pops and -village after a change.
+            foreach (string tree in new[] { "Pine", "Maple", "Oak" }) Scenery(tree, .15f, .025f, root => Trunk(root, .14f, 3f));
+            foreach (string tree in Pines.Concat(Maples)) Scenery(tree, .225f, .025f, root => Trunk(root, .30f, 3f));
+            foreach (string bamboo in new[] { "Bamboo0", "Bamboo1" }) Scenery(bamboo, .175f, .03f, root => Trunk(root, .45f, 4f));
+            foreach (string rock in new[] { "Rock0", "Rock1", "Rock2" }) Scenery(rock, .06f, .02f, MeshShape);
+            Scenery("House", .08f, .01f, MeshShape);
+            Scenery("Minka", .16f, .008f, null);
+            foreach (string house in new[] { "Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn" }) Scenery(house, .16f, .008f, null);
+            Scenery("Bench", .06f, .017f, null);
+            foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .073f, .02f, null);
+            Scenery("Stall", .067f, .02f, root => { Box(root, new Vector3(.95f, .17f, 0f), new Vector3(.6f, .34f, 1f)); Box(root, new Vector3(-.98f, .2f, 0f), new Vector3(.6f, .4f, 1f)); });
             Scenery("Torii", 0f, .01f, root => { Post(root, -1.97f); Post(root, 1.97f); });
             Scenery("StoneLantern", 0f, .02f, root => Box(root, new Vector3(0f, .95f, 0f), new Vector3(.55f, 1.9f, .55f)));
             Scenery("BambooFence", 0f, .02f, root => Box(root, new Vector3(0f, .6f, 0f), new Vector3(2.6f, 1.2f, .16f)));
@@ -258,6 +265,9 @@ namespace Game.EditorTools
                 : renderers.Length > 1
                 ? new[] { new LOD(lodSwitch, new[] { renderers[0] }), new LOD(cull, new[] { renderers[1] }) }
                 : new[] { new LOD(cull, new[] { renderers[0] }) });
+            // One version dissolves into the next within a moment, instead of leaping.
+            group.fadeMode = LODFadeMode.CrossFade;
+            group.animateCrossFading = true;
             group.RecalculateBounds();
             shape?.Invoke(root);
             SavePrefab(root, model);

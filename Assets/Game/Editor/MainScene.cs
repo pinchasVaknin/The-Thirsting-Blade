@@ -79,6 +79,7 @@ namespace Game.EditorTools
             Paths.Wire(systems.AddComponent<TalkDirector>(), ("player", player.GetComponent<PlayerController>()), ("hud", hud));
             Paths.Wire(systems.AddComponent<GameSession>(), ("streamer", streamer), ("player", combatant), ("hud", hud));
             Paths.Wire(systems.AddComponent<PeopleWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
+            Paths.Wire(systems.AddComponent<PopWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
             Paths.Wire(systems.AddComponent<SelfPlay>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
 
             var wind = systems.AddComponent<AudioSource>();

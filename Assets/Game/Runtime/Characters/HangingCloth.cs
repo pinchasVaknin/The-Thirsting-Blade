@@ -53,6 +53,8 @@ namespace Game
         public float Raised { get; set; }
         /// <summary>Lies under a blanket and does not move.</summary>
         public bool Resting { get; set; }
+        /// <summary>What lies over it and holds it down, or null.</summary>
+        public QuiltCover Quilt { get; set; }
         /// <summary>Its wearer is far away: half the steps are enough.</summary>
         public bool Coarse { get; set; }
 
@@ -230,7 +232,7 @@ namespace Game
         /// </summary>
         private void Wake()
         {
-            if (_cloth.Lying && !IsLying) { PutOn(StepsToPutOn); return; } // has got up
+            if (_cloth.Lying != IsLying) { PutOn(StepsToPutOn); return; } // has got up or lain down
             float4x4 along = math.mul(_carrier.localToWorldMatrix, math.inverse(_cloth.Net.Now));
             for (int i = 0; i < _knots.Length; i++) { _cloth.At[i] = math.transform(along, _cloth.At[i]); _cloth.Speed[i] = float3.zero; }
             for (int k = 0; k < _limbs.Length; k++) _body[k] = Carried(_body[k], along);
@@ -343,7 +345,21 @@ namespace Game
         private void Wear(float seconds)
         {
             if (Seated > 0f) Spread(Seated >= 1f ? 1f : 1f - Mathf.Exp(-60f * Seated * Seated * Seated * Seated * seconds));
+            if (Quilt != null) PressDown();
             for (int i = 0; i < _knots.Length; i++) _knots[i].SetPositionAndRotation(_cloth.At[i], _cloth.Turn[i]);
+        }
+
+        private void PressDown()
+        {
+            for (int i = 2 * Columns; i < _knots.Length; i++)
+            {
+                float3 at = _cloth.At[i];
+                float most = Quilt.Ceiling(at) - .045f; // between its knots a crumpled skirt stands out so far
+                if (at.y <= most) continue;
+                _cloth.At[i] = new float3(at.x, most, at.z);
+                float3 speed = _cloth.Speed[i];
+                _cloth.Speed[i] = new float3(speed.x, math.min(speed.y, 0f), speed.z);
+            }
         }
 
         private void Sit()
@@ -371,9 +387,10 @@ namespace Game
                 for (int r = 0; r < Rows; r++)
                 {
                     int i = r * n + c;
+                    bool lies = false;
                     Vector3 place = r <= sewn ? _carrier.TransformPoint(_cloth.Cut[i])
-                        : root + facing * Lap.Point(belt, way, (_cloth.Reach[i] - _cloth.Reach[sewn * n + c]) / size, Raised) * size;
-                    if (r > sewn) place.y = Mathf.Max(place.y, OverLegs(place, .032f * size));
+                        : root + facing * Lap.Point(belt, way, (_cloth.Reach[i] - _cloth.Reach[sewn * n + c]) / size, Raised, out lies) * size;
+                    if (lies) place.y = Mathf.Max(place.y, OverLegs(place, .032f * size));
                     _cloth.At[i] = Vector3.Lerp(_cloth.At[i], place, share);
                     _cloth.Speed[i] = (Vector3)_cloth.Speed[i] * (1f - share);
                 }

@@ -24,14 +24,20 @@ namespace Game
         private static readonly float[] BendShare = { .40f, .72f, 1f }, TurnShare = { .22f, .60f, 1f };
 
         [SerializeField] private Animator animator;
+        [SerializeField, Tooltip("What the eye looks like when the lid is over it.")] private Texture2D lid;
 
         private Combatant _combatant;
         private BodyAnimator _body;
         private ArmRig _right, _left;
+        private RestingArm _rightRests, _leftRests;
         private LegRig _legs;
         private readonly Footwork _feet = new Footwork();
         private float _sink, _bob, _hipTwist;
         private HumanJoints _joints;
+        private HangingCloth _skirt;
+        private Eyelids _lids;
+        public Eyelids Lids => _lids;
+        private float[] _faded;
         private TwistBones _twist;
         private BodyEdit _edit;
         private readonly MovementTracker _movements = new MovementTracker();
@@ -68,11 +74,18 @@ namespace Game
         private bool _bounced;
 
         public Transform Sword => _sword;
+        /// <summary>0 on the feet, 1 seated: only with the sword away.</summary>
+        public float Seated { get; set; }
+        public SeatKind Seat { get; set; }
+        public float Softness { get; set; }
+        /// <summary>The sword is in the scabbard and both hands are free of it.</summary>
+        public bool Sheathed => _drawn <= 0f;
+        private float Down => Mathf.SmoothStep(0f, 1f, Seated);
         /// <summary>What the body is doing, for the corrections made by hand in the motion editor.</summary>
         public MovementTracker Movements => _movements;
         public BodyEdit Edit => _edit;
         /// <summary>How much the right hand carries the sword, and how much the left has joined it.</summary>
-        public Vector2 Holding => _combatant.Fighter.IsDead ? new Vector2(0f, -1f) : new Vector2(SwordDraw.Ease(SwordDraw.Free, SwordDraw.Free + .1f, _drawn), _legs.Gait.Running > .5f && _bothHands < .5f || LeftFree > .3f ? -1f : Mathf.SmoothStep(0f, 1f, _bothHands));
+        public Vector2 Holding => _combatant.Fighter.IsDead ? new Vector2(0f, -1f) : new Vector2(SwordDraw.Ease(SwordDraw.Free, SwordDraw.Free + .1f, _drawn), _legs.Gait.Running > .5f && _bothHands < .5f || LeftFree > .3f || Seated > 0f ? -1f : Mathf.SmoothStep(0f, 1f, _bothHands));
         /// <summary>How far the left hand has let go of the handle for a cut with one hand.</summary>
         private float LeftFree => Mathf.Clamp01(_pose.Free) * Mathf.SmoothStep(0f, 1f, _bothHands);
         public Vector3 BladeBase => _sword.position;
@@ -87,8 +100,12 @@ namespace Game
             _combatant = GetComponent<Combatant>();
             _body = GetComponent<BodyAnimator>();
             _joints = new HumanJoints(animator);
+            _skirt = GetComponent<HangingCloth>();
+            _lids = new Eyelids(GetComponentsInChildren<SkinnedMeshRenderer>(), lid, name.GetHashCode());
             _right = new ArmRig(animator, true, _joints);
             _left = new ArmRig(animator, false, _joints);
+            _rightRests = new RestingArm(animator, true, _right, _joints);
+            _leftRests = new RestingArm(animator, false, _left, _joints);
             _legs = new LegRig(animator);
             _twist = new TwistBones(animator);
             _edit = new BodyEdit(animator, _joints);
@@ -137,6 +154,7 @@ namespace Game
             Fighter fighter = _combatant.Fighter;
             float dt = Time.deltaTime;
             if (fighter.IsDead) { DropFromHand(); Correct(dt); return; }
+            _lids.Tick(dt, false);
 
             bool wasInside = _drawn < SwordDraw.Free;
             _drawn = Mathf.MoveTowards(_drawn, _combatant.SwordDrawn ? 1f : 0f, dt * _movements.DrawPace / (_combatant.SwordDrawn ? SwordDraw.DrawTime : SwordDraw.SheatheTime));
@@ -148,6 +166,7 @@ namespace Game
             _wantsBothHands = both;
             _bothHands = Mathf.SmoothDamp(_bothHands, both ? 1f : 0f, ref _bothHandsSpeed, .09f);
 
+            _draw.Seated = Down;
             _draw.MoveScabbard(_drawn); // where the hips were a moment ago; good enough to steer the body by
             MoveSword(fighter, wasInside, fighter.State == CombatState.Guard ? dt * _movements.GuardPace : dt);
             TurnTorso(dt);
@@ -163,6 +182,20 @@ namespace Game
             if (_drawn > SwordDraw.Free) Posed?.Invoke();
         }
 
+        /// <summary>The body seated, for photographs and tests.</summary>
+        public void Show(SeatKind seat, float seated, float softness = 0f)
+        {
+            (Seat, Seated, Softness, _drawn, _bothHands, _sink) = (seat, seated, softness, 0f, 0f, 0f);
+            _draw.Seated = Down;
+            _draw.MoveScabbard(0f);
+            TurnTorso(0f);
+            RestArms();
+            _pose = _draw.Inside(0f);
+            PlaceSword();
+            HoldSword(-1f);
+            _twist.Apply();
+        }
+
         /// <summary>The last word on the pose: what was changed by hand for this movement and frame.</summary>
         private void Correct(float dt)
         {
@@ -173,7 +206,14 @@ namespace Game
             }, dt);
             _combatant.Pace = _movements.FightPace;
             _body.Pace = _movements.GaitPace;
-            if (_movements.Any) Lay(_movements.Values, Holding);
+            if (_movements.Any && Seated > 0f)
+            {
+                // They were made for somebody who stands.
+                _faded ??= new float[_movements.Values.Length];
+                for (int i = 0; i < _faded.Length; i++) _faded[i] = _movements.Values[i] * (1f - Down);
+                Lay(_faded, Holding);
+            }
+            else if (_movements.Any) Lay(_movements.Values, Holding);
             else _twist.Apply();
         }
 
@@ -295,7 +335,20 @@ namespace Game
             float crooked = Vector3.SignedAngle(ahead, animator.transform.forward, Vector3.up);
             float moving = Mathf.InverseLerp(.2f, 1.4f, new Vector2(_combatant.Motor.Velocity.x, _combatant.Motor.Velocity.z).magnitude);
             _legs.Shift = _pose.Step;
+            TakeSeat();
             _legs.Pose(_feet, stance, _sink * held, facing + StanceYaw + _hipTwist, _hipTwist + crooked * .85f, crooked * .8f * moving, _hipTwist, transform.forward);
+        }
+
+        private void TakeSeat()
+        {
+            _legs.Seated = Down;
+            if (_skirt != null)
+            {
+                _skirt.Lap = Lap.Of(Seat);
+                _skirt.Seated = Down;
+                _skirt.Raised = Softness / animator.transform.lossyScale.y;
+            }
+            if (Seated > 0f) _legs.Seat = Posture.Of(Seat).Raised(Softness);
         }
 
         private void TurnTorso(float dt)
@@ -311,6 +364,7 @@ namespace Game
             float free = 1f - held;
             float run = _legs.Gait.Running * (1f - _body.Footing), walk = _legs.Gait.Weight * (1f - _body.Footing);
             float forward = Mathf.Lerp(2f * walk, RunLean, run), counter = -_legs.Gait.Swing * walk * Mathf.Lerp(6f, CounterTurn, run) * Mathf.Lerp(.6f, 1f, free);
+            forward = Mathf.Lerp(forward, _legs.Seat.ChestPitch, Down);
             Quaternion shoulders = recoil * Quaternion.AngleAxis(_pose.Twist + counter, Vector3.up) * transform.rotation * Quaternion.AngleAxis(forward + _pose.Lean + Mathf.Sin(Time.time * 1.6f) * .7f, Vector3.right);
             // The small of the back bends more than it turns; between the ribs it is the other way round.
             Quaternion hips = _legs.HipsFrame, whole = Quaternion.Inverse(hips) * shoulders;
@@ -431,9 +485,13 @@ namespace Game
             Vector3 along = Vector3.Slerp(-_scabbard.forward, handle, across);
             Vector3 elbow = transform.TransformDirection(Vector3.Lerp(new Vector3(-.3f, -.3f, -1f), new Vector3(-.5f, -.9f, -.1f), across));
             // Runners need both arms; whoever only walks keeps a hand on the scabbard.
-            float hold = (1f - _legs.Gait.Running * (1f - across)) * (1f - Mathf.SmoothStep(0f, 1f, LeftFree));
+            float hold = (1f - Down) * (1f - _legs.Gait.Running * (1f - across)) * (1f - Mathf.SmoothStep(0f, 1f, LeftFree));
             _left.Hold(grip, along, Vector3.ProjectOnPlane(Vector3.Slerp(_scabbard.up, -_sword.up, across), along).normalized, elbow, hold, dt, 1f - .6f * away,
                 new ArmRig.Thing { Half = Vector2.Lerp(ScabbardHalf, HandleHalf, across), Firm = 1f - across, Roll = ScabbardRoll });
+            if (Seated <= 0f) return;
+            float size = animator.transform.lossyScale.y;
+            _leftRests.Reach(transform, size, _legs.Seat.LeftHand, _legs.Seat.LeftCurl, Down);
+            _rightRests.Reach(transform, size, _legs.Seat.RightHand, _legs.Seat.RightCurl, Down);
         }
 
         private void DropFromHand()

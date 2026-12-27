@@ -128,7 +128,14 @@ namespace Game.EditorTools
                 copy.transform.SetPositionAndRotation(skin.transform.position, skin.transform.rotation);
                 copy.transform.localScale = skin.transform.lossyScale;
                 copy.AddComponent<MeshFilter>().sharedMesh = mesh;
-                copy.AddComponent<MeshRenderer>().sharedMaterials = skin.sharedMaterials;
+                var seen = copy.AddComponent<MeshRenderer>();
+                seen.sharedMaterials = skin.sharedMaterials;
+                var own = new MaterialPropertyBlock(); // shut eyes
+                for (int slot = 0; slot < seen.sharedMaterials.Length; slot++)
+                {
+                    skin.GetPropertyBlock(own, slot);
+                    if (!own.isEmpty) seen.SetPropertyBlock(own, slot);
+                }
                 skin.enabled = false;
             }
             return still;

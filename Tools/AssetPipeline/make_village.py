@@ -362,13 +362,14 @@ def stall(h):
     if h.near:
         for i, x in enumerate((.82, .98, 1.13)): h.turned((x, .30, .26), [(.035, 0), (.065, .06), (.06, .13), (.03, .17), (.037, .19), (0, .18)], "glaze" if i % 2 == 0 else "clay", 10)
 
-def quilt(h):
-    """The blanket of a futon, pulled up. It starts at the foot of the bed and reaches to the chest."""
-    n, m = (14, 14) if h.near else (6, 6); full = lambda t: max(0, 1 - abs(t) ** 2.6) ** .75
-    at = lambda i, j: V(((i / n * 2 - 1) * .60, -1.52 * j / m, .03 + .42 * full(i / n * 2 - 1) * (min(1, j / m * 5 + .6) ** .5) * (1 + .03 * math.sin(i * 1.9 + j * .7) + .03 * math.sin(j * 1.3))))
-    for i in range(n):
-        for j in range(m):
-            q = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]; h.face(q, [(at(max(0, a - 1), b) - at(min(n, a + 1), b)).cross(at(a, max(0, b - 1)) - at(a, min(m, b + 1))) * -1 for a, b in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))], [(p.x * 1.5, p.y * 1.5) for p in q], "quilt")
+def bench(h):
+    """A low bench of planks before a house, to sit on in the evening. The front looks to -y."""
+    for i in range(3): h.box((-.80, -.20 + i * .137, .355), (.80, -.075 + i * .137, .40), "boards", grain=0)
+    h.stop((-.80, -.20, 0), (.80, .20, .56))  # higher than people climb, or they plan their way across it
+    for x in (-.58, .58):
+        h.box((x - .035, -.17, -.04), (x + .035, -.10, .355), "timber", grain=2); h.box((x - .035, .10, -.04), (x + .035, .17, .355), "timber", grain=2)
+        if h.version < 2: h.box((x - .025, -.10, .14), (x + .025, .10, .20), "timber", grain=1); h.box((x - .04, -.19, .315), (x + .04, .19, .355), "timber", grain=1)
+    if h.version < 2: h.box((-.58, -.02, .15), (.58, .02, .19), "timber", grain=0)
 
 def tea_bowl(h): h.turned((0, 0, -.035), [(.028, 0), (.032, .008), (.058, .035), (.062, .072), (.056, .072), (.048, .032), (0, .018)], "bowl_glaze", 18 if h.near else 8)
 
@@ -377,7 +378,7 @@ def hammer(h): h.pole([(0, .10, 0), (0, -.27, 0)], [.015, .017], "hammer_wood", 
 THINGS = {
     "Cottage0": (lambda h: cottage(h, 4, True, (9, 4, 2)), True, (-5, -12, 1.7)), "Cottage1": (lambda h: cottage(h, 5, False, (2, 8, 6)), True, (6, -12, 1.7)), "Shop": (shop, False, (-4.5, -9.5, 1.7)), "Smithy": (smithy, False, (-4.5, -9.5, 1.7)), "Storehouse": (storehouse, False, (6, -9, 1.7)), "Barn": (barn, False, (-4, -9, 1.7)),
     "Well": (well, False, (-3, -4.5, 1.7)), "VillageGate": (gate, False, (-3.5, -7, 1.7)), "BrushFence": (brush_fence, False, (-1.5, -3, 1.5)), "StrawRack": (rack, False, (-2.5, -4.5, 1.6)), "Cart": (cart, False, (-3, -3.5, 1.7)), "Crops": (crops, False, (-1.5, -3, 1.5)),
-    "Stall": (stall, False, (-1.5, -3, 1.5)), "Quilt": (quilt, False, (-1.5, 2, 1.5)), "TeaBowl": (tea_bowl, False, (-.2, -.3, .2)), "Hammer": (hammer, False, (-.5, -.5, .3)),
+    "Stall": (stall, False, (-1.5, -3, 1.5)), "Bench": (bench, False, (-1.6, -2.6, 1.3)), "TeaBowl": (tea_bowl, False, (-.2, -.3, .2)), "Hammer": (hammer, False, (-.5, -.5, .3)),
 }
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:

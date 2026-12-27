@@ -208,6 +208,7 @@ namespace Game
             }
             player.UseInput(this);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nobody") >= 0) foreach (VillagerMind who in VillagerMind.All.ToArray()) who.gameObject.SetActive(false); // what do the people cost?
+            PopWatch.Trial();
             if (Debug.isDebugBuild) MeasureScripts();
             if (_visiting) GoToTheStart();
             yield return new WaitForSecondsRealtime(2.5f);

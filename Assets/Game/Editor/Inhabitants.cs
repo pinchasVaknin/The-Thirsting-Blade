@@ -15,13 +15,13 @@ namespace Game.EditorTools
         public static void Settle(System.Func<float, float, Vector3> ground)
         {
             Transform all = new GameObject("People").transform;
-            VillageSpot Spot(string name, Activity activity, Vector3 at, Quaternion looks, float softness, Transform cover = null)
+            VillageSpot Spot(string name, Activity activity, Vector3 at, Quaternion looks, float softness, QuiltCover cover = null)
             {
                 var spot = new GameObject($"{name} ({activity})").AddComponent<VillageSpot>();
                 spot.transform.SetParent(all);
                 spot.transform.SetPositionAndRotation(at, looks);
                 Paths.Wire(spot, ("activity", activity), ("softness", softness));
-                if (cover != null) { cover.SetParent(spot.transform, true); Paths.Wire(spot, ("cover", cover)); }
+                if (cover != null) { cover.transform.SetParent(spot.transform, true); Paths.Wire(spot, ("cover", cover)); }
                 return spot;
             }
             VillageSpot Outside(string name, Activity activity, float x, float z, float yaw, float softness = 0f) => Spot(name, activity, ground(x, z), Quaternion.Euler(0f, yaw, 0f), softness);
@@ -30,11 +30,11 @@ namespace Game.EditorTools
                 Transform h = GameObject.Find(house).transform;
                 Vector3 at = h.TransformPoint(new Vector3(-x, height, -y));
                 Quaternion way = Quaternion.LookRotation(h.TransformDirection(new Vector3(-looks.x, 0f, -looks.y)));
-                Transform cover = null;
+                QuiltCover cover = null;
                 if (activity == Activity.Sleep)
                 {
-                    cover = Object.Instantiate(Props.Load("Quilt")).transform;
-                    cover.SetPositionAndRotation(at + way * new Vector3(0f, .05f, 1.08f), way * Quaternion.Euler(0f, 180f, 0f)); // it is pulled up from the feet
+                    cover = Object.Instantiate(Props.Load("Quilt")).GetComponent<QuiltCover>();
+                    cover.transform.SetPositionAndRotation(at + Vector3.up * .012f, way);
                 }
                 return Spot(house, activity, at, way, softness, cover);
             }
@@ -51,6 +51,28 @@ namespace Game.EditorTools
             VillageSpot well = Outside("Well", Activity.Stand, -13.3f, 47.0f, 330f), west = Outside("Street", Activity.Stand, -34f, 46.4f, 100f), east = Outside("Street", Activity.Stand, 22f, 37.6f, 285f), square = Outside("Square", Activity.Stand, -7.3f, 45.2f, 250f), shop = Outside("Stall", Activity.Stand, -9.6f, 51.4f, 25f);
             VillageSpot anvil = Inside("Smithy", Activity.Forge, .15f, -.80f, new Vector2(0f, 1f), Earth);
             VillageSpot stall = Outside("Shop", Activity.Sell, -8.4f, 53.3f, 180f, .095f);
+
+            // Where the player may sit down: cushions that nobody of the house uses, two benches, and the ground under the maple.
+            void SeatAt(string name, SeatKind kind, Vector3 at, Quaternion looks, float softness = 0f)
+            {
+                var seat = new GameObject($"Seat ({name})").AddComponent<Seat>();
+                seat.transform.SetParent(all);
+                seat.transform.SetPositionAndRotation(at, looks);
+                Paths.Wire(seat, ("kind", kind), ("softness", softness));
+            }
+            void CushionOf(string house, float x, float y, Vector2 looksAt)
+            {
+                Transform h = GameObject.Find(house).transform;
+                Vector3 at = h.TransformPoint(new Vector3(-x, Floor, -y)), to = h.TransformPoint(new Vector3(-looksAt.x, Floor, -looksAt.y));
+                SeatAt(house, SeatKind.Kneeling, at, Quaternion.LookRotation(to - at), Cushion);
+            }
+            CushionOf("Minka", .1f, -1.05f, Vector2.zero);
+            CushionOf("Minka", 3.3f, .32f, new Vector2(3.3f, -1f));
+            foreach (string cottage in new[] { "Cottage0", "Cottage1" }) { CushionOf(cottage, .87f, .1f, middle); CushionOf(cottage, 2.80f, -.15f, middle); }
+            SeatAt("Maple", SeatKind.CrossLegged, ground(-2.1f, 48.2f), Quaternion.Euler(0f, 235f, 0f));
+            foreach (GameObject bench in GameObject.FindObjectsByType<GameObject>(FindObjectsSortMode.None).Where(o => o.name.StartsWith("Bench") && o.transform.parent == null))
+                foreach (float x in new[] { -.4f, .4f }) SeatAt("Bench", SeatKind.Bench, OnBench(bench.transform, x), bench.transform.rotation);
+            Vector3 OnBench(Transform bench, float x) { Vector3 p = bench.TransformPoint(new Vector3(x, 0f, .57f)); p.y = ground(p.x, p.z).y; return p; }
 
             void Person(string prefab, string otherwise, string name, float pace, string greeting, string farewell, string[] lines, params VillageSpot[] day)
             {

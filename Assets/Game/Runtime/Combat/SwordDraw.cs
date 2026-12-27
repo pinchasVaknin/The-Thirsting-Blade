@@ -31,6 +31,9 @@ namespace Game
         private readonly Quaternion _turn;
         private readonly float _length;
 
+        /// <summary>1 when the wearer sits: the sword is pushed up in the belt and lies level behind, clear of the lap and the ground.</summary>
+        public float Seated { get; set; }
+
         public SwordDraw(Transform body, Transform scabbard, float bladeLength, Transform hip, Transform knee)
         {
             _hip = hip;
@@ -58,7 +61,12 @@ namespace Game
             // The mouth also swings a little towards the hand that draws.
             Quaternion open = Quaternion.AngleAxis(12f * pulled, Vector3.up) * Quaternion.AngleAxis(RollOut * rolled, along);
             _scabbard.SetPositionAndRotation(_scabbard.position + along * (PullBack * pulled), open * _scabbard.rotation);
-            _scabbard.position -= _body.right * GivesWay();
+            if (Seated > 0f)
+            {
+                Quaternion level = Quaternion.FromToRotation(along, _body.TransformDirection(new Vector3(-.52f, .03f, -.85f)));
+                _scabbard.SetPositionAndRotation(_scabbard.position + Vector3.up * (.075f * Seated), Quaternion.Slerp(Quaternion.identity, level, Seated) * _scabbard.rotation);
+            }
+            _scabbard.position -= _body.right * (GivesWay() * (1f - .7f * Seated));
         }
 
         /// <summary>A thigh that comes up in a run pushes the scabbard aside: there is no room for the skirt between them otherwise.</summary>

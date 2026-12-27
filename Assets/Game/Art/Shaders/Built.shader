@@ -20,8 +20,15 @@ Shader "Game/Built"
 
         HLSLINCLUDE
         #pragma multi_compile_instancing
+        #pragma multi_compile _ LOD_FADE_CROSSFADE // one version of a model dissolves into the next
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #if defined(LOD_FADE_CROSSFADE)
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+            #define DISSOLVE(positionCS) LODFadeCrossFade(positionCS)
+        #else
+            #define DISSOLVE(positionCS)
+        #endif
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST; half4 _BaseColor; half4 _EmissionColor; half4 _MossColor; half4 _FireColor; half _Smoothness; float _Cull;
@@ -55,6 +62,7 @@ Shader "Game/Built"
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                DISSOLVE(i.positionCS);
                 half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
                 half3 albedo = base.rgb * _BaseColor.rgb;
                 half tone = dot(base.rgb, half3(0.4, 0.4, 0.2));
@@ -99,7 +107,7 @@ Shader "Game/Built"
                 #endif
                 return cs;
             }
-            half4 Frag() : SV_Target { return 0; }
+            half4 Frag(float4 p : SV_POSITION) : SV_Target { DISSOLVE(p); return 0; }
             ENDHLSL
         }
 
@@ -112,7 +120,7 @@ Shader "Game/Built"
             #pragma vertex Vert
             #pragma fragment Frag
             float4 Vert(Attributes v) : SV_POSITION { UNITY_SETUP_INSTANCE_ID(v); return TransformObjectToHClip(v.positionOS.xyz); }
-            half4 Frag(float4 p : SV_POSITION) : SV_Target { return p.z; }
+            half4 Frag(float4 p : SV_POSITION) : SV_Target { DISSOLVE(p); return p.z; }
             ENDHLSL
         }
     }

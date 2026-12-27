@@ -24,11 +24,14 @@ namespace Game
         private string _folder;
         private float _minutes = 5f;
         private int _errors;
+        private bool _seats;
 
         private void Awake()
         {
             string[] args = Environment.GetCommandLineArgs();
-            int at = Array.IndexOf(args, "-people");
+            int at = Array.IndexOf(args, "-people"), seats = Array.IndexOf(args, "-seats");
+            _seats = seats >= 0;
+            if (_seats) at = seats;
             if (at < 0 || at + 1 >= args.Length) { enabled = false; return; }
             _folder = args[at + 1];
             if (at + 2 < args.Length && float.TryParse(args[at + 2], out float minutes)) _minutes = minutes;
@@ -50,6 +53,7 @@ namespace Game
             }
             QualitySettings.vSyncCount = 0;
             Time.captureDeltaTime = Step;
+            if (_seats) { yield return Seats(); yield break; }
             Put(new Vector3(-24f, 0f, 30f)); // out of everybody's way
             yield return new WaitForSeconds(1f);
             cameraRig.enabled = false;
@@ -79,7 +83,7 @@ namespace Game
             }
             yield return Edges();
             yield return Talk();
-            foreach (VillagerMind who in VillagerMind.All) _story.AppendLine($"{who.Name}: gave up {who.GaveUp}, was put in place {who.WasPut}, visits {who.Visits}");
+            foreach (VillagerMind who in VillagerMind.All) _story.AppendLine($"{who.Name}: gave up {who.GaveUp} {who.Barred}, was put in place {who.WasPut}, visits {who.Visits}");
             _story.AppendLine($"people {VillagerMind.All.Count}  errors {_errors}");
             File.WriteAllText(Path.Combine(_folder, "people.txt"), _story.ToString());
             Application.Quit();
@@ -106,14 +110,65 @@ namespace Game
                     eye.SetPositionAndRotation(from, Quaternion.LookRotation(middle - from) * Quaternion.Euler(0f, 44f + 16f * Mathf.Sin(t * 2.6f), 0f));
                     yield return new WaitForEndOfFrame();
                     float now = head.position.y - who.transform.position.y;
-                    if (!float.IsNaN(was) && Mathf.Abs(now - was) > .1f) own++;
-                    was = now;
+                    if (!float.IsNaN(was) && Mathf.Abs(now - was) > .1f)
+                    {
+                        own++;
+                        _story.AppendLine($"LEAP {who.Name} {who.Day.State} settled {who.Day.Settled:0.00} at second {t:0.00}: head {was:0.00} to {now:0.00}");
+                    }
+                    if (t > Step * 2.5f) was = now; // the eye has just jumped here, and whoever was out of sight is posed only from the second frame on
                     frames++;
                 }
                 leaps += own;
                 _story.AppendLine($"edge of the picture: {who.Name}, {who.Day.Activity} ({state}): {own} leaps");
             }
             _story.AppendLine($"LEAPS {leaps} in {frames} frames");
+        }
+
+        /// <summary>"-seats folder": the player sits down on every seat and gets up again, photographed on the way.</summary>
+        private IEnumerator Seats()
+        {
+            int number = 0, failed = 0;
+            var body = player.GetComponent<SwordAnimator>();
+            var skirt = player.GetComponent<HangingCloth>();
+            foreach (Seat seat in FindObjectsByType<Seat>(FindObjectsSortMode.InstanceID))
+            {
+                Vector3 at = seat.transform.position, from = at + seat.transform.forward * .5f;
+                player.GetComponent<CharacterMotor>().Teleport(from + Vector3.up * .05f, seat.transform.rotation);
+                cameraRig.Turn(new Vector2(Mathf.DeltaAngle(cameraRig.Yaw, seat.transform.eulerAngles.y + 145f), 0f));
+                yield return new WaitForSeconds(.6f);
+                string name = $"{number++}_{seat.name}";
+                bool found = Seat.Near(player.transform.position, out _) == seat;
+                player.SitDown(seat);
+                float time = 0f, worst = 0f;
+                bool half = false;
+                while (!player.Seated && player.Sits && time < 12f)
+                {
+                    float was = body.Seated;
+                    yield return new WaitForEndOfFrame();
+                    time += Step;
+                    if (was > 0f) worst = Mathf.Max(worst, skirt.Escaped());
+                    if (half || body.Seated < .55f) continue;
+                    half = true;
+                    yield return Shoot(name + "_down");
+                }
+                bool seated = player.Seated;
+                yield return new WaitForSeconds(1.2f);
+                yield return Shoot(name);
+                Vector3 off = player.transform.position - at;
+                player.GetUp();
+                float up = 0f;
+                while (player.Sits && up < 5f)
+                {
+                    yield return null;
+                    up += Step;
+                    if (up > .5f && up < .5f + Step * 1.5f) yield return Shoot(name + "_up");
+                }
+                if (!seated || player.Sits) failed++;
+                _story.AppendLine($"{name} {seat.Kind}: found {found}, seated {seated} after {time:0.0} s, {new Vector2(off.x, off.z).magnitude * 100f:0} cm beside and {off.y * 100f:0} cm above the place, legs beside the skirt {worst}, up in {up:0.0} s");
+            }
+            _story.AppendLine($"seats {number}  FAILED {failed}  errors {_errors}");
+            File.WriteAllText(Path.Combine(_folder, "seats.txt"), _story.ToString());
+            Application.Quit();
         }
 
         private IEnumerator Talk()

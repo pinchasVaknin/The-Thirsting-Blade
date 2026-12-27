@@ -48,6 +48,7 @@ namespace Game
 
         /// <summary>For the tests: ways that were barred, times somebody had to be lifted onto a place, places reached.</summary>
         public int GaveUp { get; private set; }
+        public string Barred { get; private set; } = "";
         public int WasPut { get; private set; }
         public int Visits { get; private set; }
 
@@ -96,12 +97,19 @@ namespace Game
             _body.Down = _day.Settled;
             _body.Softness = Spot.Softness * _day.Settled;
             _body.LooksAt = _curiosity.Looks && CanTalk ? Stranger : null;
-            if (_day.Activity == Activity.Sleep && _day.State != DayState.Walking) Spot.Cover(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.55f, 1f, _day.Settled)));
+            if (_day.Activity == Activity.Sleep && _day.State != DayState.Walking) { Spot.Cover(_day.Settled); _body.Quilt = Spot.Quilt; }
         }
+
+        /// <summary>From here on the quilt follows whoever lies down; before that it is folded.</summary>
+        public const float QuiltMoves = .44f;
+
+        /// <summary>Which shape of the quilt belongs to somebody who has got so far into bed (QuiltMesh drapes one over the body for every moment).</summary>
+        public static float Covered(float down) => Mathf.InverseLerp(QuiltMoves, 1f, down);
 
         private void GiveUp()
         {
             GaveUp++;
+            Barred = $"{Time.time:0} s: on the way to place {_day.Index}, at {transform.position:F1}, path {_path.status}";
             _day.GiveUp();
         }
 

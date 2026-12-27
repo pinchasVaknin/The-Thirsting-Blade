@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>Brings the player and the people of the village into conversation: who is near enough, who greets, what is said and when it is over.</summary>
+    /// <summary>Brings the player and the people of the village into conversation: who is near enough, who greets, what is said and when it is over. The same key sits down where there is a seat nearer than anybody to talk to.</summary>
     public sealed class TalkDirector : MonoBehaviour
     {
         [SerializeField] private PlayerController player;
@@ -35,15 +35,28 @@ namespace Game
             if (_partner != null && (!free || Distance(_partner) > Conversation.Hears + 1f || !_partner.CanTalk)) End();
             else if (_partner != null && _left <= 0f && !_partner.Talk.Going) End();
             else if (_partner != null) _partner.Speaks = _left > 0f;
-            hud.Offer(near != null && !(_partner == near && _left > 0f) ? near.Talk.Going ? "E  Go on" : near.Offer : "");
+            Seat seat = free ? SeatNearer(near) : null;
+            if (seat != null) hud.Offer("E  Sit down");
+            else if (player.Seated && near == null) hud.Offer("Move  Get up");
+            else hud.Offer(near != null && !(_partner == near && _left > 0f) ? near.Talk.Going ? "E  Go on" : near.Offer : "");
         }
 
         private void Speak()
         {
             VillagerMind near = _self.Target == null ? Nearest() : null;
+            Seat seat = _self.Target == null ? SeatNearer(near) : null;
+            if (seat != null) { player.SitDown(seat); return; }
             if (near == null) return;
             if (_partner != null && _partner != near) End();
             Say(near, near.Talk.Next());
+        }
+
+        /// <summary>A seat to take now, unless a talk is going on or somebody to talk to stands nearer.</summary>
+        private Seat SeatNearer(VillagerMind near)
+        {
+            if (player.Sits || _partner != null && _partner.Talk.Going) return null;
+            Seat seat = Seat.Near(player.transform.position, out float distance);
+            return seat != null && (near == null || distance < Distance(near)) ? seat : null;
         }
 
         private void Say(VillagerMind who, string line)

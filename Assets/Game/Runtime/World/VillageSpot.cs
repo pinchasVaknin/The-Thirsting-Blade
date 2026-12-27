@@ -8,21 +8,20 @@ namespace Game
     {
         [SerializeField] private Activity activity;
         [SerializeField, Tooltip("How thick a cushion or mattress lies there, metres.")] private float softness;
-        [SerializeField, Tooltip("A blanket that is pulled up over whoever sleeps here.")] private Transform cover;
+        [SerializeField, Tooltip("A blanket that is pulled up over whoever sleeps here.")] private QuiltCover cover;
 
         private Place _place;
 
         public Place Place => _place ??= new Place(activity);
         public float Softness => softness;
 
+        public QuiltCover Quilt => cover;
+
         /// <summary>0 lies folded at the foot of the bed, 1 is pulled up.</summary>
-        public void Cover(float drawn)
+        public void Cover(float down)
         {
             if (cover == null) return;
-            Vector3 size = cover.localScale;
-            size.z = Mathf.Lerp(.2f, 1f, drawn);
-            size.y = Mathf.Lerp(.7f, 1f, drawn);
-            cover.localScale = size;
+            cover.Follow(down);
         }
 
         private void Awake() => Cover(0f);

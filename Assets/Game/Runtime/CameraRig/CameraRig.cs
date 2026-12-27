@@ -27,6 +27,7 @@ namespace Game
         [SerializeField] private Volume snapshotLook;
         [SerializeField] private Framing travel = new Framing { distance = 4.3f, height = 1.55f, side = .35f, fieldOfView = 58f };
         [SerializeField] private Framing duel = new Framing { distance = 2.9f, height = 1.58f, side = .5f, fieldOfView = 50f };
+        [SerializeField] private Framing seated = new Framing { distance = 3.1f, height = 1.0f, side = .3f, fieldOfView = 56f };
         [SerializeField, Tooltip("Degrees the duel camera swings out to the right, so the player never hides the opponent.")] private float duelSwing = 28f;
         [SerializeField, Range(0f, 1f)] private float shakeStrength = .7f;
 
@@ -37,6 +38,7 @@ namespace Game
         private float _reach = 4f;
         private Vector3 _pivot;
         private bool _placed;
+        private SwordAnimator _body;
         private int _rehearse = 5;
 
         private Transform _snapA, _snapB;
@@ -102,7 +104,8 @@ namespace Game
                 Yaw = Mathf.LerpAngle(Yaw, yaw, Ease(6.5f, dt));
                 _pitch = Mathf.Lerp(_pitch, 9f, Ease(4f, dt));
             }
-            Framing f = Framing.Lerp(travel, duel, Mathf.SmoothStep(0f, 1f, _duelBlend));
+            if (_body == null) _body = player.GetComponent<SwordAnimator>();
+            Framing f = Framing.Lerp(Framing.Lerp(travel, seated, Mathf.SmoothStep(0f, 1f, _body.Seated)), duel, Mathf.SmoothStep(0f, 1f, _duelBlend));
             float close = Mathf.SmoothStep(0f, 1f, _pushIn);
             f.fieldOfView -= 8f * close;
             f.distance *= 1f - .12f * close;

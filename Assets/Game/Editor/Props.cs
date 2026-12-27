@@ -16,9 +16,30 @@ namespace Game.EditorTools
             Lit("hammer_iron", new Color(.12f, .12f, .13f), null, .45f);
         }
 
+        /// <summary>Needs the people: it is draped over them.</summary>
+        public static void MakeQuilt()
+        {
+            var quilt = new GameObject("Quilt");
+            var cloth = quilt.AddComponent<SkinnedMeshRenderer>();
+            string at = $"{Paths.Models}/Quilt.asset";
+            AssetDatabase.DeleteAsset(at);
+            AssetDatabase.CreateAsset(QuiltMesh.Make(out byte[] heights), at);
+            cloth.sharedMesh = Paths.Load<Mesh>(at);
+            cloth.localBounds = cloth.sharedMesh.bounds;
+            cloth.sharedMaterial = ArtSetup.Material("quilt");
+            var cover = new SerializedObject(quilt.AddComponent<QuiltCover>());
+            cover.FindProperty("cloth").objectReferenceValue = cloth;
+            SerializedProperty list = cover.FindProperty("heights");
+            list.arraySize = heights.Length;
+            for (int i = 0; i < heights.Length; i++) list.GetArrayElementAtIndex(i).intValue = heights[i];
+            cover.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(quilt, $"{Paths.Prefabs}/Quilt.prefab");
+            Object.DestroyImmediate(quilt);
+        }
+
         public static void MakePrefabs()
         {
-            foreach (string name in new[] { "Quilt", "TeaBowl", "Hammer" })
+            foreach (string name in new[] { "TeaBowl", "Hammer" })
             {
                 var root = new GameObject(name);
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/{name}.fbx"), root.transform);

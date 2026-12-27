@@ -71,6 +71,16 @@ namespace Game
             LeftHand = Hand(-.25f, .315f, .15f, new Vector3(-.6f, -.2f, -.8f), -65f), RightHand = Hand(.25f, .315f, .15f, new Vector3(.6f, -.2f, -.8f), -65f)
         };
 
+        /// <summary>On a bench as high as a knee, whose edge is .37 m behind the body: nearer it cannot come while it stands.</summary>
+        public static readonly Posture OnABench = new Posture
+        {
+            Hips = new Vector3(0f, .515f, -.58f), HipsPitch = -5f, ChestPitch = 5f, HeadPitch = 3f, LeftCurl = .3f, RightCurl = .3f,
+            LeftFoot = Foot(-.13f, .119f, -.13f, new Vector3(-.16f, .2f, 1f), 0f, -9f), RightFoot = Foot(.14f, .119f, -.09f, new Vector3(.18f, .2f, 1f), 0f, 11f),
+            LeftHand = Hand(-.14f, .625f, -.30f, new Vector3(-.5f, -.3f, -.9f), -65f), RightHand = Hand(.14f, .625f, -.30f, new Vector3(.5f, -.3f, -.9f), -65f)
+        };
+
+        public static Posture Of(SeatKind kind) => kind == SeatKind.Bench ? OnABench : kind == SeatKind.CrossLegged ? CrossLegged : Kneeling;
+
         /// <summary>On the back, the feet where the body looked while it sat, hands on the belly.</summary>
         public static readonly Posture Lying = new Posture
         {
@@ -95,6 +105,10 @@ namespace Game
             LeftHand = Hand(-.24f, .84f, .33f, new Vector3(-.7f, -.5f, -.5f)), RightHand = Hand(.17f, .80f, .36f, new Vector3(.7f, -.5f, -.6f))
         };
 
+        /// <summary>Where the hem of the quilt is while somebody lies down, metres from the hips towards the feet: folded, over the lap, at the chest.</summary>
+        public static float Hem(float down) =>
+            Mathf.Lerp(Mathf.Lerp(.44f, .24f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.50f, .72f, down))), -.42f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.66f, .97f, down)));
+
         /// <summary>What a person does at an activity after so many seconds of it.</summary>
         /// <param name="down">0..1 on the way from standing to it. Whoever goes to bed sits down first.</param>
         /// <param name="talks">0..1, how much the hands speak along.</param>
@@ -108,6 +122,11 @@ namespace Game
                 {
                     seated = Mathf.SmoothStep(0f, 1f, down * 2.2f);
                     Posture p = Lerp(CrossLegged, Lying, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.46f, 1f, down)));
+                    // Both hands take the hem of the quilt and draw it up; then they go under it.
+                    float holds = Between(down, .47f, .56f, .90f, .985f), hem = Hem(down), high = Mathf.Lerp(.30f, .40f, Mathf.InverseLerp(.5f, .8f, down));
+                    p.LeftHand = Limb.Lerp(p.LeftHand, Hand(-.19f, high, hem - .03f, new Vector3(-.8f, -.4f, -.4f), -30f), holds);
+                    p.RightHand = Limb.Lerp(p.RightHand, Hand(.19f, high, hem - .03f, new Vector3(.8f, -.4f, -.4f), -30f), holds);
+                    p.LeftCurl = Mathf.Lerp(p.LeftCurl, .8f, holds); p.RightCurl = Mathf.Lerp(p.RightCurl, .8f, holds);
                     float breath = Mathf.Sin(time * 1.25f) * down;
                     p.LeftHand.At.y += .006f * breath; p.RightHand.At.y += .006f * breath;
                     return p;

@@ -19,8 +19,15 @@ Shader "Game/Foliage"
 
         HLSLINCLUDE
         #pragma multi_compile_instancing
+        #pragma multi_compile _ LOD_FADE_CROSSFADE // one version of a model dissolves into the next
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #if defined(LOD_FADE_CROSSFADE)
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+            #define DISSOLVE(positionCS) LODFadeCrossFade(positionCS)
+        #else
+            #define DISSOLVE(positionCS)
+        #endif
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST; half4 _BaseColor; half4 _RootColor;
@@ -67,6 +74,7 @@ Shader "Game/Foliage"
             half4 Frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                DISSOLVE(i.positionCS);
                 half4 leaf = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
                 clip(leaf.a - _Cutoff);
                 half3 albedo = leaf.rgb * lerp(_RootColor.rgb, _BaseColor.rgb, i.height.x) * i.height.y;
@@ -104,7 +112,7 @@ Shader "Game/Foliage"
                 o.positionCS = cs; o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 return o;
             }
-            half4 Frag(Varyings i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return 0; }
+            half4 Frag(Varyings i) : SV_Target { DISSOLVE(i.positionCS); clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return 0; }
             ENDHLSL
         }
 
@@ -118,7 +126,7 @@ Shader "Game/Foliage"
             #pragma fragment Frag
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
             Varyings Vert(Attributes v) { Varyings o; UNITY_SETUP_INSTANCE_ID(v); float h; o.positionCS = TransformWorldToHClip(WindPosition(v.positionOS.xyz, h)); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); return o; }
-            half4 Frag(Varyings i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return i.positionCS.z; }
+            half4 Frag(Varyings i) : SV_Target { DISSOLVE(i.positionCS); clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return i.positionCS.z; }
             ENDHLSL
         }
     }

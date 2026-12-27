@@ -17,6 +17,9 @@ namespace Game
         private Combatant _self;
         private IPlayerIntentSource _input = new DeviceInput();
         private float _sinceDuel;
+        private SwordAnimator _body;
+        private Seat _seat;
+        private readonly Sitting _sitting = new Sitting();
 
         /// <summary>The hand that carries the sword; the mouse moves it.</summary>
         public SwordHand Hand { get; } = new SwordHand();
@@ -26,14 +29,33 @@ namespace Game
 
         public void AskToTalk() => WantsToTalk?.Invoke();
 
+        /// <summary>On the way to a seat, on it, or getting up.</summary>
+        public bool Sits => _sitting.Going;
+        public bool Seated => _sitting.Seated;
+
+        public void SitDown(Seat seat)
+        {
+            if (_sitting.Going || _self.Target != null || !_self.Fighter.CanAct) return;
+            _seat = seat;
+            _self.SwordDrawn = false;
+            _sitting.Sit();
+        }
+
+        public void GetUp() => _sitting.Rise();
+
         public void UseInput(IPlayerIntentSource source) => _input = source;
 
-        private void Awake() => _self = GetComponent<Combatant>();
+        private void Awake()
+        {
+            _self = GetComponent<Combatant>();
+            _body = GetComponent<SwordAnimator>();
+        }
 
         private void Update()
         {
             PlayerIntent intent = _input.Read();
             Fighter fighter = _self.Fighter;
+            if (fighter.IsDead) { _sitting.Rise(true); Sit(); }
             if (GameTime.Paused || fighter.IsDead) { _self.Motor.Move(Vector3.zero); return; }
 
             if (cameraRig.InSnapshot)
@@ -46,8 +68,32 @@ namespace Game
             ChooseTarget();
             if (_self.Target == null) cameraRig.Turn(intent.Look);
             if (intent.Talk) AskToTalk();
+            if (_sitting.Going)
+            {
+                bool danger = _self.Target != null || !fighter.CanAct;
+                if (danger || intent.Move.sqrMagnitude > .1f && (_sitting.Down <= 0f || _sitting.Seated) || intent.Dodge || intent.ToggleSword || intent.Grip || intent.Thrust) _sitting.Rise(danger);
+                Sit();
+                if (_sitting.Going) return;
+            }
             HandleSword(intent, fighter);
             HandleMovement(intent, fighter);
+        }
+
+        /// <summary>Goes the last steps to the seat, turns, and goes down when the sword is away.</summary>
+        private void Sit()
+        {
+            Vector3 to = _seat == null ? Vector3.zero : _seat.transform.position - transform.position;
+            to.y = 0f;
+            bool there = to.magnitude < .06f;
+            bool walks = _sitting.Wanted && _sitting.Down <= 0f;
+            _self.Motor.Move(walks && !there ? Vector3.ClampMagnitude(to * 3.5f, _self.Definition.walkSpeed * .7f) : Vector3.zero);
+            if (walks && _seat != null) _self.Motor.Face(to.magnitude > .3f ? to : _seat.transform.forward);
+            bool turned = _seat != null && Vector3.Angle(transform.forward, _seat.transform.forward) < 4f;
+            _sitting.Tick(Time.deltaTime, there && turned && _body.Sheathed && _self.Motor.Velocity.magnitude < .1f);
+            _body.Seated = _sitting.Down;
+            if (_seat == null) return;
+            _body.Seat = _seat.Kind;
+            _body.Softness = _seat.Softness * _sitting.Down;
         }
 
         private void ChooseTarget()

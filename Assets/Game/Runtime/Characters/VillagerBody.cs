@@ -17,11 +17,12 @@ namespace Game
 
         [SerializeField] private Animator animator;
         [SerializeField, Tooltip("Degrees the back is bent forward: age and hard work.")] private float stoop;
-        [SerializeField, Tooltip("What the eye looks like when the lid is over it.")] private Color lid = new Color(.42f, .27f, .19f);
+        [SerializeField, Tooltip("What the eye looks like when the lid is over it.")] private Texture2D lid;
 
         private CharacterMotor _motor;
         private HumanJoints _joints;
         private ArmRig _right, _left;
+        private RestingArm _rightRests, _leftRests;
         private LegRig _legs;
         private TwistBones _twist;
         private HangingCloth _skirt;
@@ -37,11 +38,11 @@ namespace Game
         private Quaternion[] _trunkRest;
         private Transform _neck, _head;
         private Quaternion _neckFromFacing, _headFromFacing;
-        private readonly Transform[] _upper = new Transform[2], _lower = new Transform[2], _hand = new Transform[2];
-        private Renderer _eyes;
-        private int _eye;
-        private bool _shut;
-        private MaterialPropertyBlock _closed;
+        private readonly Transform[] _lower = new Transform[2], _hand = new Transform[2];
+        private Eyelids _lids;
+        public Eyelids Lids => _lids;
+        /// <summary>That of the bed they sleep in.</summary>
+        public QuiltCover Quilt { get; set; }
         private Vector2 _gaze; // yaw and pitch of the head away from where the body faces
         private float _talks, _bow, _time;
 
@@ -72,6 +73,8 @@ namespace Game
             _joints = new HumanJoints(animator);
             _right = new ArmRig(animator, true, _joints);
             _left = new ArmRig(animator, false, _joints);
+            _rightRests = new RestingArm(animator, true, _right, _joints);
+            _leftRests = new RestingArm(animator, false, _left, _joints);
             _legs = new LegRig(animator);
             _twist = new TwistBones(animator);
             _trunk = new[] { animator.GetBoneTransform(HumanBodyBones.Spine), animator.GetBoneTransform(HumanBodyBones.Chest), animator.GetBoneTransform(HumanBodyBones.UpperChest) };
@@ -82,17 +85,10 @@ namespace Game
             _headFromFacing = Quaternion.Inverse(transform.rotation) * _head.rotation;
             for (int i = 0; i < 2; i++)
             {
-                _upper[i] = animator.GetBoneTransform(i == 0 ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
                 _lower[i] = animator.GetBoneTransform(i == 0 ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
                 _hand[i] = animator.GetBoneTransform(i == 0 ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
             }
-            foreach (Renderer skin in _skins)
-                for (int i = 0; i < skin.sharedMaterials.Length; i++)
-                    if (skin.sharedMaterials[i] != null && skin.sharedMaterials[i].name.EndsWith("_eye")) { _eyes = skin; _eye = i; }
-            _closed = new MaterialPropertyBlock();
-            _closed.SetTexture("_BaseMap", Texture2D.whiteTexture);
-            _closed.SetColor("_BaseColor", lid);
-            _closed.SetFloat("_Smoothness", .2f);
+            _lids = new Eyelids(_skins, lid, name.GetHashCode());
         }
 
         private void LateUpdate()
@@ -107,7 +103,7 @@ namespace Game
             if (!SaveWork(dt)) return;
             using var cost = Cost.Auto();
             Look(dt);
-            Pose(speed);
+            Pose(speed, dt);
         }
 
         /// <summary>
@@ -192,7 +188,7 @@ namespace Game
             _gaze = Vector2.Lerp(_gaze, wanted, 1f - Mathf.Exp(-4.5f * dt));
         }
 
-        private void Pose(float speed)
+        private void Pose(float speed, float dt = 0f)
         {
             Quaternion facing = transform.rotation;
             Posture seat = Posture.At(Activity, Down, _time, _talks, out float seated).Raised(Softness);
@@ -203,6 +199,7 @@ namespace Game
                 bool sleeps = Activity == Activity.Sleep;
                 _skirt.Lap = sleeps || Activity == Activity.Rest ? Lap.CrossLegged : Lap.Kneeling;
                 _skirt.Seated = Activity == Activity.Field || Activity == Activity.Forge ? 0f : sleeps ? seated * Mathf.InverseLerp(.62f, .46f, Down) : seated;
+                _skirt.Quilt = sleeps ? Quilt : null;
                 _skirt.Resting = sleeps && Down >= 1f;
                 _skirt.Raised = Softness / animator.transform.lossyScale.y;
             }
@@ -240,33 +237,12 @@ namespace Game
             }
             if (seated > 0f)
             {
-                Reach(_left, 0, seat.LeftHand, seat.LeftCurl, seated);
-                Reach(_right, 1, seat.RightHand, seat.RightCurl, seated);
+                _leftRests.Reach(transform, animator.transform.lossyScale.y, seat.LeftHand, seat.LeftCurl, seated);
+                _rightRests.Reach(transform, animator.transform.lossyScale.y, seat.RightHand, seat.RightCurl, seated);
             }
             _twist.Apply();
             Carry(seated);
-            CloseEyes(Activity == Activity.Sleep && Down > .8f);
-        }
-
-        /// <summary>Brings a wrist to its place, from wherever the arm swings.</summary>
-        private void Reach(ArmRig arm, int side, in Posture.Limb hand, float curl, float weight)
-        {
-            Quaternion facing = transform.rotation;
-            float size = animator.transform.lossyScale.y;
-            Vector3 swingUpper = _lower[side].position - _upper[side].position, swingLower = _hand[side].position - _lower[side].position;
-            // The collarbone goes with the arm and moves the shoulder; the second round starts from where it came to.
-            for (int round = 0; round < 2; round++)
-            {
-                Vector3 shoulder = _upper[side].position, target = transform.position + facing * hand.At * size;
-                Vector3 elbow = TwoBone.Joint(shoulder, _lower[side].position, _hand[side].position, target, facing * hand.Bend, out Vector3 wrist);
-                Vector3 upper = Vector3.Slerp(swingUpper.normalized, (elbow - shoulder).normalized, weight), lower = Vector3.Slerp(swingLower.normalized, (wrist - elbow).normalized, weight);
-                Quaternion inverse = Quaternion.Inverse(facing);
-                arm.Hang(facing, inverse * upper, inverse * lower, Mathf.Lerp(.4f, curl, weight));
-            }
-            if (hand.Palm == 0f) return;
-            Vector3 forearm = _hand[side].position - _lower[side].position;
-            _lower[side].rotation = Quaternion.AngleAxis(hand.Palm * weight * (side == 1 ? -1f : 1f), forearm) * _lower[side].rotation;
-            _joints.Limit(side == 0 ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+            _lids.Tick(dt, Activity == Activity.Sleep && Down > .8f);
         }
 
         private Vector3 PalmOf(int side) => _hand[side].position + (_hand[side].position - _lower[side].position).normalized * (Palm * animator.transform.lossyScale.y);
@@ -293,13 +269,6 @@ namespace Game
             float lifted = Mathf.InverseLerp(.95f, 1.36f, (_hand[1].position.y - transform.position.y) / animator.transform.lossyScale.y);
             Vector3 handle = transform.rotation * Vector3.Slerp(new Vector3(-.22f, -.22f, 1f).normalized, new Vector3(-.05f, 1f, .05f).normalized, lifted);
             Hammer.SetPositionAndRotation(PalmOf(1), Quaternion.LookRotation(handle, Vector3.ProjectOnPlane(transform.up - transform.forward * lifted, handle)));
-        }
-
-        private void CloseEyes(bool shut)
-        {
-            if (_eyes == null || _shut == shut) return;
-            _shut = shut;
-            _eyes.SetPropertyBlock(shut ? _closed : null, _eye);
         }
     }
 }

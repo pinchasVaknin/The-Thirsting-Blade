@@ -16,6 +16,7 @@ namespace Game
         private void Awake()
         {
             QualitySettings.vSyncCount = 1;
+            LODGroup.crossFadeAnimationDuration = 1f; // seconds in which a thing dissolves from one version into the next
             _start = player.transform.position;
             _startRotation = player.transform.rotation;
             player.gameObject.SetActive(false);
