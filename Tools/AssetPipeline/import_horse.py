@@ -1,11 +1,15 @@
 """Turns the horse of ArtSource/Animals/Horse (one closed shell without bones, looking to -y) into a riding horse for the game: real size, a skeleton, skin that
 follows it, three versions (near, middle, far) and its textures. The source is never changed. HorseBody.cs moves it.
+Saddle and bridle (tack.py) go into the same model, on the same bones, as Tack_LOD0..2.
 Bones: Root, Trunk (the ribs, carries Saddle and Breath), Chest, Neck0..2, Head, Jaw, EarL, EarR, Loin, Croup, Tail0..4, and per leg (FL FR HL HR)
-Blade, Arm, Forearm, Cannon, Pastern, Hoof in front, Thigh, Gaskin, Cannon, Pastern, Hoof behind.
+Blade, Arm, Forearm, Cannon, Pastern, Hoof in front, Thigh, Gaskin, Cannon, Pastern, Hoof behind;
+StirrupL, StirrupR under the Saddle, BitL, BitR under the Head for the reins.
 Usage: blender -b --factory-startup -P import_horse.py -- <Assets/Game/Art> [folder for pictures of bent joints] [only these]"""
 import bpy, sys, os, math
 import numpy as np
 from mathutils import Vector as V, Matrix, Quaternion
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tack as tacks
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]; ART = ARGS[0]
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../ArtSource/Animals/Horse")
@@ -52,12 +56,16 @@ for side, s in (("L", 1), ("R", -1)):  # it looks to -y, so its left is +x
     bone("Thigh" + h, (s * .058, .322, .458), (s * .078, .272, .358), "Croup"); bone("Gaskin" + h, (s * .078, .272, .358), hock, "Thigh" + h)
     bone("Cannon" + h, hock, fetlock, "Gaskin" + h); bone("Pastern" + h, fetlock, foot, "Cannon" + h); bone("Hoof" + h, foot, foot + V((0, -.030, -.020)), "Pastern" + h)
 
+tack = tacks.Tack(body, J["Head"][0], J["Head"][1]); tack.saddle(); tack.stirrup(1); tack.stirrup(-1); tack.bridle()
+for side, s in (("L", 1), ("R", -1)):
+    top = V((tacks.HANG.x * s, tacks.HANG.y, tacks.HANG.z)); J["Stirrup" + side] = (top, top - V((0, 0, .2)), "Saddle"); J["Bit" + side] = (tack.ring[s], tack.ring[s] + V((0, .05, 0)), "Head")
+
 arm = bpy.data.objects.new(NAME, bpy.data.armatures.new(NAME)); bpy.context.scene.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode="EDIT")
 for n, (a, b, up) in J.items():
     e = arm.data.edit_bones.new(n); e.head, e.tail = a, b
     if up: e.parent = arm.data.edit_bones[up]
-    e.use_deform = n not in ("Root", "Saddle", "Breath", "Jaw")
+    e.use_deform = n not in ("Root", "Saddle", "Breath", "Jaw") and not n.startswith(("Stirrup", "Bit"))
 bpy.ops.object.mode_set(mode="OBJECT")
 
 # ---------------------------------------------------------------- skin: heat from the bones, then the places where heat knows nothing of a horse
@@ -146,6 +154,21 @@ for v, share in enumerate((1, .34, .09)):
         bpy.context.view_layer.objects.active = c; m = c.modifiers.new("d", "DECIMATE"); m.ratio = share; c.modifiers.move(1, 0); bpy.ops.object.modifier_apply(modifier="d")
         bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4 if v == 1 else 2); bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
     made.append(c)
+# The tack: hard things hang on one bone, a cord that lies on the skin goes with the skin.
+gear = tack.build(bpy.data.materials.new("tack")); near = tacks.BVHTree.FromPolygons([V(p) for p in P], [tuple(f.vertices) for f in body.data.polygons])
+for n in J: gear.vertex_groups.new(name=n)
+for i, n in enumerate(tack.bone):
+    if n: gear.vertex_groups[n].add([i], 1, "REPLACE"); continue
+    face = body.data.polygons[near.find_nearest(V(tack.at[i]))[2]]; w = W[list(face.vertices)].mean(0); w[w < .06] = 0; w /= w.sum()
+    for k in np.nonzero(w)[0]: gear.vertex_groups[names[k]].add([i], float(w[k]), "REPLACE")
+gear.parent = arm; gear.modifiers.new("Armature", "ARMATURE").object = arm; tacked = []
+for v, share in enumerate((1, .45, .16)):
+    c = gear.copy(); c.data = gear.data.copy(); bpy.context.scene.collection.objects.link(c); c.name = c.data.name = f"Tack_LOD{v}"
+    if share < 1:
+        for o in bpy.data.objects: o.select_set(o is c)
+        bpy.context.view_layer.objects.active = c; m = c.modifiers.new("d", "DECIMATE"); m.ratio = share; c.modifiers.move(1, 0); bpy.ops.object.modifier_apply(modifier="d")
+    tacked.append(c)
+bpy.data.objects.remove(gear); print("## Tack tris", [sum(len(f.vertices) - 2 for f in c.data.polygons) for c in tacked])
 bpy.data.objects.remove(body)
 for v, c in enumerate(made): c.name = f"{NAME}_LOD{v}"
 for o in bpy.data.objects: o.select_set(True)
@@ -161,13 +184,16 @@ if (rw, rh) == (w, h): color[..., 3] = 1 - rough[..., 0]  # the game keeps smoot
 skin = save(color, w, h, f"{ART}/Textures/riding_horse.png", True)
 n, w, h = pixels("normal"); save(n, w, h, f"{ART}/Textures/riding_horse_n.png", False)
 
+gear = tacks.picture(f"{ART}/Textures/tack.png", save)
+
 # ---------------------------------------------------------------- pictures of bent joints
 if len(ARGS) > 1:
     out = ARGS[1]; os.makedirs(out, exist_ok=True)
-    m = made[0].data.materials[0]; m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = .6; tx = m.node_tree.nodes.new("ShaderNodeTexImage"); tx.image = skin; m.node_tree.links.new(tx.outputs[0], b.inputs[0])
+    for m, image in ((made[0].data.materials[0], skin), (tacked[0].data.materials[0], gear)):
+        m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = .6; tx = m.node_tree.nodes.new("ShaderNodeTexImage"); tx.image = image; m.node_tree.links.new(tx.outputs[0], b.inputs[0])
     sc = bpy.context.scene; sc.render.engine = "BLENDER_EEVEE"; sc.render.resolution_x, sc.render.resolution_y = 900, 720; wd = bpy.data.worlds.new("w"); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes["Background"].inputs[0].default_value = (.6, .65, .75, 1)
     sun = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN")); sun.data.energy = 3; sun.rotation_euler = (.8, 0, .9); sc.collection.objects.link(sun); cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50
-    for c in made[1:]: c.hide_render = True
+    for c in made[1:] + tacked[1:]: c.hide_render = True
     def turn(name, deg, axis=(1, 0, 0)):
         """Turns a bone about an axis of the world, as it stands now. About x: positive swings what hangs forward (to -y)."""
         bpy.context.view_layer.update(); p = arm.pose.bones[name]; at = p.matrix.translation.copy(); p.matrix = Matrix.Translation(at) @ Matrix.Rotation(math.radians(deg), 4, V(axis)) @ Matrix.Translation(-at) @ p.matrix
@@ -184,6 +210,6 @@ if len(ARGS) > 1:
         for p in arm.pose.bones: p.matrix_basis.identity()
         for name, deg, *axis in turns: turn(name, -deg if not axis else deg, *axis)
         if only and n not in only: continue
-        for view, eye, at in (("side", (4.6, -.1, 1.1), (0, -.0, .85)), ("quarter", (2.6, -2.9, 1.5), (0, -.1, .85))):
+        for view, eye, at in (("side", (4.6, -.1, 1.1), (0, -.0, .85)), ("quarter", (2.6, -2.9, 1.5), (0, -.1, .85)), ("saddle", (1.5, -1.3, 2.1), (0, .02, 1.2)), ("behind", (1.4, 1.9, 1.7), (.1, .0, 1.15)), ("head", (1.0, -2.1, 1.7), (0, -1.05, 1.35))):
             cam.location = eye; cam.rotation_euler = (V(at) - V(eye)).to_track_quat("-Z", "Y").to_euler(); sc.render.filepath = f"{out}/{n}_{view}.png"; bpy.ops.render.render(write_still=True)
     print("## joints", {n: tuple(round(c, 3) for c in a) for n, (a, b, up) in J.items() if n[-2:] in ("FL", "HL")})

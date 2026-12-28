@@ -107,6 +107,10 @@ namespace Game.EditorTools
             Paths.Wire(systems.AddComponent<PopWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
             Paths.Wire(systems.AddComponent<SelfPlay>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
 
+            var horsemanship = systems.AddComponent<Horsemanship>();
+            Paths.Wire(horsemanship, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("whistle", PrefabSetup.Sound("whistle")), ("stoneOut", PrefabSetup.Sound("stone_out")));
+            Paths.Wire(systems.AddComponent<RideWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("horsemanship", horsemanship), ("talk", talk), ("hud", hud), ("cameraRig", rig));
+
             var wind = systems.AddComponent<AudioSource>();
             wind.clip = PrefabSetup.Sound("wind");
             wind.loop = true;

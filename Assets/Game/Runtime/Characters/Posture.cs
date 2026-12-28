@@ -31,13 +31,15 @@ namespace Game
         public Vector3 Hips;
         /// <summary>Degrees each is bent forward from upright; minus is backwards.</summary>
         public float HipsPitch, ChestPitch, HeadPitch;
+        /// <summary>Degrees: the hips to the left, turned to the right; the same for the shoulders. The back between them gives.</summary>
+        public float HipsRoll, HipsYaw, ChestRoll, ChestYaw;
         public Limb LeftFoot, RightFoot, LeftHand, RightHand;
         /// <summary>How far the fingers close, 0..1.</summary>
         public float LeftCurl, RightCurl;
 
         public static Posture Lerp(in Posture a, in Posture b, float t) => new Posture
         {
-            Hips = Vector3.Lerp(a.Hips, b.Hips, t), HipsPitch = Mathf.Lerp(a.HipsPitch, b.HipsPitch, t), ChestPitch = Mathf.Lerp(a.ChestPitch, b.ChestPitch, t), HeadPitch = Mathf.Lerp(a.HeadPitch, b.HeadPitch, t),
+            Hips = Vector3.Lerp(a.Hips, b.Hips, t), HipsPitch = Mathf.Lerp(a.HipsPitch, b.HipsPitch, t), HipsRoll = Mathf.Lerp(a.HipsRoll, b.HipsRoll, t), HipsYaw = Mathf.Lerp(a.HipsYaw, b.HipsYaw, t), ChestRoll = Mathf.Lerp(a.ChestRoll, b.ChestRoll, t), ChestYaw = Mathf.Lerp(a.ChestYaw, b.ChestYaw, t), ChestPitch = Mathf.Lerp(a.ChestPitch, b.ChestPitch, t), HeadPitch = Mathf.Lerp(a.HeadPitch, b.HeadPitch, t),
             LeftFoot = Limb.Lerp(a.LeftFoot, b.LeftFoot, t), RightFoot = Limb.Lerp(a.RightFoot, b.RightFoot, t), LeftHand = Limb.Lerp(a.LeftHand, b.LeftHand, t), RightHand = Limb.Lerp(a.RightHand, b.RightHand, t),
             LeftCurl = Mathf.Lerp(a.LeftCurl, b.LeftCurl, t), RightCurl = Mathf.Lerp(a.RightCurl, b.RightCurl, t)
         };

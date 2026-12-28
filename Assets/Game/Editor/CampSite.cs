@@ -18,7 +18,7 @@ namespace Game.EditorTools
         /// <summary>Prefab, x and z from the middle of the camp, where its open side looks.</summary>
         private static readonly (string thing, float x, float z, float yaw)[] Stand =
         {
-            ("TradeGoods", 1.2f, 6.6f, 182f), ("CampFire", -3.4f, -3.4f, 20f), ("CampBed", -1.6f, -7.6f, 12f), ("Hitch", -8.2f, -1.2f, 78f), ("Horse", -6.3f, -1.0f, 258f)
+            ("TradeGoods", 1.2f, 6.6f, 182f), ("CampFire", -3.4f, -3.4f, 20f), ("CampBed", -1.6f, -7.6f, 12f), ("Hitch", -8.2f, -1.2f, 78f), ("RidingHorse", -6.3f, -1.0f, 258f)
         };
 
         public static void Set(Func<float, float, Vector3> ground, Transform things, Transform tracks)

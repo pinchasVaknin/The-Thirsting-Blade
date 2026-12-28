@@ -17,6 +17,8 @@ namespace Game
             "Right button  Pull back a cut\n" +
             "WASD  Move     Shift  Run     Space  Dodge     Q  Kick\n" +
             "E  Talk, sit down     R  Draw sword     M  Map     H  Hide help     Esc  Pause";
+        private const string RiderControls = "W  Ahead     Shift  Gallop     S  Slow down, stop\nA D  Turn     E  Get off     M  Map     H  Hide help     Esc  Pause";
+        private const string Whistle = "\nC  Whistle for the horse";
 
         [SerializeField] private Combatant player;
         [SerializeField] private Camera view;
@@ -99,6 +101,12 @@ namespace Game
             _tale.fontStyle = upright ? FontStyle.Normal : FontStyle.Italic;
             _taleBelow.text = below;
         }
+
+        /// <summary>He sits on the horse; he has one.</summary>
+        public bool Riding { set { if (_riding != value) { _riding = value; WriteHelp(); } } }
+        public bool HasHorse { set { if (_hasHorse != value) { _hasHorse = value; WriteHelp(); } } }
+        private bool _riding, _hasHorse;
+        private void WriteHelp() { if (_help != null) _help.text = _riding ? RiderControls : _hasHorse ? Controls + Whistle : Controls; }
 
         /// <summary>A moment without help on the screen.</summary>
         public bool Quiet { get; set; }

@@ -16,6 +16,8 @@ namespace Game
         public bool Dodge;
         public bool Kick;
         public bool ToggleSword;
+        /// <summary>For the horse.</summary>
+        public bool Whistle;
         public bool Talk;
         /// <summary>The same key is kept down.</summary>
         public bool HoldsTalk;

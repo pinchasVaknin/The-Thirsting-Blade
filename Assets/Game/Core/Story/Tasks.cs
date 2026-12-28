@@ -30,7 +30,8 @@ namespace Game.Core
             Defeat = new Task("Jubei", "Defeat Jubei", "In his camp", "Camp"),
             Key = new Task("Free", "Free Sota", "Jubei carried the key", "Camp"), Cage = new Task("Free", "Free Sota", "Open the cage on the cart", "Camp"),
             UmeAfter = new Task("Ume after", "Go back to Ume", House, "Farmhouse"), TetsuzoAfter = new Task("Tetsuzo after", "Talk to Tetsuzo", Smithy, "Forge"),
-            Rest = new Task("Rest", "Rest for the night", "The empty cottage at the east end: sit down by the hearth", "Bed");
+            Rest = new Task("Rest", "Rest for the night", "The empty cottage at the east end: sit down by the hearth", "Bed"),
+            Horse = new Task("Horse", "See to the lame horse", "In Jubei's camp, west of the clearing", "Camp");
         private static readonly Task[] Gather = MakeGather();
 
         private static Task[] MakeGather()
@@ -65,6 +66,9 @@ namespace Game.Core
                     if (!story.HasTalkedWith("Ume")) into.Add(UmeAfter);
                     if (!story.HasTalkedWith("Tetsuzo")) into.Add(TetsuzoAfter);
                     if (into.Count == 0) into.Add(Rest);
+                    break;
+                case Scene.Morning:
+                    if (!story.HorseIsSound) into.Add(Horse);
                     break;
             }
         }

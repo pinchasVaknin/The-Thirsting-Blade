@@ -8,7 +8,7 @@ namespace Game
     /// Poses a horse from how fast it goes and turns (<see cref="HorseMotor"/>): when a hoof is down says <see cref="HorseGait"/>, where it is <see cref="HorseLeg"/>, how trunk, neck
     /// and head go with it <see cref="HorseCarriage"/>. Out of sight it is left as it is.
     /// </summary>
-    [DefaultExecutionOrder(100)]
+    [DefaultExecutionOrder(90)] // before whoever sits on it
     public sealed class HorseBody : MonoBehaviour
     {
         [SerializeField] private HorseMotor motor;
@@ -41,6 +41,55 @@ namespace Game
 
         internal HorseLeg[] Legs => _legs;
         internal HorseGait Gait => _gait;
+        /// <summary>It is moved now: somebody may see it.</summary>
+        public bool IsAwake => !_asleep;
+        /// <summary>A hoof comes down: which leg, and how hard, 0..1.</summary>
+        public event System.Action<int, float> HoofDown;
+        public Transform BitLeft { get; private set; }
+        public Transform BitRight { get; private set; }
+
+        private bool _lame, _attentive;
+        /// <summary>The leg that hurts: a hind one, on the side to which <see cref="HurtSide"/> points.</summary>
+        public const int HurtLeg = HorseGait.HindRight;
+        public const float HurtSide = 1f;
+        /// <summary>It rests the leg that hurts, always.</summary>
+        public bool Lame { get => _lame; set { _lame = value; if (_idle != null) _idle.Hurts = value ? HurtSide : 0f; } }
+        /// <summary>Somebody sits on it.</summary>
+        public bool Attentive { get => _attentive; set { _attentive = value; if (_idle != null) _idle.Attentive = value; } }
+        /// <summary>Somebody holds up the leg that hurts, 0..1.</summary>
+        public float LegHeld { set => _legs[HurtLeg].Held = value; }
+        public Transform HurtHoof => _legs[HurtLeg].Hoof;
+        /// <summary>The middle of the sole of that leg, and which way the sole looks.</summary>
+        public Vector3 HurtSole(out Vector3 way)
+        {
+            HorseLeg leg = _legs[HurtLeg];
+            Vector3 along = leg.Toe - leg.HeelPoint, across = transform.right;
+            way = Vector3.Cross(along, across).normalized;
+            if (Vector3.Dot(way, leg.Hoof.position - leg.Toe) > 0f) way = -way;
+            return Vector3.Lerp(leg.Toe, leg.HeelPoint, .52f);
+        }
+
+        private Quaternion _saddleRest;
+        private Vector3 _saddleAt;
+        private readonly Transform[] _stirrups = new Transform[2];
+        private readonly Quaternion[] _stirrupRest = new Quaternion[2];
+        private float _swing, _swingSpeed, _aside, _asideSpeed;
+        private Vector3 _wasMoving, _wasAt;
+
+        /// <summary>0..1: a rider has drawn his legs up and to the ribs, and the stirrups go with his feet.</summary>
+        public float Gathered { get; set; }
+        /// <summary>How far up, back and in they go then, metres.</summary>
+        private const float GathersUp = .07f, GathersBack = .055f, GathersIn = .060f, StirrupHangs = .62f;
+        private static readonly Vector3 SoleOfStirrup = new Vector3(.335f, .714f, .045f);
+        private readonly Vector3[] _stirrupAt = new Vector3[2], _soleAt = new Vector3[2];
+
+        /// <summary>The middle of the sole of a stirrup, moved from there on the saddle. <paramref name="side"/>: -1 left, 1 right.</summary>
+        public Vector3 StirrupSole(int side, Vector3 off) { int i = side < 0 ? 0 : 1; return _stirrups[i].TransformPoint(_soleAt[i]) + SaddleWay * off; }
+
+        /// <summary>How the saddle is turned; the horse standing level is no turn from its own.</summary>
+        public Quaternion SaddleWay => Saddle.rotation * _saddleRest;
+        /// <summary>Where a place on the saddle is now, that is there on the standing horse: right, up, ahead.</summary>
+        public Vector3 OnSaddle(Vector3 place) => Saddle.position + SaddleWay * (place - _saddleAt);
         public HorseMotor Motor => motor;
         /// <summary>Where a saddle lies: it goes with the ribs and with nothing else.</summary>
         public Transform Saddle { get; private set; }
@@ -66,6 +115,10 @@ namespace Game
             _neck = new[] { Of("Neck0"), Of("Neck1"), Of("Neck2") };
             _tail = Enumerable.Range(0, (int)Tail).Select(i => Of("Tail" + i)).ToArray();
             (_breath, Saddle) = (bones["Breath"], bones["Saddle"]);
+            (BitLeft, BitRight, _stirrups[0], _stirrups[1]) = (bones["BitL"], bones["BitR"], bones["StirrupL"], bones["StirrupR"]);
+            (_saddleRest, _saddleAt) = (Quaternion.Inverse(Saddle.rotation) * transform.rotation, transform.InverseTransformPoint(Saddle.position));
+            for (int i = 0; i < 2; i++) (_stirrupRest[i], _stirrupAt[i], _soleAt[i]) = (_stirrups[i].localRotation, _stirrups[i].localPosition, _stirrups[i].InverseTransformPoint(transform.TransformPoint(new Vector3(SoleOfStirrup.x * (i == 0 ? -1f : 1f), SoleOfStirrup.y, SoleOfStirrup.z))));
+            (Lame, Attentive) = (_lame, _attentive);
             _trunkAt = transform.InverseTransformPoint(_trunk.Bone.position);
             for (int i = 0; i < _legs.Length; i++)
             {
@@ -134,7 +187,12 @@ namespace Game
             float untidy = 0f;
             foreach (HorseLeg leg in _legs) untidy = Mathf.Max(untidy, leg.Untidy(_way, _gait));
             _gait.Tick(_way.Speed, _way.Turn, untidy > .07f, dt);
-            foreach (HorseLeg leg in _legs) leg.Step(_way, _gait);
+            for (int i = 0; i < _legs.Length; i++)
+            {
+                bool flew = _legs[i].InAir;
+                _legs[i].Step(_way, _gait);
+                if (flew && !_legs[i].InAir) HoofDown?.Invoke(i, Mathf.Lerp(.16f, .75f, Mathf.InverseLerp(.6f, 9f, _way.Speed)));
+            }
 
             float calm = 1f - _gait.Moving, stranger = float.NaN;
             if (Stranger != null)
@@ -178,6 +236,31 @@ namespace Game
             PoseNeck(trunk, c, brakes, gathers, slope);
             PoseTail(croup, c, dt);
             Breathe(dt);
+            SwingStirrups(dt);
+        }
+
+        /// <summary>Empty stirrups hang from the saddle and swing with it; a foot in them holds them still.</summary>
+        private void SwingStirrups(float dt)
+        {
+            Vector3 moving = (Saddle.position - _wasAt) / dt, jolt = Quaternion.Inverse(SaddleWay) * (moving - _wasMoving) / dt;
+            (_wasAt, _wasMoving) = (Saddle.position, moving);
+            for (float left = Mathf.Min(dt, .05f); left > 0f; left -= .01f)
+            {
+                float step = Mathf.Min(.01f, left);
+                _swingSpeed += (-38f * _swing - 5f * _swingSpeed - 60f * Mathf.Clamp(jolt.z, -9f, 9f)) * step;
+                _asideSpeed += (-38f * _aside - 5f * _asideSpeed - 40f * Mathf.Clamp(jolt.x + jolt.y * .3f, -9f, 9f)) * step;
+                (_swing, _aside) = (Mathf.Clamp(_swing + _swingSpeed * step, -28f, 28f), Mathf.Clamp(_aside + _asideSpeed * step, -14f, 14f));
+            }
+            float free = Attentive ? 0f : 1f;
+            Quaternion way = SaddleWay, back = Quaternion.Inverse(way);
+            for (int i = 0; i < 2; i++)
+            {
+                (_stirrups[i].localRotation, _stirrups[i].localPosition) = (_stirrupRest[i], _stirrupAt[i]);
+                _stirrups[i].position += way * new Vector3(0f, GathersUp * Gathered, 0f);
+                float inwards = Mathf.Asin(GathersIn / StirrupHangs) * Mathf.Rad2Deg * Gathered * (i == 0 ? 1f : -1f), backwards = Mathf.Asin(GathersBack / StirrupHangs) * Mathf.Rad2Deg * Gathered;
+                float outwards = i == 0 ? Mathf.Min(_aside, 0f) : Mathf.Max(_aside, 0f); // the ribs are in the way on the other side
+                _stirrups[i].rotation = way * Quaternion.Euler(backwards - _swing * free, 0f, inwards + outwards * free) * back * _stirrups[i].rotation;
+            }
         }
 
         private void PoseNeck(Quaternion trunk, in HorseCarriage c, float brakes, float gathers, float slope)

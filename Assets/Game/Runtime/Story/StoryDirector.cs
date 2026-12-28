@@ -441,6 +441,10 @@ namespace Game
                     FireIsOut();
                     StoryPlace.Find("Grave").Show(true);
                     _self.Fighter.Revive(); // a night's sleep
+                    Horsemanship horse = FindFirstObjectByType<Horsemanship>();
+                    horse.MayHeal = !_story.HorseIsSound;
+                    if (_story.HorseIsSound) BringHorse(horse, StoryPlace.Find("Morning").transform);
+                    else horse.Healed += () => { _story.HealsHorse(); Keep(); };
                     StoryPlace.Find("Stick").Show(true);
                     LowerFire(false);
                     sun.transform.rotation = Quaternion.Euler(morningSun);
@@ -475,6 +479,13 @@ namespace Game
             _jubei.gameObject.SetActive(true);
             _jubei.Waits = true;
             while (!_jubeiBody.Fighter.IsDead) _jubeiBody.Fighter.Pierce(1000f, BodyZone.Torso);
+        }
+
+        /// <summary>Whoever goes on from another day finds it before the house.</summary>
+        private static void BringHorse(Horsemanship horse, Transform door)
+        {
+            Vector3 at = door.position + door.forward * 5f + door.right * 2.5f;
+            horse.HasHorse(UnityEngine.AI.NavMesh.SamplePosition(at, out UnityEngine.AI.NavMeshHit hit, 6f, UnityEngine.AI.NavMesh.AllAreas) ? hit.position : at, door.eulerAngles.y + 80f);
         }
 
         /// <summary>Nobody has laid wood on it in the night.</summary>

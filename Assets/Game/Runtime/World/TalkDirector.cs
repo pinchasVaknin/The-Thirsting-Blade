@@ -95,7 +95,7 @@ namespace Game
             VillagerMind.Stranger = player.isActiveAndEnabled ? player.transform : null;
             float dt = Time.deltaTime;
             Skip();
-            bool free = player.isActiveAndEnabled && _self.Target == null && !_self.Fighter.IsDead;
+            bool free = player.isActiveAndEnabled && _self.Target == null && !_self.Fighter.IsDead && !player.Rides;
             if (_play != null) { _left -= dt; Perform(free); return; }
             VillagerMind near = free ? Nearest() : null;
             if (near != null && _partner == null && _left <= 0f)
@@ -115,6 +115,7 @@ namespace Game
             }
             else if (_murmurs && _left <= 0f) End();
 
+            if (player.Rides) { hud.Offer(Aside); return; }
             if (Offers.Length > 0) { hud.Offer(Offers); return; }
             if (Aside.Length > 0 && _partner == null) { hud.Offer(Aside); return; }
             Seat seat = free ? SeatNearer(near) : null;
