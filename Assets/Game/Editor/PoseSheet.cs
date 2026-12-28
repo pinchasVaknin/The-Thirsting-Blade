@@ -105,7 +105,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>Components do not start by themselves outside play mode, so start the ones that shape the body.</summary>
-        private static void WakeUp(GameObject person)
+        internal static void WakeUp(GameObject person)
         {
             foreach (Type type in new[] { typeof(CharacterMotor), typeof(Combatant), typeof(BodyAnimator), typeof(SwordAnimator), typeof(GarmentCloth), typeof(HangingCloth) })
                 if (person.TryGetComponent(type, out Component part)) Call(part, "Awake");

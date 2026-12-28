@@ -14,6 +14,7 @@ namespace Game
         public bool Feint;
         public bool Thrust;
         public bool Dodge;
+        public bool Kick;
         public bool ToggleSword;
         public bool Talk;
         /// <summary>The same key is kept down.</summary>

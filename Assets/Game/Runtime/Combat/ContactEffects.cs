@@ -14,6 +14,8 @@ namespace Game
         [SerializeField] private AudioClip hit;
         [SerializeField] private AudioClip opened;
         [SerializeField] private AudioClip decisive;
+        [SerializeField] private ParticleSystem straw;
+        [SerializeField] private AudioClip thud, knock;
         [SerializeField] private CameraRig cameraRig;
 
         private AudioSource[] _voices;
@@ -39,6 +41,7 @@ namespace Game
         private void OnContact(Combatant striker, Combatant victim, StrikeOutcome outcome, Vector3 point)
         {
             Vector3 away = (striker.transform.position - victim.transform.position).normalized;
+            if (!victim.Definition.bleeds || !striker.Definition.bleeds) { Practise(outcome, victim.Definition.bleeds, point, away); return; }
             switch (outcome)
             {
                 case StrikeOutcome.Hit:
@@ -87,6 +90,18 @@ namespace Game
                 GameTime.SlowMotion(.4f, .4f);
                 cameraRig.PushIn(.6f);
             }
+        }
+
+        /// <summary>Wood on straw, wood on wood: nobody is hurt.</summary>
+        /// <param name="shoved">It is a man who was touched.</param>
+        private void Practise(StrikeOutcome outcome, bool shoved, Vector3 point, Vector3 away)
+        {
+            if (outcome == StrikeOutcome.Evaded) return;
+            bool landed = outcome == StrikeOutcome.Hit || outcome == StrikeOutcome.Decisive;
+            if (landed && !shoved) Emit(straw, point, away, 14);
+            Play(landed ? thud : knock, point, shoved && landed ? .6f : 1f);
+            GameTime.HitStop(landed ? .045f : .05f);
+            cameraRig.Kick(shoved && landed ? .4f : .28f);
         }
 
         private static void Emit(ParticleSystem system, Vector3 point, Vector3 direction, int count)

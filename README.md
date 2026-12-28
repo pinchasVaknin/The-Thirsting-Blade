@@ -1,8 +1,8 @@
-# Samurai World
+# The Thirsting Blade
 
 Open-world samurai game built around real sword fighting. See `CLAUDE.md` for structure and rules.
 
-Play: run `Builds/Windows/SamuraiWorld.exe`, or in Unity choose **Game > Open Playable Scene** and press Play.
+Play: run `Builds/Windows/TheThirstingBlade.exe`, or in Unity choose **Game > Open Playable Scene** and press Play.
 
 | Key | Action |
 |---|---|
@@ -11,7 +11,8 @@ Play: run `Builds/Windows/SamuraiWorld.exe`, or in Unity choose **Game > Open Pl
 | Hold left button and sweep | Cut along the sweep, in any direction. Sweep back and the next cut flows from where the blade ended, faster and heavier |
 | Quick click, or F | Thrust |
 | Right button during your own windup | Pull the cut back (feint) |
-| Space | Dodge |
+| Space, Q | Dodge, kick |
+| E, M | Talk, take, sit down; map |
 | R, H, F3, Esc | Draw or sheathe, hide help, frame meter, pause |
 
 Wounds are shallow while a fighter keeps their **balance**. Blocks, hits and parries wear it down; when it breaks the fighter stands open, and the next cut is decisive. Two cuts thrown into the same space clash. Swinging a settled guard into the blow parries it; waving it about does not. There are no bars: balance shows in how the fighter holds the sword.

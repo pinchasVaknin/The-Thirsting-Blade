@@ -21,6 +21,9 @@ namespace Game
         /// <summary>How far <see cref="Footwork"/> has taken over the legs from the walking animation: 1 in a duel, 0 when travelling or running.</summary>
         public float Footing { get; private set; }
 
+        /// <summary>He stands to his sword although nobody is there to fight.</summary>
+        public bool Planted { get; set; }
+
         /// <summary>How fast the legs go through their steps; other than 1 only where frames were deleted or added by hand.</summary>
         public float Pace { get; set; } = 1f;
         /// <summary>Metres a second along the way the hips face; negative goes backwards.</summary>
@@ -42,7 +45,7 @@ namespace Game
             float speed = new Vector2(local.x, local.z).magnitude;
             bool duelling = _combatant.SwordDrawn && _combatant.Target != null;
 
-            Footing = Mathf.MoveTowards(Footing, duelling && speed < 2.8f && !_combatant.Fighter.IsDead ? 1f : 0f, dt * 5f);
+            Footing = Mathf.MoveTowards(Footing, (duelling || Planted) && speed < 2.8f && !_combatant.Fighter.IsOut ? 1f : 0f, dt * 5f);
             float yaw = 0f, rate = 1f;
             // Only someone who runs with an opponent in view turns the hips away; footwork needs no such turn.
             if (duelling && Footing < 1f && speed > .15f)
@@ -63,6 +66,7 @@ namespace Game
 
         private void OnStateChanged(CombatState state)
         {
+            if (state == CombatState.Dead && TryGetComponent(out SwordAnimator sword) && sword.OnTheGround) return; // he sits already
             if (state == CombatState.Dead) animator.CrossFadeInFixedTime(Death, .15f);
             else if (state == CombatState.Idle && animator.GetCurrentAnimatorStateInfo(0).shortNameHash == Death) animator.CrossFadeInFixedTime(Move, .2f);
         }

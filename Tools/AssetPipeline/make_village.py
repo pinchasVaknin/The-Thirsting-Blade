@@ -279,6 +279,117 @@ def barn(h):
     if h.near:
         for i, x in enumerate((X[2] - .28, X[2] - .55)): h.pole([(x, .9, .05), (x - .05, B - .1, 1.75)], [.018, .018], "timber", 6); h.box((x - .10, .80, .05), (x + .10, .92, .10), "cast_iron")
 
+# ---------------------------------------------------------------- where the sword is learned
+STRAW, WINDS, WINDER = (0, .1), math.radians(43), 2.45  # where the straw man stands; from him to the axle that winds him up: which way, how far. As in Winder.cs
+
+def practice_house(h):
+    """A small hall, open to the front: a floor of boards to stand on, on the walls pictures of men who fight (paintings.png, make_paintings.py), wooden swords on a rack, and in the middle the foot on which the straw man turns."""
+    L, R, F, B = lay(3, 3); X, Y = M.XS, M.YS; top = 2.75; h.weather = V((8, 1, 3)); g = Gable(L - .65, R + .65, B, top + .52, .62, .85, .07); skeleton(h, g, top, missing=((1, 0), (2, 0))); gable_wall(h, g, top, "dark_boards"); gable_roof(h, g, "shingles", stones=True)
+    for i in range(3): board_wall(h, 0, B, X[i], 1, .1, top)
+    for j in range(3): board_wall(h, 1, L, Y[j], -1, .1, top, window=(.4, 1.42, 1.3, 2.0) if j == 0 else None); board_wall(h, 1, R, Y[j], 1, .1, top, window=(.4, 1.42, 1.3, 2.0) if j == 0 else None)
+    h.beam((L, F, top - .12), (R, F, top - .12), .15, .24)
+    h.box((L, F - .12, -.1), (R, B, .12), "boards", grain=0, skip="z", solid=True); stone(h, (-.75, F - .62, -.1), (.75, F - .16, .06))
+    def picture_(n, axis, line, mid, way):
+        """Number n of the six, on paper, held between two sticks. way: where the wall looks to."""
+        wide, z0, z1 = 1.36, 1.02, 2.00; u0, v0 = (n % 3) / 3, .5 - (n // 3) * .5
+        at = lambda u, z, off: V((mid - way * u, line + way * off, z)) if axis == 0 else V((line + way * off, mid + way * u, z))
+        k = 4 if h.near else 1
+        for a in range(k):
+            for b in range(2 if h.near else 1):
+                c = 2 if h.near else 1; q = [(-.5 + a / k, b / c), (-.5 + (a + 1) / k, b / c), (-.5 + (a + 1) / k, (b + 1) / c), (-.5 + a / k, (b + 1) / c)]
+                normal = V((0, way, 0)) if axis == 0 else V((way, 0, 0)); h.face([at(x * wide, z0 + (z1 - z0) * y, .075) for x, y in q], [normal] * 4, [(u0 + (x + .5) / 3, v0 + y / 2) for x, y in q], "paintings")
+        if h.version < 2:
+            for z in (z0, z1): h.pole([at(-wide / 2 - .05, z, .08), at(wide / 2 + .05, z, .08)], [.017, .017], "timber", 7)
+    if h.version == 2: return
+    for j in (1, 2): picture_(j - 1, 1, L, (Y[j] + Y[j + 1]) / 2, 1); picture_(j + 1, 1, R, (Y[j] + Y[j + 1]) / 2, -1)
+    picture_(4, 0, B, (X[0] + X[1]) / 2, -1); picture_(5, 0, B, (X[2] + X[3]) / 2, -1)
+    # The rack: two uprights with pegs. The highest place is free, for the sword of whoever practises.
+    for s in (-1, 1):
+        h.beam((s * .42, B - .16, .12), (s * .42, B - .16, 1.62), .06, .05, up=V((0, 1, 0)))
+        for z in (.72, .98, 1.24, 1.50): h.beam((s * .42, B - .17, z), (s * .42, B - .30, z + .025), .035, .035)
+    h.beam((-.50, B - .16, 1.62), (.50, B - .16, 1.62), .07, .05); h.stop((-.5, B - .32, 0), (.5, B, 1.65))
+    for z in (.76, 1.02, 1.28): h.pole([(-.50, B - .245, z), (-.24, B - .245, z - .002), (.1, B - .245, z + .012), (.54, B - .245, z + .045)], [.016, .016, .0145, .009], "timber", 8)
+    # Two rings cut into the floor round the straw man: between them he is within reach of a sword, and whoever stands there of his arm.
+    dx, dy = STRAW; up_ = [(0, 0, 1)] * 4; n = 72 if h.near else 28
+    def cut_(q): h.face([V((x, y, .1225)) for x, y in q], up_, [(0, 0)] * 4, "charcoal")
+    for r in (1.0, 1.35):
+        for i in range(n): cut_([(dx + math.cos(a) * e, dy + math.sin(a) * e) for a, e in ((2 * math.pi * i / n, r - .012), (2 * math.pi * (i + 1) / n, r - .012), (2 * math.pi * (i + 1) / n, r + .012), (2 * math.pi * i / n, r + .012))][::-1])
+    if h.near:
+        for i in range(24):
+            a = 2 * math.pi * i / 24; u, v = V((math.cos(a), math.sin(a), 0)), V((-math.sin(a), math.cos(a), 0)) * .007; o = V((dx, dy, 0)); long = .11 if i % 6 == 0 else .045
+            for r0, r1 in ((1.0, 1.0 + long), (1.35 - long, 1.35)): cut_([((o + u * r + v * s).x, (o + u * r + v * s).y) for r, s in ((r0, -1), (r1, -1), (r1, 1), (r0, 1))])
+    # The works that turn him (winder_*): a frame with an axle in the corner, a rope down from it to a shaft in a slot of the floor, and a stone on a rope over the beam.
+    u = V((math.cos(WINDS), math.sin(WINDS), 0)); s = V((-u.y, u.x, 0)); o = V((dx, dy, 0)); w = o + u * WINDER; at = lambda along, aside, z: w + u * along + s * aside + V((0, 0, z))
+    q = [o + u * .30 + s * -.05, w + u * .05 + s * -.05, w + u * .05 + s * .05, o + u * .30 + s * .05]; cut_([(p.x, p.y) for p in q])
+    for a in (-.22, .30):
+        h.beam(at(a, 0, .12), at(a, 0, 1.25), .085, up=u); h.beam(at(a, -.30, .16), at(a, .30, .16), .08, .09)
+        for k in (-1, 1): h.beam(at(a, k * .27, .18), at(a, 0, .62), .05, up=u)
+    h.beam(at(-.27, 0, 1.27), at(.35, 0, 1.27), .10, .06)
+    for k in (-1, 1): h.pole([at(0, k * .222, 1.0), at(0, k * .078, .11)], [.009, .009], "rope", 6, False)
+    h.beam(at(.16, -.35, 2.56), at(.16, .45, 2.56), .09, .10); h.pole([at(.12, .13, 2.44), at(.20, .13, 2.44)], [.085, .085], "timber", 14)
+    h.pole([at(.16, .055, 1.0), at(.16, .055, 2.44)], [.009, .009], "rope", 6, False)
+    c = w + u * .04; h.stop((c.x - .34, c.y - .34, 0), (c.x + .34, c.y + .34, 1.30))
+    for x, y in ((L + .35, F + .42), (L + .62, F + .36)): bale(h, x, y + .5, .12, 1)
+    h.stop((L + .1, F + .35, 0), (L + .9, F + 1.4, .55))
+    # Two lanterns of paper on the floor beside the rack.
+    for x in (-.80, .80): h.shift = V((0, 0, .12 - FLOOR)); M.lamp(h, x, B - .30); h.shift = V(); h.fires[-1] = (V((x, B - .5, .60)), 1.5)
+
+def straw_man(h):
+    """What stands on that foot and turns: a post, a body of straw bound with rope, a head of sacking, and to each side an arm that ends in a stick. Its middle is where it turns, its feet are the floor."""
+    n = 18 if h.near else 9
+    h.pole([(0, 0, .03), (0, 0, 1.52)], [.045, .042], "hammer_wood", 10)
+    h.turned((0, 0, 0), [(.075, .60), (.150, .64), (.165, .80), (.150, .98), (.175, 1.16), (.188, 1.30), (.150, 1.38), (.07, 1.405)], "dummy_straw", n)
+    for z, r in ((.72, .164), (.97, .155), (1.20, .184)): h.turned((0, 0, z), [(r - .004, -.022), (r + .011, -.012), (r + .013, 0), (r + .011, .012), (r - .004, .022)], "dummy_rope", n)
+    if h.near:
+        for i in range(34):  # ends of straw that stand out below and at the neck
+            a = i * 2.39996; low = i % 3 > 0; r = .148 if low else .10; z = .655 if low else 1.385; d = V((math.cos(a), math.sin(a), 0)); h.pole([d * r + V((0, 0, z)), d * (r + h.rng.uniform(.015, .05)) + V((0, 0, z + (-h.rng.uniform(.05, .10) if low else h.rng.uniform(.01, .05))))], [.006, .003], "dummy_straw", 4, False)
+    h.turned((0, 0, 1.52), [(.045, -.12), (.07, -.10), (.105, -.045), (.118, .02), (.108, .085), (.07, .13), (0, .148)], "dummy_sack", n); h.turned((0, 0, 1.52), [(.055, -.128), (.066, -.118), (.066, -.106), (.055, -.096)], "dummy_rope", n)
+    for s in (-1, 1):
+        h.pole([(s * .08, 0, 1.27), (s * .30, 0, 1.27), (s * .50, 0, 1.265)], [.070, .062, .050], "dummy_straw", 10 if h.near else 6)
+        for x in (.27, .45): h.pole([(s * (x - .014), 0, 1.268), (s * (x + .014), 0, 1.268)], [.068, .066] if x < .3 else [.057, .056], "dummy_rope", 10 if h.near else 6, False)
+        h.pole([(s * .44, 0, 1.265), (s * .80, 0, 1.262), (s * 1.14, 0, 1.262)], [.019, .018, .015], "hammer_wood", 8)
+
+def disc(h, y0, y1, r, mat, n): h.pole([(0, y0, 0), (0, y1, 0)], [r, r], mat, n)
+
+def winder_crank(h):
+    """The axle, along y, with its handle at -y: a wheel for the rope that goes down, and a drum for the rope of the stone."""
+    n = 22 if h.near else 10; h.pole([(0, -.36, 0), (0, .34, 0)], [.026, .026], "hammer_wood", 10); disc(h, -.030, .030, .205, "hammer_wood", n); disc(h, -.040, -.026, .228, "hammer_wood", n); disc(h, .026, .040, .228, "hammer_wood", n); disc(h, -.012, .012, .217, "dummy_rope", n)
+    disc(h, .08, .24, .045, "hammer_wood", 12)
+    for i in range(5): disc(h, .098 + i * .026, .122 + i * .026, .056, "dummy_rope", 12)
+    h.beam((0, -.335, -.05), (0, -.335, .185), .05, .035, up=V((0, 1, 0))); h.pole([(0, -.34, .15), (0, -.50, .15)], [.019, .021], "hammer_wood", 10)
+    for i in range(4): a = i * math.pi / 2 + .4; h.pole([(math.cos(a) * .13, -.046, math.sin(a) * .13), (math.cos(a) * .13, .046, math.sin(a) * .13)], [.014, .014], "hammer_iron", 6)
+
+def winder_shaft(h):
+    """What lies in the slot of the floor and turns, from the foot of the frame (0) to the straw man (-y)."""
+    end = -(WINDER - .31); h.pole([(0, .05, 0), (0, end, 0)], [.022, .022], "hammer_wood", 8); disc(h, -.020, .020, .066, "dummy_rope", 14)
+    for y in (-.03, .03): disc(h, y - .006, y + .006, .078, "hammer_wood", 14)
+    for i in range(7): y = -.35 - i * .25; disc(h, y - .012, y + .012, .029, "hammer_iron", 8)
+    for i in range(6): a = i * math.pi / 3; h.pole([(math.cos(a) * .042, end - .02, math.sin(a) * .042), (math.cos(a) * .042, end + .05, math.sin(a) * .042)], [.008, .008], "hammer_wood", 6)
+    for y in (end - .02, end + .05): disc(h, y - .006, y + .006, .054, "hammer_wood", 12)
+
+def winder_table(h):
+    """The round piece of floor on which the straw man stands: it turns, driven at the pegs of its rim."""
+    n = 30 if h.near else 14; h.turned((0, 0, 0), [(.30, 0), (.30, .026), (.285, .032), (.12, .032), (.115, .05), (.10, .17), (.06, .18), (0, .18)], "hammer_wood", n)
+    for i in range(20): a = i * math.pi / 10; h.pole([(math.cos(a) * .272, math.sin(a) * .272, .02), (math.cos(a) * .272, math.sin(a) * .272, .058)], [.011, .009], "hammer_iron" if i % 5 == 0 else "hammer_wood", 6)
+
+def winder_weight(h):
+    """A stone in a sling, hanging from 0."""
+    n = 14 if h.near else 8; h.turned((0, 0, -.42), [(0, 0), (.09, .005), (.142, .05), (.155, .13), (.135, .22), (.08, .27), (0, .275)], "dummy_stone", n)
+    for i in range(4): a = i * math.pi / 2 + .3; c, d = math.cos(a), math.sin(a); h.pole([(c * .03, d * .03, -.424), (c * .147, d * .147, -.375), (c * .162, d * .162, -.29), (c * .142, d * .142, -.20), (c * .06, d * .06, -.10), (0, 0, 0)], [.009] * 6, "dummy_rope", 6, False)
+
+def winder_rope(h): h.pole([(0, 0, 0), (0, 0, -1)], [.009, .009], "dummy_rope", 6, False)
+
+def bokken(h):
+    """A sword of oak, as long and as curved as the katana, held at the same place. The point ahead (-y), the edge down."""
+    n = 14 if h.near else 6; rows = []
+    for i in range(n + 1):
+        t = i / n; y = .265 - t * .985; blade = max(0, -y / .72); bow = .012 * blade - .018 * (1 - (2 * blade - 1) ** 2) if y < 0 else 0; k = min(1, max(0, (blade - .93) / .07)); w = (.0165 - .0035 * blade) * (1 - .75 * k); th = (.0125 - .003 * blade) * (1 - .5 * k)
+        rows.append([V((th * math.cos(a), y, w * math.sin(a) + bow + .010 * k)) for a in [2 * math.pi * j / 10 for j in range(10)]])
+    for i in range(n):
+        for j in range(10):
+            q = [rows[i][j], rows[i][(j + 1) % 10], rows[i + 1][(j + 1) % 10], rows[i + 1][j]]; m = [sum(rows[r], V()) / 10 for r in (i, i, i + 1, i + 1)]; h.face(q, [p - c for p, c in zip(q, m)], [(p.x * 20, p.y * 3) for p in q], "hammer_wood")
+    for row, way in ((rows[0], 1), (rows[-1], -1)): h.face(row, [(0, way, 0)] * 10, [(0, 0)] * 10, "hammer_wood")
+
 # ---------------------------------------------------------------- small things
 def well(h):
     h.weather = V((3, 3, 9)); w = .55; g = Gable(-1.15, 1.15, 0, 2.95, .55, .95, .05)
@@ -552,6 +663,8 @@ THINGS = {
     "CageLock": (cage_lock, False, (-.4, -.9, .45)), "TradeGoods": (trade_goods, False, (-2.2, -3.6, 1.8)), "CampFire": (camp_fire, False, (-1.6, -2.9, 1.6)), "CampBed": (camp_bed, False, (-2.4, -3.4, 1.5)), "Hitch": (hitch, False, (-1.8, 2.8, 1.4)),
     "SchoolGate": (school_gate, False, (-4, -7.5, 1.7)), "SchoolLeaf": (school_leaf, False, (-1.5, 3.6, 1.6)), "GateBar": (gate_bar, False, (-.9, -1.6, .5)), "SchoolWall": (school_wall, False, (-3, -4.5, 1.7)),
     "Cottage0": (lambda h: cottage(h, 4, True, (9, 4, 2)), True, (-5, -12, 1.7)), "Cottage1": (lambda h: cottage(h, 5, False, (2, 8, 6)), True, (6, -12, 1.7)), "Shop": (shop, False, (-4.5, -9.5, 1.7)), "Smithy": (smithy, False, (-4.5, -9.5, 1.7)), "Storehouse": (storehouse, False, (6, -9, 1.7)), "Barn": (barn, False, (-4, -9, 1.7)),
+    "PracticeHouse": (practice_house, False, (-3.5, -8, 1.8)), "StrawMan": (straw_man, False, (-1.2, -2.6, 1.5)), "Bokken": (bokken, False, (-.9, -.9, .5)),
+    "WinderCrank": (winder_crank, False, (-.9, -1.1, .6)), "WinderShaft": (winder_shaft, False, (-1.6, -2.4, 1.2)), "WinderTable": (winder_table, False, (-.6, -.9, .7)), "WinderWeight": (winder_weight, False, (-.7, -1.0, .1)), "WinderRope": (winder_rope, False, (-.7, -1.0, .1)),
     "Well": (well, False, (-3, -4.5, 1.7)), "VillageGate": (gate, False, (-3.5, -7, 1.7)), "BrushFence": (brush_fence, False, (-1.5, -3, 1.5)), "StrawRack": (rack, False, (-2.5, -4.5, 1.6)), "Cart": (cart, False, (-3, -3.5, 1.7)), "Crops": (crops, False, (-1.5, -3, 1.5)),
     "Stall": (stall, False, (-1.5, -3, 1.5)), "Bench": (bench, False, (-1.6, -2.6, 1.3)), "TeaBowl": (tea_bowl, False, (-.2, -.3, .2)), "Hammer": (hammer, False, (-.5, -.5, .3)),
     "Token": (token, False, (-.06, -.08, .1)), "RedCloth": (red_cloth, False, (-1.5, -3, 1.5)), "WrappedStick": (wrapped_stick, False, (-.4, -.7, .5)),
@@ -560,4 +673,4 @@ THINGS = {
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:
         build, thatched, eye = THINGS[name]; publish(name, build, thatched=thatched)
-        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "VillageGate", "SchoolGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .9))
+        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "VillageGate", "SchoolGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .0 if name == "Bokken" else .9))

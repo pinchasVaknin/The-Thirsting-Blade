@@ -15,6 +15,7 @@ namespace Game.Tests
         [TestCase("Shop")]
         [TestCase("Smithy")]
         [TestCase("Barn")]
+        [TestCase("PracticeHouse")]
         [TestCase("VillageGate")]
         [TestCase("Well")]
         [TestCase("Torii")]

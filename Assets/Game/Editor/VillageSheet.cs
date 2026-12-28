@@ -29,6 +29,8 @@ namespace Game.EditorTools
             House("Smithy", "12_smithy", new Vector3(-2.5f, -7.5f, 1.7f), new Vector3(0f, 0f, 1.7f));
             House("Smithy", "13_smithy_inside", new Vector3(-1.5f, -2.4f, 1.7f), new Vector3(.5f, 2f, 1.1f));
             House("Storehouse", "14_storehouse", new Vector3(-4f, -8.5f, 1.7f), new Vector3(0f, 0f, 2.4f));
+            House("PracticeHouse", "17_practice", new Vector3(-3.6f, -7f, 1.7f), new Vector3(0f, 0f, 1.5f));
+            House("PracticeHouse", "18_practice_inside", new Vector3(-1.6f, -2.6f, 1.7f), new Vector3(.8f, 2.5f, 1.4f));
             House("Barn", "15_barn", new Vector3(-3.6f, -7f, 1.7f), new Vector3(0f, 0f, 1.6f));
             House("Cottage0", "16_cottage", new Vector3(-3f, -10f, 1.7f), new Vector3(0f, 0f, 2.7f));
             House("Cottage0", "17_cottage_inside", new Vector3(-1.4f, -1.9f, 1.7f), new Vector3(2.2f, .8f, 1.1f));

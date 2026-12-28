@@ -6,16 +6,19 @@ namespace Game
     /// <summary>A small mark over a place where there is something to do. It is seen from afar, and gone once he is there.</summary>
     public sealed class WayMark
     {
-        /// <summary>It stands so high over the ground, metres; comes again when he is so much further away than where it went; and is not seen from beyond.</summary>
-        private const float High = 2.7f, Again = 5f, Far = 105f, Fades = 25f;
+        /// <summary>It comes again when he is so much further away than where it went; and is not seen from beyond.</summary>
+        private const float Again = 5f, Far = 105f, Fades = 25f;
 
         private readonly Image _picture;
+        private readonly float _high;
         private StoryPlace _place;
         private float _seen;
         private bool _there;
 
-        public WayMark(Transform hud, Sprite mark)
+        /// <param name="high">So high over the ground, metres.</param>
+        public WayMark(Transform hud, Sprite mark, float high = 2.7f)
         {
+            _high = high;
             _picture = Hud.Picture(hud, mark, new Vector2(44f, 44f));
             _picture.rectTransform.anchorMin = _picture.rectTransform.anchorMax = Vector2.zero;
             _picture.enabled = false;
@@ -31,7 +34,7 @@ namespace Game
             _seen = Mathf.MoveTowards(_seen, shows ? 1f : 0f, dt * 2f);
             _picture.enabled = false;
             if (_seen <= 0f || _place == null) return;
-            Vector3 at = view.WorldToViewportPoint(_place.transform.position + Vector3.up * High);
+            Vector3 at = view.WorldToViewportPoint(_place.transform.position + Vector3.up * _high);
             float alpha = _seen * Mathf.Clamp01((Far - far) / Fades);
             if (at.z <= 0f || at.x < -.05f || at.x > 1.05f || alpha <= 0f) return;
             _picture.enabled = true;

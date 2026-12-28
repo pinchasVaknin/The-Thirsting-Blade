@@ -46,6 +46,8 @@ namespace Game
         public static readonly SwordPose Ready = Pose(.02f, 1.08f, .42f, -.05f, .50f, .86f, 0f, -.86f, .5f, 8f);
         /// <summary>At ease, in the right hand alone: the arm hangs, the point looks at the ground in front.</summary>
         public static readonly SwordPose Lowered = Pose(.225f, .82f, .17f, .05f, -.56f, .82f, 0f, -.82f, -.56f, 5f);
+        /// <summary>A heavy weapon at rest: the right hand before the chest, the weight on the shoulder.</summary>
+        public static readonly SwordPose Shouldered = Pose(.235f, 1.25f, .27f, .02f, .60f, -.80f, 0f, .80f, .60f, 4f);
         /// <summary>Held up before the face with one hand, flat side to the eyes: somebody looks at his own blade.</summary>
         public static readonly SwordPose Beheld = Pose(.13f, 1.27f, .37f, -.30f, .94f, .08f, -.80f, -.25f, .5f, 3f);
         public static readonly SwordPose Staggered = Pose(.34f, 1.16f, .22f, .72f, .62f, .30f, .3f, -.6f, .7f, 26f, -12f);
@@ -119,6 +121,33 @@ namespace Game
             OneHand(Pose(.20f, 1.12f, .60f, -.08f, .08f, 1f, 0f, -1f, .08f, 2f, 7f), .1f, .07f),
             OneHand(Pose(.08f, 1.15f, 1.02f, -.05f, .08f, 1f, 0f, -1f, .08f, -38f, 13f), -1f, .15f)
         };
+
+        /// <summary>The sword before the belly, point to the ground: here the hands change to the grip of a knife.</summary>
+        public static readonly SwordPose Changing = Pose(.05f, 1.00f, .42f, 0f, -.84f, .54f, 0f, -.54f, -.84f, 0f, 6f);
+
+        /// <summary>Over somebody who lies before him, the sword held like a knife: both fists high, the point straight down, and from there driven in with the weight of the body.</summary>
+        /// <param name="wound">What the blade goes through, seen from him.</param>
+        /// <param name="deep">So far the point goes on behind it.</param>
+        /// <param name="raised">1 above him, 0 in him.</param>
+        public static SwordPose Stab(Vector3 wound, float deep, float length, float raised)
+        {
+            Vector3 blade = Quaternion.Euler(81f, 0f, 0f) * Vector3.forward;
+            Vector3 guard = wound + blade * (deep - length) + new Vector3(0f, .66f, -.06f) * raised;
+            var pose = new SwordPose(guard, blade, Vector3.Cross(blade, Vector3.left), 0f, Mathf.Lerp(30f, 0f, raised));
+            pose.Step = Mathf.Lerp(.05f, 0f, raised);
+            return pose;
+        }
+
+        /// <summary>Into somebody who sits before him: both hands draw the sword back beside the ribs and push it forward and down, a step of the hips behind it.</summary>
+        /// <param name="back">1 drawn back, 0 in him.</param>
+        public static SwordPose StabAhead(Vector3 wound, float deep, float length, float back)
+        {
+            Vector3 blade = Quaternion.Euler(Mathf.Lerp(28f, 20f, back), 0f, 0f) * Vector3.forward, into = Quaternion.Euler(28f, 0f, 0f) * Vector3.forward;
+            Vector3 guard = wound + into * (deep - length - .32f * back) + new Vector3(.13f, .04f, 0f) * back;
+            var pose = new SwordPose(guard, blade, Vector3.Cross(blade, Vector3.left), 22f * back, Mathf.Lerp(20f, 5f, back));
+            pose.Step = Mathf.Lerp(.10f, -.04f, back);
+            return pose;
+        }
 
         /// <summary>The blade held to the given side; <paramref name="extent"/> 0 rests it in the middle, point to the opponent.</summary>
         public static SwordPose Guard(BladeLine line, float extent)

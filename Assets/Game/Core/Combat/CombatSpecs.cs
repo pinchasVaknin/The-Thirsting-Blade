@@ -52,5 +52,13 @@ namespace Game.Core
         public float DodgeSafeShare { get; set; } = .65f;
         /// <summary>A windup may be turned into a feint until this share of it has passed.</summary>
         public float FeintShare { get; set; } = .65f;
+        /// <summary>Wounded down to this share of health he gives up, alive, however hard the blow was; 0 for whoever fights to the death.</summary>
+        public float YieldsBelow { get; set; }
+        public float KickCost { get; set; } = 30f;
+        /// <summary>What a kick does to whoever gets it: no wound, but he is thrown back and has to find his feet.</summary>
+        public float KickBalanceLoss { get; set; } = 34f;
+        public float KickStagger { get; set; } = 1.6f;
+        /// <summary>What it costs to turn an arrow aside.</summary>
+        public float ArrowCost { get; set; } = 12f;
     }
 }

@@ -27,12 +27,13 @@ namespace Game
         [SerializeField] private Volume snapshotLook;
         [SerializeField] private Framing travel = new Framing { distance = 4.3f, height = 1.55f, side = .35f, fieldOfView = 58f };
         [SerializeField] private Framing duel = new Framing { distance = 2.9f, height = 1.58f, side = .5f, fieldOfView = 50f };
+        [SerializeField, Tooltip("When several fight him: further back, to see who comes from the side.")] private Framing crowd = new Framing { distance = 4.0f, height = 1.72f, side = .45f, fieldOfView = 57f };
         [SerializeField] private Framing seated = new Framing { distance = 3.1f, height = 1.0f, side = .3f, fieldOfView = 56f };
         [SerializeField, Tooltip("Degrees the duel camera swings out to the right, so the player never hides the opponent.")] private float duelSwing = 28f;
         [SerializeField, Range(0f, 1f)] private float shakeStrength = .7f;
 
         private float _pitch = 10f;
-        private float _duelBlend;
+        private float _duelBlend, _crowdBlend;
         private float _trauma;
         private float _pushIn;
         private float _reach = 4f;
@@ -134,16 +135,21 @@ namespace Game
         private void Follow(float dt)
         {
             Combatant target = player.Target;
+            var all = Combatant.All;
+            int against = 0;
+            for (int i = 0; i < all.Count; i++) if (all[i].Target == player && !all[i].Fighter.IsOut) against++;
+            _crowdBlend = Mathf.MoveTowards(_crowdBlend, against > 1 ? 1f : 0f, dt * .9f);
+            float several = Mathf.SmoothStep(0f, 1f, _crowdBlend);
             _duelBlend = Mathf.MoveTowards(_duelBlend, target != null ? 1f : 0f, dt * 1.6f);
             if (target != null)
             {
                 Vector3 line = target.transform.position + Vector3.up * 1.15f - (_pivot + Vector3.up * 1.45f);
-                float yaw = Mathf.Atan2(line.x, line.z) * Mathf.Rad2Deg - duelSwing;
-                Yaw = Mathf.LerpAngle(Yaw, yaw, Ease(6.5f, dt));
+                float yaw = Mathf.Atan2(line.x, line.z) * Mathf.Rad2Deg - duelSwing * (1f - .35f * several);
+                Yaw = Mathf.LerpAngle(Yaw, yaw, Ease(Mathf.Lerp(6.5f, 4.2f, several), dt)); // from one to the other without a jerk
                 _pitch = Mathf.Lerp(_pitch, 9f, Ease(4f, dt));
             }
             if (_body == null) _body = player.GetComponent<SwordAnimator>();
-            Framing f = Framing.Lerp(Framing.Lerp(travel, seated, Mathf.SmoothStep(0f, 1f, _body.Seated)), duel, Mathf.SmoothStep(0f, 1f, _duelBlend));
+            Framing f = Framing.Lerp(Framing.Lerp(travel, seated, Mathf.SmoothStep(0f, 1f, _body.Seated)), Framing.Lerp(duel, crowd, several), Mathf.SmoothStep(0f, 1f, _duelBlend));
             float close = Mathf.SmoothStep(0f, 1f, _pushIn);
             f.fieldOfView -= 8f * close;
             f.distance *= 1f - .12f * close;

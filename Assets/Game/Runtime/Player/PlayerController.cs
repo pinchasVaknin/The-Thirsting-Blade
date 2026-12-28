@@ -8,8 +8,8 @@ namespace Game
     [DefaultExecutionOrder(-10)]
     public sealed class PlayerController : MonoBehaviour
     {
-        private const float DuelRange = 14f;
-        private const float DodgeSpeed = 7.5f;
+        private const float DuelRange = 14f, ArrowRange = 26f;
+        private const float DodgeSpeed = 7.5f, KickStep = 4.4f;
         private const float SheatheDelay = 5f;
 
         [SerializeField] private CameraRig cameraRig;
@@ -74,6 +74,29 @@ namespace Game
             return true;
         }
 
+        /// <summary>Something longer that he does by himself, on his own feet, until it says that it is over: he drags somebody.</summary>
+        public interface ILabour
+        {
+            /// <summary>One frame of it. False once it is over.</summary>
+            bool Goes(float dt);
+        }
+
+        public bool Labours => _labour != null;
+        private ILabour _labour;
+        /// <summary>He is asked to go somewhere else while he labours.</summary>
+        public bool WantsAway { get; private set; }
+        /// <summary>Asked before a cut when nobody is there to fight. True: something else has come of it.</summary>
+        public System.Func<bool> InsteadOfACut { get; set; }
+
+        /// <param name="armed">He does it with the sword.</param>
+        public bool Begin(ILabour labour, bool armed = false)
+        {
+            if (Labours || Works || _picking.Going || _sitting.Going || _self.Target != null || !_self.Fighter.CanAct) return false;
+            if (!armed) _self.SwordDrawn = false;
+            _labour = labour;
+            return true;
+        }
+
         /// <summary>He does something with his hands at a place: opens a lock, bars a gate.</summary>
         public bool Works => _work != null && _work.Going;
         private Handwork _work;
@@ -101,7 +124,7 @@ namespace Game
             bool begun = _work.Progress > 0f, there = to.magnitude < .035f;
             _self.Motor.Move(begun || there ? Vector3.zero : Vector3.ClampMagnitude(to * 4f, 1.3f));
             _self.Motor.Face(!begun && to.magnitude > .5f ? to : _toward);
-            _work.Tick(Time.deltaTime, there && Vector3.Angle(transform.forward, _toward) < 3f && _body.Sheathed && _self.Motor.Velocity.magnitude < .1f);
+            if (begun || _body.Sheathed) _work.Tick(Time.deltaTime, there && Vector3.Angle(transform.forward, _toward) < 3f && _body.Sheathed && _self.Motor.Velocity.magnitude < .1f);
             _body.Bends = _work.Going ? _pose() : (Posture?)null;
             _body.Seated = _work.Going ? _given() : 0f;
         }
@@ -132,8 +155,16 @@ namespace Game
                 return;
             }
 
+            if (Labours)
+            {
+                WantsAway = intent.Move.sqrMagnitude > .1f || intent.Dodge;
+                if (_labour.Goes(Time.deltaTime)) return;
+                _labour = null;
+                (_body.Bends, _body.Seated) = (null, 0f);
+                _self.Motor.Move(Vector3.zero);
+            }
             if (Works) { DoWork(); return; }
-            ChooseTarget();
+            ChooseTarget(intent.Look.x, intent.Grip);
             bool converses = Partner != null && _self.Target == null;
             if (_self.Target == null && !converses) cameraRig.Turn(intent.Look);
             if (_picking.Going)
@@ -146,7 +177,7 @@ namespace Game
             if (_sitting.Going)
             {
                 bool danger = _self.Target != null || !fighter.CanAct;
-                if (!StandsStill && !converses && (danger || intent.Move.sqrMagnitude > .1f && (_sitting.Down <= 0f || _sitting.Seated) || intent.Dodge || intent.ToggleSword || intent.Grip || intent.Thrust)) _sitting.Rise(danger);
+                if (!StandsStill && !converses && (danger || intent.Move.sqrMagnitude > .1f && (_sitting.Down <= 0f || _sitting.Seated) || intent.Dodge || intent.Kick || intent.ToggleSword || intent.Grip || intent.Thrust)) _sitting.Rise(danger);
                 Sit();
                 if (_sitting.Going) return;
             }
@@ -162,7 +193,7 @@ namespace Game
             HandleMovement(intent, fighter);
         }
 
-        /// <summary>One step nearer or back until the hand can reach it, turned to it, and down.</summary>
+        /// <summary>One step nearer or back until the hand can reach it, turned to it, and down. First the sword goes home, however long that takes.</summary>
         private void BendDown()
         {
             const float arm = .46f;
@@ -172,7 +203,7 @@ namespace Game
             bool begun = _picking.Progress > 0f, near = Mathf.Abs(off) < .07f;
             _self.Motor.Move(begun || near ? Vector3.zero : to.normalized * Mathf.Clamp(off * 4f, -.7f, 1.3f));
             if (!begun) _self.Motor.Face(to);
-            _picking.Tick(Time.deltaTime, near && Vector3.Angle(transform.forward, to) < 6f && _body.Sheathed && _self.Motor.Velocity.magnitude < .12f);
+            if (begun || _body.Sheathed) _picking.Tick(Time.deltaTime, near && Vector3.Angle(transform.forward, to) < 6f && _body.Sheathed && _self.Motor.Velocity.magnitude < .12f);
             _body.Bends = _picking.Going ? Posture.PickingUp(_picking.Progress) : (Posture?)null;
             _body.Seated = _picking.Going ? Picking.Weight(_picking.Progress) : 0f;
         }
@@ -194,18 +225,28 @@ namespace Game
             _body.Softness = _seat.Softness * _sitting.Down;
         }
 
-        private void ChooseTarget()
+        private readonly Attention _attention = new Attention();
+
+        /// <param name="look">How far the hand moves to the right in this frame.</param>
+        private void ChooseTarget(float look, bool grip)
         {
-            Combatant best = null;
-            float bestDistance = DuelRange;
-            foreach (Combatant other in Combatant.All)
+            _attention.Hand(Time.unscaledDeltaTime, look, grip);
+            _attention.Begin();
+            var all = Combatant.All;
+            int current = -1;
+            for (int i = 0; i < all.Count; i++)
             {
-                if (other.Target != _self || other.Fighter.IsDead) continue;
-                float distance = _self.DistanceTo(other) - (other == _self.Target ? 1.5f : 0f);
-                if (distance >= bestDistance) continue;
-                bestDistance = distance;
-                best = other;
+                Combatant other = all[i];
+                if (other.Target != _self || other.Fighter.IsOut) continue;
+                float distance = _self.DistanceTo(other);
+                bool has = other == _self.Target;
+                if (distance >= (other.AtRange ? ArrowRange : DuelRange) + (has ? 1.5f : 0f)) continue;
+                if (has) current = i;
+                Vector3 to = Vector3.ProjectOnPlane(other.transform.position - transform.position, Vector3.up);
+                _attention.Consider(i, distance, Vector3.SignedAngle(transform.forward, to, Vector3.up), has, other.Fighter.State == CombatState.Windup, other.AtRange);
             }
+            int chosen = _attention.Decide(current);
+            Combatant best = chosen >= 0 ? all[chosen] : null;
             if (best != null && _self.Target == null) _self.SwordDrawn = true;
             _self.Target = best;
         }
@@ -221,6 +262,7 @@ namespace Game
             BladeLine? strike = Hand.Move(Time.unscaledDeltaTime, intent.Look.x, intent.Look.y, intent.Grip, out float readiness);
             if (intent.Thrust) { strike = BladeLine.Thrust; readiness = .5f; }
             _self.GuardExtent = Hand.Extent;
+            if (strike.HasValue && _self.Target == null && InsteadOfACut != null && InsteadOfACut()) return;
 
             if (strike.HasValue) { _self.SwordDrawn = true; if (_self.BladeReady) fighter.TryStrike(strike.Value, readiness); }
             if (_self.Target == null || !_self.BladeReady) fighter.LowerGuard();
@@ -242,6 +284,8 @@ namespace Game
 
             if (intent.Dodge && fighter.TryDodge())
                 _self.Motor.Push((move.sqrMagnitude > .1f ? move.normalized : -transform.forward) * DodgeSpeed);
+
+            if (intent.Kick && fighter.TryKick()) _self.Motor.Push(transform.forward * KickStep);
 
             float speed = _self.Target != null && !intent.Run ? body.duelSpeed : intent.Run ? body.runSpeed : body.walkSpeed;
             _self.Motor.Move(move * (speed * Footing(fighter.State)));

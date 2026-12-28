@@ -22,7 +22,7 @@ namespace Game
         [SerializeField] private RegionDefinition region;
         [SerializeField] private Material chart;
         [SerializeField] private Texture2D paper;
-        [SerializeField] private Sprite mark;
+        [SerializeField] private Sprite mark, book;
 
         private Explored _known;
         private Texture2D _knownPicture;
@@ -33,8 +33,10 @@ namespace Game
         private RawImage _sheet;
         private Material _look;
         private RectTransform _him;
-        private Text[] _names;
-        private readonly Image[] _marks = new Image[2];
+        private RawImage[] _names;
+        /// <summary>The last mark is the book: where something can be learned.</summary>
+        private const int Learns = 2;
+        private readonly Image[] _marks = new Image[3];
         private float _since, _shown;
         private bool _open, _stale = true;
         private int _givesBack;
@@ -129,7 +131,7 @@ namespace Game
             _him.localRotation = Quaternion.Euler(0f, 0f, -player.transform.eulerAngles.y);
             for (int i = 0; i < _marks.Length; i++)
             {
-                StoryPlace goal = i < hud.Goals.Count ? hud.Goals[i] : null;
+                StoryPlace goal = i == Learns ? hud.Learns : i < hud.Goals.Count ? hud.Goals[i] : null;
                 _marks[i].enabled = goal != null;
                 if (goal != null) Put(_marks[i].rectTransform, Place(goal.transform.position));
             }
@@ -160,19 +162,21 @@ namespace Game
             _sheet.rectTransform.sizeDelta = Vector2.one * Wide;
             _sheet.rectTransform.anchoredPosition = new Vector2(0f, 14f);
 
-            _names = new Text[region.landmarks.Length];
+            _names = new RawImage[region.landmarks.Length];
             for (int i = 0; i < _names.Length; i++)
             {
-                _names[i] = Write(_sheet.transform, region.landmarks[i].name, 20, new Color(.16f, .10f, .07f));
-                _names[i].gameObject.AddComponent<Outline>().effectColor = new Color(.93f, .86f, .72f, .75f);
+                _names[i] = new GameObject("Name of " + region.landmarks[i].name, typeof(RectTransform)).AddComponent<RawImage>();
+                _names[i].transform.SetParent(_sheet.transform, false);
+                (_names[i].texture, _names[i].uvRect, _names[i].raycastTarget) = (region.mapNames, RegionDefinition.NameAt(i), false);
+                _names[i].rectTransform.sizeDelta = new Vector2(RegionDefinition.NameWide, RegionDefinition.NameHigh);
                 Vector2 at = Place(new Vector3(region.landmarks[i].at.x, 0f, region.landmarks[i].at.y));
                 Put(_names[i].rectTransform, at);
-                _names[i].rectTransform.pivot = new Vector2(at.x < .1f ? 0f : at.x > .9f ? 1f : .5f, 1f);
-                _names[i].rectTransform.anchoredPosition = new Vector2(0f, -16f);
+                _names[i].rectTransform.pivot = new Vector2(Mathf.Clamp(.5f, 1f - (1f - at.x) * Wide / RegionDefinition.NameWide, at.x * Wide / RegionDefinition.NameWide), 1f);
+                _names[i].rectTransform.anchoredPosition = new Vector2(0f, -10f);
             }
             for (int i = 0; i < _marks.Length; i++)
             {
-                _marks[i] = Hud.Picture(_sheet.transform, mark, new Vector2(52f, 52f));
+                _marks[i] = Hud.Picture(_sheet.transform, i == Learns ? book : mark, new Vector2(52f, 52f));
                 _marks[i].rectTransform.pivot = new Vector2(.5f, .08f);
             }
             Image him = Hud.Picture(_sheet.transform, Arrow(), new Vector2(34f, 34f));

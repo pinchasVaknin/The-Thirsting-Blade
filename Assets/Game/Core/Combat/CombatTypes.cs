@@ -1,6 +1,13 @@
 namespace Game.Core
 {
-    public enum CombatState { Idle, Windup, Strike, Recovery, Guard, Dodge, Stagger, Dead }
+    public enum CombatState
+    {
+        Idle, Windup, Strike, Recovery, Guard, Dodge, Stagger, Dead,
+        /// <summary>Alive, but too badly wounded to go on: he is out of the fight.</summary>
+        Beaten,
+        /// <summary>One foot is off the ground, on its way into somebody.</summary>
+        Kick
+    }
 
     public enum BodyZone { Head, Torso, Arms, Legs }
 

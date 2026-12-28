@@ -55,6 +55,10 @@ namespace Game
         public Posture? Does { get; set; }
         /// <summary>How much of standing at ease is gone for it, 0..1.</summary>
         public float Given { get; set; }
+        /// <summary>The legs go on walking while the rest of the body does it.</summary>
+        public bool Walks { get; set; }
+        /// <summary>A sword he takes from the ground and holds to his chest; null when there is none.</summary>
+        public Embrace Embraces { get; set; }
         /// <summary>How thick a cushion or mattress lies there, metres.</summary>
         public float Softness { get; set; }
         /// <summary>Somebody the head follows; null looks ahead.</summary>
@@ -129,7 +133,7 @@ namespace Game
         private bool MayBeSeen()
         {
             if (_eyeOfPlayer == null) _eyeOfPlayer = Camera.main;
-            if (_eyeOfPlayer == null) return true;
+            if (_eyeOfPlayer == null || Embraces != null) return true; // the sword goes with his hands and must not stay behind when he leaves the picture
             Transform eye = _eyeOfPlayer.transform;
             Vector3 to = transform.position + Vector3.up - eye.position;
             _far = to.magnitude;
@@ -210,7 +214,7 @@ namespace Game
             Posture seat = Posture.At(Activity, Down, _time, _talks, out float seated, _attends).Raised(Softness);
             if (Does.HasValue) (seat, seated) = (Does.Value, Given);
             _legs.Seat = seat;
-            _legs.Seated = seated;
+            _legs.Seated = Walks ? 0f : seated;
             if (_skirt != null)
             {
                 bool sleeps = Activity == Activity.Sleep;
@@ -257,12 +261,52 @@ namespace Game
                 _leftRests.Reach(transform, animator.transform.lossyScale.y, seat.LeftHand, seat.LeftCurl, seated);
                 _rightRests.Reach(transform, animator.transform.lossyScale.y, seat.RightHand, seat.RightCurl, seated);
             }
+            if (Embraces != null) Hold(Embraces, dt);
             _twist.Apply();
             Carry(seated);
             _lids.Tick(dt, Activity == Activity.Sleep && Down > .8f);
         }
 
         private Vector3 PalmOf(int side) => _hand[side].position + (_hand[side].position - _lower[side].position).normalized * (Palm * animator.transform.lossyScale.y);
+
+        /// <summary>
+        /// The hands close round the handle where it lies, and from then on the sword is where the right fist is: it cannot leave the hand, whatever the body does. It ends upright before
+        /// the chest, both fists at the breastbone, the blade past the left shoulder with its edge away from him, and goes with the chest when he runs.
+        /// </summary>
+        private void Hold(Embrace sword, float dt)
+        {
+            float size = animator.transform.lossyScale.y;
+            Quaternion chest = _trunk[2].rotation * _trunkRest[2];
+            Vector3 toChest = new Vector3(.055f, -.10f, .215f) * size;
+            Quaternion way = Quaternion.Slerp(sword.Way, chest * Quaternion.LookRotation(new Vector3(-.40f, .90f, .10f), Vector3.back), sword.Lifted);
+            Vector3 handle = way * Vector3.forward, grip = Vector3.Lerp(sword.Grip, _trunk[2].position + chest * toChest, sword.Lifted);
+            _right.Together = _left.Together = sword.Left;
+            var thing = new ArmRig.Thing { Half = new Vector2(.013f, .017f), Roll = float.NaN };
+            _right.Hold(grip, handle, way * Vector3.down, transform.TransformDirection(new Vector3(.55f, -.9f, -.3f)), sword.Right, dt, sword.Right, thing);
+            if (sword.Right >= 1f)
+            {
+                Quaternion slip = Quaternion.Slerp(Quaternion.identity, _right.Slip, sword.Lifted);
+                (grip, way, handle) = (Vector3.Lerp(grip, _right.Fist, Mathf.Clamp01(sword.Lifted * 12f)), slip * way, slip * handle);
+            }
+            _left.Hold(grip - handle * (Embrace.Apart * size), handle, way * Vector3.down, transform.TransformDirection(new Vector3(-.55f, -.9f, -.2f)), sword.Left, dt, sword.Left, thing);
+            sword.Thing.SetPositionAndRotation(grip + handle * Embrace.ToGuard, way);
+        }
+
+        /// <summary>How far he has got with taking up a sword.</summary>
+        public sealed class Embrace
+        {
+            /// <summary>From the right fist to the guard, and to the left fist, metres.</summary>
+            public const float ToGuard = .075f, Apart = .105f;
+
+            public readonly Transform Thing;
+            /// <summary>Where its handle lies on the ground, and how.</summary>
+            public readonly Vector3 Grip;
+            public readonly Quaternion Way;
+            /// <summary>How firmly each hand has it, and how far it has come from the ground to the chest, 0..1.</summary>
+            public float Right, Left, Lifted;
+
+            public Embrace(Transform thing) => (Thing, Grip, Way) = (thing, thing.position - thing.forward * ToGuard, thing.rotation);
+        }
 
         private void Carry(float seated)
         {

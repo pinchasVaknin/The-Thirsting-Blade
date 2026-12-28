@@ -29,6 +29,7 @@ namespace Game.EditorTools
             new Lot("Cottage1", -30f, 34.5f, 8f, 7.5f),
             new Lot("Barn", -16.5f, 35f, 14f, 5f),
             new Lot("Cottage0", 34f, 50f, 214f, 7f),
+            new Lot("PracticeHouse", -1.4f, 33.4f, 28f, 4.8f, 4f), // open to the street and to the low sun
             new Lot(null, 11f, 27f, 0f, 8f, 5f), // the field
             new Lot(null, -9f, 46.5f, 0f, 5f, 6f), // the square, with the well
         };
@@ -40,6 +41,8 @@ namespace Game.EditorTools
             new[] { new Vector2(-9f, 46.5f), new Vector2(-17f, 45.4f), new Vector2(-25f, 45f), new Vector2(-34f, 46f), new Vector2(-45f, 45.5f) },
             new[] { new Vector2(-9f, 46f), new Vector2(-2f, 42.5f), new Vector2(5f, 38.5f), new Vector2(13f, 36.5f), new Vector2(22f, 37.5f), new Vector2(30f, 42.5f) },
         };
+
+        public static System.Collections.Generic.IReadOnlyList<Vector2[]> Ways => Streets;
 
         public static float StreetDistance(float x, float z)
         {
@@ -139,7 +142,6 @@ namespace Game.EditorTools
             Fence("BrushFence", new Vector2(3.6f, 33.4f), new Vector2(3.6f, 21.6f), new Vector2(18.6f, 21.6f));
             Fence("BrushFence", new Vector2(-37.6f, 41f), new Vector2(-39f, 30f), new Vector2(-26f, 27f));
             Fence("BrushFence", new Vector2(-10.4f, 33.2f), new Vector2(-11.6f, 38f));
-            Fence("BrushFence", new Vector2(-5.1f, 32.8f), new Vector2(3.6f, 33.4f));
         }
     }
 }

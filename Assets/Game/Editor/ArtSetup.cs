@@ -11,7 +11,7 @@ namespace Game.EditorTools
     internal static class ArtSetup
     {
         private const float RunOffset = -34f, DuelWalkOffset = -41f;
-        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen" };
+        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss" };
         private static readonly string[] Textured = { "rock", "wood", "lacquer", "plaster", "thatch", "bamboo", "shoji", "tsuka", "steel", "bark_pine", "bark_maple" };
 
         public static void Apply()
@@ -32,7 +32,7 @@ namespace Game.EditorTools
                 TextureImporterType type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 bool leaves = IsLeaf(Path.GetFileNameWithoutExtension(path));
                 bool map = path.EndsWith("_map.png"); // numbers, not a picture
-                int size = map || path.Contains("/blade") ? 4096 : 1024; // the blade is seen from very near
+                int size = map || path.Contains("/blade") ? 4096 : path.Contains("/paintings") ? 2048 : 1024; // the blade is seen from very near
                 if (OnScreen(Path.GetFileNameWithoutExtension(path)))
                 {
                     bool sprite = !path.Contains("/life") && !path.Contains("/chart");
@@ -53,7 +53,10 @@ namespace Game.EditorTools
                 importer.anisoLevel = 4;
                 importer.mipMapsPreserveCoverage = leaves;
                 importer.alphaTestReferenceValue = .4f;
-                importer.npotScale = TextureImporterNPOTScale.ToNearest;
+                bool numbers = path.EndsWith("/shards_map.png"); // between two numbers there is nothing
+                importer.npotScale = numbers ? TextureImporterNPOTScale.None : TextureImporterNPOTScale.ToNearest;
+                importer.filterMode = numbers ? FilterMode.Point : FilterMode.Bilinear;
+                importer.mipmapEnabled = !numbers;
                 importer.textureCompression = map ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
                 importer.SaveAndReimport();
             }
@@ -76,7 +79,7 @@ namespace Game.EditorTools
             Glow("lantern_glow", new Color(1f, .62f, .25f), 3.2f);
 
             // People made by Tools/AssetPipeline/make_human.py on the shared body.
-            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen" })
+            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss" })
             {
                 Lit(who + "_skin", Color.white, who + "_skin", .38f);
                 Lit(who + "_eye", Color.white, who + "_eye", .85f);
@@ -85,6 +88,20 @@ namespace Game.EditorTools
                 Strands(who + "_hair", .45f, .35f);
                 Lit(who + "_sandal", new Color(.62f, .47f, .27f), "fabric", .15f);
             }
+            // The weapons of the bandits, from the user's Tripo models: make_weapons.py. Steel shines, what is held does not.
+            Lit("kanabo", Color.white, "kanabo", .34f, .25f);
+            Lit("nodachi", Color.white, "nodachi", .30f, .2f);
+            Lit("nodachi_steel", Color.white, "nodachi", .72f, .85f);
+            // Under the open sky it would mirror it and look white.
+            Material spilled = Lit("blood_on_ground", new Color(.13f, .007f, .005f), null, .12f);
+            spilled.SetFloat("_EnvironmentReflections", 0f);
+            spilled.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            spilled.SetFloat("_SpecularHighlights", 0f);
+            spilled.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            // Worn on the head: the user's Tripo models, fitted by make_gear.py.
+            Lit("oni_mask", Color.white, "oni_mask", .36f, .1f);
+            Material scarf = Lit("face_scarf", Color.white, "face_scarf", .08f);
+            scarf.SetFloat("_Cull", (float)CullMode.Off);
             Lit("Body_tabi", new Color(.42f, .46f, .50f), null, .2f);
             Lit("suit_blue", new Color(.16f, .27f, .50f), null, .2f);
             Lit("suit_red", new Color(.52f, .13f, .11f), null, .2f);
@@ -100,6 +117,9 @@ namespace Game.EditorTools
             Garments("Grandmother", new Color(.47f, .40f, .47f), new Color(1.35f, 1.3f, 1.3f), "kimono_plain"); // faded plum over grey
             Garments("YoungRen", new Color(.52f, .60f, .74f), new Color(1.25f, 1.25f, 1.35f), "kimono_plain"); // a student: undyed grey-blue
             Garments("Shigen", new Color(.80f, .78f, .74f), new Color(.85f, .85f, .92f), "kimono_plain"); // an old teacher in plain white
+            Garments("BanditYoung", new Color(.42f, .36f, .27f), new Color(1.05f, .95f, .80f), "kimono_plain"); // hemp that has slept on the ground
+            Garments("BanditOld", new Color(.52f, .50f, .46f), new Color(1.5f, 1.2f, .9f), "kimono_plain"); // grey gone brown
+            Garments("BanditBoss", new Color(.17f, .13f, .13f), new Color(.62f, .52f, .52f), "kimono_plain"); // nearly black, taken from somebody richer
             Lit("Wanderer_hat", new Color(.72f, .60f, .38f), "thatch", .1f).SetFloat("_Cull", (float)CullMode.Off);
             // Characters imported whole (Tools/AssetPipeline/import_character.py) carry one textured material.
             foreach (string path in Directory.GetFiles(Paths.Textures, "*_body.png"))
@@ -116,7 +136,7 @@ namespace Game.EditorTools
                 else Lit(name, new Color(.55f, .50f, .46f), name, .1f);
             }
             // Houses made by Tools/AssetPipeline/make_house.py.
-            foreach (string name in new[] { "clay", "tatami", "scroll" }) Built(name, name, Color.white);
+            foreach (string name in new[] { "clay", "tatami", "scroll", "paintings" }) Built(name, name, Color.white);
             Built("timber", "timber", new Color(1.65f, 1.7f, 1.75f));
             Built("boards", "boards", new Color(1.5f, 1.55f, 1.6f));
             Built("thatch_cut", "thatch_cut", new Color(1.4f, 1.4f, 1.4f));
@@ -177,6 +197,7 @@ namespace Game.EditorTools
             Particle("blade_trail", new Color(1.25f, 1.25f, 1.25f, 1f), true);
             Material("blade_trail").SetFloat("_Cull", (float)CullMode.Off);
             Particle("blood", new Color(.30f, .01f, .01f, .9f), false);
+            Particle("straw_bits", new Color(.80f, .64f, .34f, .95f), false);
             Particle("smoke", new Color(1f, 1f, 1f, 1f), false);
             Particle("snow", new Color(.86f, .90f, 1f, .85f), false);
             Interface();
@@ -191,10 +212,11 @@ namespace Game.EditorTools
             life.SetTexture("_MainTex", Paths.Load<Texture2D>(Paths.Textures + "/life.png"));
             life.SetTexture("_Dark", Paths.Load<Texture2D>(Paths.Textures + "/life_dark.png"));
             life.SetTexture("_Map", Paths.Load<Texture2D>(Paths.Textures + "/life_map.png"));
+            life.SetTexture("_Shards", Paths.Load<Texture2D>(Paths.Textures + "/shards_map.png"));
             Get("chart", "Game/UI/Chart");
         }
 
-        private static bool OnScreen(string name) => name == "mark" || name.StartsWith("found_") || name == "life" || name == "life_dark" || name.StartsWith("chart");
+        private static bool OnScreen(string name) => name == "mark" || name == "book" || name.StartsWith("found_") || name == "life" || name == "life_dark" || name.StartsWith("chart");
 
         private static bool IsLeaf(string name) => name.StartsWith("spray_") || name.Length > 2 && name[name.Length - 2] == '_' && "1256".IndexOf(name[name.Length - 1]) >= 0;
 

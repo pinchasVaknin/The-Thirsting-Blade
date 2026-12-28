@@ -1,0 +1,224 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6310277166973225590
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2388615385997671814}
+  m_Layer: 0
+  m_Name: Turns
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2388615385997671814
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6310277166973225590}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8428519899820432906}
+  m_Father: {fileID: 7699877503893782212}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8091074219834697290
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7699877503893782212}
+  - component: {fileID: 8306329311713593748}
+  - component: {fileID: 4458230415003267984}
+  - component: {fileID: 6236889209538577629}
+  - component: {fileID: 4976904974893137845}
+  - component: {fileID: 889672862077520123}
+  m_Layer: 8
+  m_Name: PracticeMan
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7699877503893782212
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8091074219834697290}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2388615385997671814}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!143 &8306329311713593748
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8091074219834697290}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 1.6
+  m_Radius: 0.22
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0, y: 0.85, z: 0}
+--- !u!114 &4458230415003267984
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8091074219834697290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e58f61f78a4bf134888048099b5f329b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.CharacterMotor
+  acceleration: 14
+  turnSpeed: 620
+--- !u!114 &6236889209538577629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8091074219834697290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc32a22fc85d38e4184ccba2859d8cec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Combatant
+  definition: {fileID: 11400000, guid: cbdb1ca1603e54e4681047529050a9b2, type: 2}
+--- !u!114 &4976904974893137845
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8091074219834697290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a414c3a7967f78c4fb85bb1b71c54a83, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.StrawMan
+  turns: {fileID: 2388615385997671814}
+  minPause: 1.5
+  maxPause: 2.8
+--- !u!205 &889672862077520123
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8091074219834697290}
+  serializedVersion: 2
+  m_LocalReferencePoint: {x: 0, y: 0.849, z: 0}
+  m_Size: 2.28
+  m_FadeMode: 1
+  m_AnimateCrossFading: 1
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.02
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 379133947318921501}
+  m_Enabled: 1
+--- !u!1001 &970364769427914506
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2388615385997671814}
+    m_Modifications:
+    - target: {fileID: 8570000991428015927, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_Name
+      value: StrawMan
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+--- !u!23 &379133947318921501 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 591548032427857431, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+  m_PrefabInstance: {fileID: 970364769427914506}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8428519899820432906 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8759346985168167168, guid: f855fe83cac82fb4fb59f1314eb48497, type: 3}
+  m_PrefabInstance: {fileID: 970364769427914506}
+  m_PrefabAsset: {fileID: 0}

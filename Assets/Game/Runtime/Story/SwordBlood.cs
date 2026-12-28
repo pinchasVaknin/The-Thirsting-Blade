@@ -36,6 +36,14 @@ namespace Game
         private float _gathered, _rises;
         private int _next;
 
+        /// <summary>Where the threads go into the blade, metres from the point; 0 at the point itself.</summary>
+        public float Mouth { get; set; }
+        /// <summary>How thick the threads are.</summary>
+        public float Thick { get => _thick; set { _thick = value; _thin.SetColor("_EmissionColor", _shines * (.7f + .3f * value)); } }
+        private float _thick = 1f;
+        private Color _shines;
+        /// <summary>How wide and high they swing on their way, metres more than the shortest way.</summary>
+        public float Arch { get; set; }
         /// <summary>Drops in a second; 0 is a dry blade.</summary>
         public float Rate { get; set; }
         /// <summary>The next drop gathers but does not let go.</summary>
@@ -61,8 +69,9 @@ namespace Game
             }
             blood._hanging = blood.Thing("Hanging", tear, wet);
             // What soaks into the ground is darker and duller, and threads that thin would only glitter.
-            blood._soaked = Look(wet, new Color(.20f, .004f, .003f), .52f, .25f);
+            blood._soaked = Soaked(wet);
             blood._thin = Look(wet, new Color(.30f, .004f, .004f), .45f, 1f);
+            blood._shines = blood._thin.GetColor("_EmissionColor");
             for (int i = 0; i < Drops; i++) blood._drops[i].Stain.GetComponent<MeshRenderer>().sharedMaterial = blood._soaked;
             blood._lies = Stain();
             blood._pool = blood.Thing("Pool", blood._lies, blood._soaked);
@@ -74,6 +83,9 @@ namespace Game
             blood._threadsShown.enabled = false;
             return blood;
         }
+
+        /// <summary>What soaks into the ground: darker and duller than on steel.</summary>
+        internal static Material Soaked(Material wet) => Look(wet, new Color(.20f, .004f, .003f), .52f, .25f);
 
         private static Material Look(Material wet, Color color, float smooth, float glow)
         {
@@ -124,22 +136,22 @@ namespace Game
             _pool.localScale = new Vector3(size, 1f, size * .8f);
             if (_fitted) return;
             _fitted = true;
-            Fit(hit.point);
+            Fit(_lies, hit.point, PoolSize);
         }
 
         private const float PoolSize = .42f;
 
         /// <summary>The ground is not flat: every point of the pool lies on it.</summary>
-        private void Fit(Vector3 middle)
+        internal static void Fit(Mesh pool, Vector3 middle, float size)
         {
-            Vector3[] points = _lies.vertices;
+            Vector3[] points = pool.vertices;
             for (int i = 0; i < points.Length; i++)
-                if (Ground(middle + new Vector3(points[i].x * PoolSize, 1f, points[i].z * PoolSize * .8f), out RaycastHit hit)) points[i].y = hit.point.y - middle.y + (i <= points.Length / 2 ? .009f : -.002f);
-            _lies.vertices = points;
-            _lies.RecalculateNormals();
+                if (Ground(middle + new Vector3(points[i].x * size, 1f, points[i].z * size * .8f), out RaycastHit hit)) points[i].y = hit.point.y - middle.y + (i <= points.Length / 2 ? .009f : -.002f);
+            pool.vertices = points;
+            pool.RecalculateNormals();
         }
 
-        private static bool Ground(Vector3 from, out RaycastHit hit) => Physics.Raycast(from, Vector3.down, out hit, 4f, Layers.Scenery, QueryTriggerInteraction.Ignore);
+        internal static bool Ground(Vector3 from, out RaycastHit hit) => Physics.Raycast(from, Vector3.down, out hit, 4f, Layers.Scenery, QueryTriggerInteraction.Ignore);
 
         /// <summary>The very point of the steel: the blade is curved, so it is not where its line ends (katana() in build_models.py).</summary>
         public Vector3 Point => _wearer.Sword.TransformPoint(new Vector3(0f, .0215f, .717f));
@@ -212,13 +224,13 @@ namespace Game
         {
             _threadsShown.enabled = head > 0f && tail < 1f;
             if (!_threadsShown.enabled) return;
-            Vector3 tip = Point, way = tip - source, flat = Vector3.ProjectOnPlane(way, Vector3.up).normalized, side = Vector3.Cross(Vector3.up, flat);
+            Vector3 tip = Point - _wearer.Sword.forward * Mouth, way = tip - source, flat = Vector3.ProjectOnPlane(way, Vector3.up).normalized, side = Vector3.Cross(Vector3.up, flat);
             float now = Time.time;
             for (int n = 0; n < Threads; n++)
             {
                 float own = n * 2.39f, spread = (n - (Threads - 1) * .5f) / Threads;
-                Vector3 from = source + side * (spread * .55f) + flat * (.12f * Mathf.Sin(own));
-                Vector3 low = from + Vector3.up * (.10f + .30f * Mathf.Abs(Mathf.Sin(own * 1.7f))) + flat * .15f + side * (spread * .35f), high = tip - flat * .22f + Vector3.down * (.16f + .10f * Mathf.Sin(own * 2.3f)) + side * (spread * .5f);
+                Vector3 from = source + side * (spread * (.55f + Arch)) + flat * (.12f * Mathf.Sin(own)), swings = (side * (n % 2 == 0 ? .8f : -.8f) + Vector3.up * (.9f + .5f * Mathf.Sin(own * 3.1f)) - flat * .5f) * Arch;
+                Vector3 low = from + Vector3.up * (.10f + .30f * Mathf.Abs(Mathf.Sin(own * 1.7f))) + flat * .15f + side * (spread * .35f) + swings, high = tip - flat * .22f + Vector3.down * (.16f + .10f * Mathf.Sin(own * 2.3f)) + side * (spread * .5f) + swings;
                 // Each has its own haste.
                 float reach = Mathf.Clamp01(head * 1.35f - .35f * (n * 3 % Threads) / Threads), left = Mathf.Clamp01(tail * 1.35f - .35f * (n * 5 % Threads) / Threads);
                 reach *= reach * (3f - 2f * reach);
@@ -235,7 +247,7 @@ namespace Game
                     Vector3 third = Vector3.Cross(along, across);
                     // Lumps travel along them to the sword, and both ends are drawn out thin.
                     float ends = Mathf.Min(1f, 8f * Mathf.Min(r, Rings - 1 - r) / (Rings - 1f));
-                    float thick = reach <= left ? 0f : (.0022f + .0046f * Mathf.Pow(.5f + .5f * Mathf.Sin(s * 26f - now * 7f + own * 3f), 3f)) * Mathf.Sqrt(ends) * (n % 2 == 0 ? 1.25f : .8f);
+                    float thick = reach <= left ? 0f : (.0022f + .0046f * Mathf.Pow(.5f + .5f * Mathf.Sin(s * 26f - now * 7f + own * 3f), 3f)) * Thick * Mathf.Sqrt(ends) * (n % 2 == 0 ? 1.25f : .8f);
                     for (int k = 0; k < Sides; k++)
                     {
                         float a = k * Mathf.PI * 2f / Sides;
@@ -289,7 +301,7 @@ namespace Game
         }
 
         /// <summary>A flat stain with an uneven rim, a little higher in the middle; radius 1.</summary>
-        private static Mesh Stain()
+        internal static Mesh Stain()
         {
             const int sides = 28;
             var points = new Vector3[1 + sides * 2];

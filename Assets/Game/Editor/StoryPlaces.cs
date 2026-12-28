@@ -46,6 +46,18 @@ namespace Game.EditorTools
             Place("Cage", cage, way.eulerAngles.y, 3f, "CageCart");
         }
 
+        /// <summary>The frame of it is part of the house; what moves stands here.</summary>
+        private static void SetWinder(StrawMan man)
+        {
+            var works = new GameObject("Winder").AddComponent<Winder>();
+            works.transform.SetParent(_all);
+            float way = Winder.Way * Mathf.Deg2Rad;
+            Vector3 out_ = man.transform.rotation * new Vector3(-Mathf.Cos(way), 0f, -Mathf.Sin(way));
+            works.transform.SetPositionAndRotation(man.transform.position + out_ * Winder.Far, Quaternion.LookRotation(-out_));
+            Transform Part(string name) { var part = (GameObject)PrefabUtility.InstantiatePrefab(Props.Load(name), works.transform); return part.transform; }
+            Paths.Wire(works, ("man", man), ("crank", Part("WinderCrank")), ("shaft", Part("WinderShaft")), ("table", Part("WinderTable")), ("weight", Part("WinderWeight")), ("rope", Part("WinderRope")), ("creak", PrefabSetup.Sound("wood_creak")), ("knock", PrefabSetup.Sound("wood_knock")));
+        }
+
         public static void Set(Func<float, float, Vector3> ground, Func<float, float> pathX, Vector2 clearing)
         {
             Vector3 OnPath(float z) => ground(pathX(z), z);
@@ -79,6 +91,15 @@ namespace Game.EditorTools
                 StoryPlace plant = Place("Mugwort" + i, ground(Mugwort[i].x, Mugwort[i].y), i * 77f, 1.7f, "Mugwort");
                 Paths.Wire(plant, ("hidden", false));
             }
+
+            // The straw man stands on his foot in the practice house, and looks out.
+            Transform hall = GameObject.Find("PracticeHouse").transform;
+            var straw = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>(Paths.Prefabs + "/PracticeMan.prefab"), _all);
+            straw.transform.SetPositionAndRotation(hall.TransformPoint(new Vector3(0f, .12f, -.1f)), hall.rotation);
+            SetWinder(straw.GetComponent<StrawMan>());
+            Place(Practice.Man, straw.transform.position, hall.eulerAngles.y, 7f);
+            Place(Practice.Stands, hall.TransformPoint(new Vector3(0f, .12f, 1.1f)), hall.eulerAngles.y + 180f);
+            Place(Practice.Rack, hall.TransformPoint(new Vector3(-.24f, 1.56f, -2.73f + .235f)), hall.eulerAngles.y + 90f);
 
             Transform cottage = GameObject.Find("Cottage0 (2)").transform;
             Vector3 In(float x, float y) => cottage.TransformPoint(new Vector3(-x, 0f, -y));

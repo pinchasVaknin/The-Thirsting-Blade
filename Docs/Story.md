@@ -404,7 +404,7 @@ A winter night at the Stillwater School. Snow lies in the yard and goes on falli
 
 > **???:** Open the gate. Then wait here.
 
-He lifts the bar and draws the gate open. Five people with covered faces come in out of the dark, one after the other, and pass him without a word. One of them is broad, one is a woman. He waits. From the yard comes the sound of steel, and somebody shouts. He runs.
+He lifts the bar and draws the gate open. Five people with covered faces come in out of the dark, one after the other, and pass him without a word. One of them is broad, one is a woman. The yard behind him is empty and quiet. He begins to shut the gate behind them, one leaf and then the other. Then, behind his back, the sound of steel. He lets go of the gate and turns round. He runs.
 
 > **Ren:** Master?
 

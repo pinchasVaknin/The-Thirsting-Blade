@@ -8,8 +8,9 @@ namespace Game
     public sealed class WeaponDefinition : ScriptableObject
     {
         public GameObject bladePrefab;
-        public GameObject scabbardPrefab;
+        [Tooltip("None: it is never put away, but carried on the shoulder.")] public GameObject scabbardPrefab;
         [Tooltip("Distance from the guard to the tip, metres.")] public float bladeLength = .72f;
+        [Tooltip("Distance of the left fist from the guard, metres: a longer handle is held wider.")] public float leftGrip = .208f;
         public float damage = 11f;
         public float thrustDamage = 13f;
         public float guardPressure = 16f;

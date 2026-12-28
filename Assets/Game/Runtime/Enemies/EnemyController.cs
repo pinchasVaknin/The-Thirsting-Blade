@@ -1,7 +1,6 @@
 using System;
 using Game.Core;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace Game
 {
@@ -9,7 +8,6 @@ namespace Game
     [RequireComponent(typeof(Combatant))]
     public sealed class EnemyController : MonoBehaviour
     {
-        private const float RepathTime = .4f;
         private const float RestTime = 3f;
         private const float ReturnDistance = 45f;
 
@@ -19,12 +17,11 @@ namespace Game
         private Combatant _player;
         private Awareness _awareness;
         private DuelBrain _brain;
-        private NavMeshPath _path;
+        private readonly Walker _walker = new Walker();
         private Vector3 _home;
         private Quaternion _homeRotation;
         private int _stop;
         private float _rest;
-        private float _repath;
 
         /// <summary>An enemy has just decided to fight.</summary>
         public static event Action<Combatant, Combatant> DuelStarted;
@@ -61,7 +58,6 @@ namespace Game
             _self = GetComponent<Combatant>();
             _awareness = new Awareness(_self.Definition.ToAwarenessSpec());
             _brain = new DuelBrain(_self.Definition.ToDuelStyle(), GetInstanceID() ^ Environment.TickCount);
-            _path = new NavMeshPath();
             _home = transform.position;
             _homeRotation = transform.rotation;
             _awareness.Changed += OnAwarenessChanged;
@@ -117,7 +113,7 @@ namespace Game
             _self.Fighter.LowerGuard();
             _self.SwordDrawn = false;
             if (route == null || route.Length == 0 || (_rest -= Time.deltaTime) > 0f) { _self.Motor.Move(Vector3.zero); return; }
-            if (!WalkTo(route[_stop].position, _self.Definition.walkSpeed)) return;
+            if (!_walker.Go(_self, route[_stop].position, _self.Definition.walkSpeed)) return;
             _stop = (_stop + 1) % route.Length;
             _rest = RestTime;
         }
@@ -138,7 +134,7 @@ namespace Game
             if (intent.Guard.HasValue) fighter.RaiseGuard(intent.Guard.Value); else fighter.LowerGuard();
             if (intent.Strike.HasValue) fighter.TryStrike(intent.Strike.Value);
 
-            if (distance > 6f) { WalkTo(_player.transform.position, _self.Definition.runSpeed * .8f); return; }
+            if (distance > 6f) { _walker.Go(_self, _player.transform.position, _self.Definition.runSpeed * .8f); return; }
 
             Vector3 forward = _player.transform.position - transform.position;
             forward.y = 0f;
@@ -147,36 +143,6 @@ namespace Game
             Vector3 move = forward * intent.Advance + Vector3.Cross(Vector3.up, forward) * (intent.Sidestep * .6f);
             _self.Motor.Move(rooted ? Vector3.zero : Vector3.ClampMagnitude(move, 1f) * _self.Definition.duelSpeed);
             _self.Motor.Face(forward);
-        }
-
-        /// <summary>Follows the navigation mesh. Returns true on arrival.</summary>
-        private bool WalkTo(Vector3 goal, float speed)
-        {
-            Vector3 gap = goal - transform.position;
-            gap.y = 0f;
-            if (gap.magnitude < .6f) { _self.Motor.Move(Vector3.zero); return true; }
-
-            _repath -= Time.deltaTime;
-            if (_repath <= 0f)
-            {
-                _repath = RepathTime;
-                if (NavMesh.SamplePosition(goal, out NavMeshHit hit, 3f, NavMesh.AllAreas)) goal = hit.position;
-                NavMesh.CalculatePath(transform.position, goal, NavMesh.AllAreas, _path);
-            }
-            Vector3 next = goal;
-            Vector3[] corners = _path.corners;
-            for (int i = 1; i < corners.Length; i++)
-            {
-                next = corners[i];
-                Vector3 step = next - transform.position;
-                step.y = 0f;
-                if (step.magnitude > .4f) break;
-            }
-            Vector3 direction = next - transform.position;
-            direction.y = 0f;
-            _self.Motor.Move(direction.normalized * speed);
-            _self.Motor.Face(direction);
-            return false;
         }
 
         private bool CanSeePlayer()

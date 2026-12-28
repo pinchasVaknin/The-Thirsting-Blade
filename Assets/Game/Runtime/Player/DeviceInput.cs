@@ -22,6 +22,7 @@ namespace Game
                 intent.Run = keys.leftShiftKey.isPressed;
                 intent.Thrust = keys.fKey.wasPressedThisFrame;
                 intent.Dodge = keys.spaceKey.wasPressedThisFrame;
+                intent.Kick = keys.qKey.wasPressedThisFrame;
                 intent.ToggleSword = keys.rKey.wasPressedThisFrame;
                 intent.Talk = keys.eKey.wasPressedThisFrame;
                 intent.HoldsTalk = keys.eKey.isPressed;
@@ -44,6 +45,7 @@ namespace Game
                 intent.Thrust |= pad.rightTrigger.wasPressedThisFrame;
                 intent.Feint |= pad.leftShoulder.wasPressedThisFrame;
                 intent.Dodge |= pad.buttonEast.wasPressedThisFrame;
+                intent.Kick |= pad.rightStickButton.wasPressedThisFrame;
                 intent.ToggleSword |= pad.buttonNorth.wasPressedThisFrame;
                 intent.Talk |= pad.buttonWest.wasPressedThisFrame;
                 intent.HoldsTalk |= pad.buttonWest.isPressed;

@@ -21,7 +21,8 @@ namespace Game
             "With the sword drawn the mouse is your sword hand.\n" +
             "The blade guards wherever you hold it.\n" +
             "Hold the left button and sweep: a cut in that direction.\n" +
-            "Quick click: a thrust.   Right button: pull back a cut.\n\n" +
+            "Quick click: a thrust.   Right button: pull back a cut.\n" +
+            "Q: a kick, to throw back whoever is too near.\n\n" +
             "M   map          H   show or hide the help          Esc   pause";
         private const int Most = 6;
         private const float Left = 150f, High = 58f;
@@ -159,7 +160,7 @@ namespace Game
             if (!_open)
             {
                 if (_all.alpha <= 0f && _choices.Open) _choices.Close();
-                if (Pressed(k => k.escapeKey) || Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame) Pause();
+                if (!Saved.PlaysItself && (Pressed(k => k.escapeKey) || Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame)) Pause();
                 return;
             }
             Listen();
@@ -241,7 +242,7 @@ namespace Game
             _shade = Fill(Shade(), new Color(.02f, .015f, .02f, .88f)); // darker to the left, where the words are
             Font serif = Font.CreateDynamicFontFromOSFont(new[] { "Palatino Linotype", "Georgia", "Times New Roman" }, 90), plain = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             _name = Label(serif, 104, Left - 6f, 330f, 1100f, 130f);
-            _name.text = "Samurai World";
+            _name.text = "The Thirsting Blade";
             _below = Label(serif, 36, Left, 245f, 1100f, 60f);
             _below.text = "Five Students";
             _below.color = Ember;

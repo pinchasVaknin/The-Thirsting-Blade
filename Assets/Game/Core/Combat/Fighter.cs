@@ -14,6 +14,7 @@ namespace Game.Core
         private const float FlowPressure = .3f;
         private const float ShakenTime = .45f;
         private const float GuardShift = 35f;
+        private const float JostleBalance = 14f, JostleTime = .5f;
 
         private readonly FighterSpec _spec;
         private readonly WeaponSpec _weapon;
@@ -42,6 +43,8 @@ namespace Game.Core
         public event Action<CombatState> StateChanged;
         public event Action<StrikeOutcome, StrikeContact> StrikeReceived;
         public event Action Died;
+        /// <summary>He cannot go on, but he lives.</summary>
+        public event Action WasBeaten;
 
         public ResourcePool Health { get; }
         public ResourcePool Stamina { get; }
@@ -61,6 +64,10 @@ namespace Game.Core
         /// <summary>0..1 through a timed state; 0 for open-ended states.</summary>
         public float Progress => _stateDuration > 0f ? Math.Min(1f, StateTime / _stateDuration) : 0f;
         public bool IsDead => State == CombatState.Dead;
+        /// <summary>Wounded too badly to fight. The next blade to reach him kills.</summary>
+        public bool IsBeaten => State == CombatState.Beaten;
+        /// <summary>Nobody has anything to fear from him any more.</summary>
+        public bool IsOut => IsDead || IsBeaten;
         public bool CanAct => State == CombatState.Idle || State == CombatState.Guard;
         /// <summary>True while the blade can still land; a strike lands at most once.</summary>
         public bool BladeIsLive => State == CombatState.Strike && !_strikeSpent;
@@ -139,6 +146,32 @@ namespace Game.Core
             return true;
         }
 
+        private bool _kickLanded;
+
+        /// <summary>A kick to get somebody off him. It opens his own guard for as long as it lasts.</summary>
+        public bool TryKick()
+        {
+            if (!CanAct || Stamina.IsEmpty) return false;
+            Stamina.Drain(_spec.KickCost);
+            _kickLanded = false;
+            Enter(CombatState.Kick, Kicking.Length);
+            return true;
+        }
+
+        /// <summary>The foot can land now; it does so only once.</summary>
+        public bool FootIsLive => State == CombatState.Kick && !_kickLanded && StateTime >= Kicking.From && StateTime <= Kicking.Until;
+
+        public void KickLanded() => _kickLanded = true;
+
+        /// <summary>A foot in the belly. No guard stops it, and a cut that was being drawn back for comes to nothing.</summary>
+        public StrikeOutcome ReceiveKick()
+        {
+            if (IsOut) return StrikeOutcome.Ignored;
+            if (State == CombatState.Dodge && Progress <= _spec.DodgeSafeShare) return StrikeOutcome.Evaded;
+            Shake(_spec.KickBalanceLoss, _spec.KickStagger);
+            return StrikeOutcome.Hit;
+        }
+
         /// <summary>The contact this fighter's live blade makes with <paramref name="zone"/>.</summary>
         public StrikeContact MakeContact(BodyZone zone, bool fromFront)
         {
@@ -151,8 +184,52 @@ namespace Game.Core
         {
             StrikeOutcome outcome = Resolve(contact);
             if (outcome != StrikeOutcome.Ignored) StrikeReceived?.Invoke(outcome, contact);
-            if (outcome != StrikeOutcome.Ignored && IsDead) Died?.Invoke();
+            if (outcome != StrikeOutcome.Ignored) TellTheEnd();
             return outcome;
+        }
+
+        /// <summary>An arrow reaches the body. Whether a blade was in its way is found out in the world, not here.</summary>
+        public StrikeOutcome Pierce(float damage, BodyZone zone)
+        {
+            if (IsOut) return StrikeOutcome.Ignored;
+            if (State == CombatState.Dodge && Progress <= _spec.DodgeSafeShare) return StrikeOutcome.Evaded;
+            Health.Drain(damage * ZoneFactor(zone));
+            if (!GivesOut()) Shake(damage, _spec.HitStagger);
+            TellTheEnd();
+            return StrikeOutcome.Hit;
+        }
+
+        /// <summary>His blade was in the way of an arrow: it costs breath, and whoever has none left loses his balance over it.</summary>
+        public void TurnAside()
+        {
+            if (Stamina.Current < _spec.ArrowCost) Balance.Drain(_spec.ArrowCost * 2f);
+            Stamina.Drain(_spec.ArrowCost);
+        }
+
+        /// <summary>Somebody was thrown against him: whatever he was about to do comes to nothing.</summary>
+        public void Jostle()
+        {
+            if (CanAct || State == CombatState.Windup || State == CombatState.Recovery) Shake(JostleBalance, JostleTime);
+        }
+
+        /// <summary>Too little life left to go on: dead, or beaten if he is one who gives up.</summary>
+        private bool GivesOut()
+        {
+            if (_spec.YieldsBelow > 0f && Health.Fraction <= _spec.YieldsBelow)
+            {
+                Health.Restore(Math.Max(0f, 1f - Health.Current));
+                Enter(CombatState.Beaten, 0f);
+                return true;
+            }
+            if (!Health.IsEmpty) return false;
+            Enter(CombatState.Dead, 0f);
+            return true;
+        }
+
+        private void TellTheEnd()
+        {
+            if (IsDead) Died?.Invoke();
+            else if (IsBeaten) WasBeaten?.Invoke();
         }
 
         /// <summary>Tells the striker how its own blow ended.</summary>
@@ -177,7 +254,7 @@ namespace Game.Core
 
         public void Tick(float deltaTime)
         {
-            if (IsDead) return;
+            if (IsOut) { StateTime += deltaTime; return; }
             StateTime += deltaTime;
             _sinceGuardRaised += deltaTime;
             _sinceGuardLowered += deltaTime;
@@ -195,14 +272,14 @@ namespace Game.Core
         private StrikeOutcome Resolve(in StrikeContact contact)
         {
             if (IsDead) return StrikeOutcome.Ignored;
+            if (IsBeaten) { Health.Drain(Health.Max); Enter(CombatState.Dead, 0f); return StrikeOutcome.Hit; }
             if (State == CombatState.Dodge && Progress <= _spec.DodgeSafeShare) return StrikeOutcome.Evaded;
 
             if (IsOpen)
             {
                 Health.Drain(contact.Damage * _spec.DecisiveFactor);
                 Balance.Restore(Balance.Max);
-                if (Health.IsEmpty) Enter(CombatState.Dead, 0f);
-                else Stagger(_spec.DecisiveStagger);
+                if (!GivesOut()) Stagger(_spec.DecisiveStagger);
                 return StrikeOutcome.Decisive;
             }
             bool cutting = BladeIsLive || State == CombatState.Windup && Progress > .7f;
@@ -217,8 +294,7 @@ namespace Game.Core
             if (!covered)
             {
                 Health.Drain(contact.Damage * ZoneFactor(contact.Zone));
-                if (Health.IsEmpty) Enter(CombatState.Dead, 0f);
-                else Shake(contact.GuardPressure * 1.2f, _spec.HitStagger);
+                if (!GivesOut()) Shake(contact.GuardPressure * 1.2f, _spec.HitStagger);
                 return StrikeOutcome.Hit;
             }
             if (_parryReady && _sinceGuardRaised <= _spec.ParryWindow)
@@ -243,6 +319,11 @@ namespace Game.Core
                     break;
                 case CombatState.Strike:
                     Recoil(_weapon.Recovery);
+                    break;
+                case CombatState.Kick when !_kickLanded:
+                    Flow = 0;
+                    _kickLanded = true;
+                    _stateDuration += Kicking.Missed; // off his balance for a moment
                     break;
                 default:
                     if (IsOpen) Balance.Restore(Balance.Max * .6f);

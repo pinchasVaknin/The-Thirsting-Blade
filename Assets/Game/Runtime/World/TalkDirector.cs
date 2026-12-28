@@ -39,6 +39,21 @@ namespace Game
         /// <summary>What the story offers here and now, before anything else; empty for nothing. The key calls <see cref="Taken"/>.</summary>
         public string Offers { get; set; } = "";
         public event Action Taken;
+        /// <summary>What there is here beside the story, when that offers nothing; the key calls <see cref="AsideTaken"/>.</summary>
+        public string Aside { get; private set; } = "";
+        private object _asideOf;
+
+        /// <summary>Somebody offers something, or with empty words no longer does. Nobody takes away what another one offers.</summary>
+        public void OfferAside(object by, string what)
+        {
+            if (what.Length > 0) (Aside, _asideOf) = (what, by);
+            else if (_asideOf == by) (Aside, _asideOf) = ("", null);
+        }
+
+        /// <summary>What is offered now is his: the key means him.</summary>
+        public bool IsAsideOf(object who) => _asideOf == who;
+
+        public event Action AsideTaken;
         /// <summary>What it is called to sit down on a seat, if it is more than sitting.</summary>
         public Func<Seat, string> NameOfSeat { get; set; }
         /// <summary>Somebody is speaking, or it is somebody's turn.</summary>
@@ -101,6 +116,7 @@ namespace Game
             else if (_murmurs && _left <= 0f) End();
 
             if (Offers.Length > 0) { hud.Offer(Offers); return; }
+            if (Aside.Length > 0 && _partner == null) { hud.Offer(Aside); return; }
             Seat seat = free ? SeatNearer(near) : null;
             if (seat != null) hud.Offer(NameOfSeat?.Invoke(seat) ?? "E  Sit down");
             else if (near != null && _partner == near && near.Talk != null && near.Talk.Going) hud.Offer(GoesOn);
@@ -112,6 +128,7 @@ namespace Game
         {
             if (_play != null) { if (_play.Going) NextOfPlay(); return; }
             if (Offers.Length > 0) { Taken?.Invoke(); return; }
+            if (Aside.Length > 0 && _partner == null) { AsideTaken?.Invoke(); return; }
             VillagerMind near = _self.Target == null ? Nearest() : null;
             Seat seat = _self.Target == null ? SeatNearer(near) : null;
             if (seat != null) { player.SitDown(seat); return; }

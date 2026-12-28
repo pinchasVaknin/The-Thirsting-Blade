@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 namespace Game
 {
     /// <summary>
-    /// The night at the gate, before the game: Ren, fourteen, opens the gate for five covered people, hears steel, and comes for the end. A scene of its own, loaded far away from the
+    /// The night at the gate, before the game: Ren, fourteen, opens the gate for five covered people, is closing it behind them when he hears steel, and comes for the end. A scene of its own, loaded far away from the
     /// valley, filmed from here and thrown away. It shows only what Ren saw; nothing in it may tell more (Docs/Story.md).
     /// </summary>
     public sealed class Prologue : MonoBehaviour
@@ -15,7 +15,9 @@ namespace Game
         public const string SceneName = "Prologue";
 
         /// <summary>When each shot begins, seconds, and the end.</summary>
-        private const float Opens = 6.2f, Waits = 16.5f, Runs = 24.0f, Sees = 26.9f, Lies = 32.6f, Takes = 37.6f, Flees = 43.4f, End = 48.0f;
+        private const float Opens = 6.2f, Closes = 16.9f, Hears = 22.4f, Runs = 27.2f, Sees = 30.2f, Lies = 35.9f, Takes = 40.9f, Flees = 46.7f, End = 51.7f;
+        /// <summary>Within the closing of the gate: when the first leaf is shut, when he is at the other one. That one stays half open.</summary>
+        private const float Shut = Closes + 2.1f, AtOther = Shut + 2.6f, Wide = 96f, HalfOpen = 55f;
         private const float Walk = 1.45f, Run = 3.6f;
 
         [SerializeField] private VillagerBody ren, master;
@@ -28,13 +30,14 @@ namespace Game
         [SerializeField] private AudioClip[] clashes;
         [SerializeField] private Color moon = new Color(.62f, .72f, 1f), air = new Color(.050f, .065f, .105f);
 
-        private Transform _root, _hand;
+        private Transform _root;
+        private VillagerBody.Embrace _embrace;
         private CharacterMotor _ren;
         private CharacterMotor[] _five;
-        private float _time, _bend, _inFist;
+        private float _time, _bend;
+        private int _round;
         private Vector3 _swordAt;
         private Quaternion _swordWay;
-        private bool _filming;
 
         /// <summary>Somebody says something: who, and what.</summary>
         public Action<string, string> Says { get; set; }
@@ -44,10 +47,17 @@ namespace Game
             _root = transform;
             _ren = ren.GetComponent<CharacterMotor>();
             _five = Array.ConvertAll(five, f => f.GetComponent<CharacterMotor>());
-            _hand = ren.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
-            (_swordAt, _swordWay) = (sword.position, sword.rotation);
+            (_swordAt, _swordWay, _embrace) = (sword.position, sword.rotation, new VillagerBody.Embrace(sword));
             (master.Activity, master.Down) = (Core.Activity.Sleep, 1f);
+            Fallen(false);
             foreach (Transform blade in blades) blade.gameObject.SetActive(false);
+        }
+
+        /// <summary>Whoever looks into the yard before Ren has turned round sees nobody lying there: it has not happened yet.</summary>
+        private void Fallen(bool shown)
+        {
+            foreach (Renderer part in master.GetComponentsInChildren<Renderer>(true)) part.enabled = shown;
+            foreach (Renderer part in sword.GetComponentsInChildren<Renderer>(true)) part.enabled = shown;
         }
 
         private Vector3 At(float x, float z) => _root.TransformPoint(new Vector3(x, 0f, z));
@@ -62,20 +72,20 @@ namespace Game
             Camera view = Camera.main;
             using var night = new Night(view, FindFirstObjectByType<RegionStreamer>() != null ? RenderSettings.sun : null, moon, air);
             rig.Director = Film;
-            _filming = true;
-            bool order = false, opened = false, called = false, shouted = false, over = false;
+            bool order = false, opened = false, fallen = false, called = false, shouted = false, over = false;
             int blow = 0;
-            float[] blows = { Waits + 2.6f, Waits + 3.3f, Waits + 4.4f, Waits + 4.9f, Waits + 6.2f };
+            float[] blows = { Hears + .4f, Hears + 1.0f, Hears + 2.0f, Hears + 2.5f, Hears + 3.8f };
             for (_time = 0f; _time < End && !skips(); _time += GameTime.Step)
             {
                 float t = _time, dt = GameTime.Step;
                 if (t > 1.2f && !order) { order = true; Says?.Invoke("???", Core.BlackClothWords.OpenTheGate); }
                 if (t > Opens - .2f && !opened) { opened = true; AudioSource.PlayClipAtPoint(gate, view.transform.position, .8f); }
+                if (t > Runs - 1f && !fallen) { fallen = true; Fallen(true); }
                 if (blow < blows.Length && t > blows[blow]) { AudioSource.PlayClipAtPoint(clashes[blow % clashes.Length], view.transform.position + view.transform.forward * 3f, blow == blows.Length - 1 ? .22f : .13f); blow++; }
                 if (t > Runs + 1.2f && !called) { called = true; Says?.Invoke("Ren", Core.BlackClothWords.Master); }
                 if (t > Flees - .3f && !shouted) { shouted = true; Says?.Invoke("???", Core.BlackClothWords.LeaveTheSword); }
                 if (t > End - 1.1f && !over) { over = true; ends(); }
-                night.Shine(t < Opens ? 32f : t >= Waits && t < Sees ? 60f : 214f);
+                night.Shine(t < Opens ? 32f : t < Hears ? 214f : t < Runs ? 12f : t < Sees ? 300f : _root.InverseTransformPoint(ren.transform.position).z > .1f ? 188f : 214f);
                 Doors(t);
                 Boy(t, dt);
                 TheFive(t);
@@ -83,15 +93,24 @@ namespace Game
             }
             if (!over) ends();
             for (float t = 0f; t < 1.0f; t += GameTime.Step) { _time += GameTime.Step; Boy(_time, GameTime.Step); yield return null; }
-            _filming = false;
             rig.Director = null;
         }
 
         private void Doors(float t)
         {
             float open = Rises(t, Opens + .3f, Opens + 3.0f);
-            leftLeaf.localRotation = Quaternion.Euler(0f, 96f * open, 0f);
-            rightLeaf.localRotation = Quaternion.Euler(0f, -96f * open, 0f);
+            leftLeaf.localRotation = Quaternion.Euler(0f, Mathf.Lerp(Wide, HalfOpen, Rises(t, AtOther, Hears + .5f)) * open, 0f);
+            rightLeaf.localRotation = Quaternion.Euler(0f, -RightOpen(t) * open, 0f);
+        }
+
+        private static float RightOpen(float t) => Wide * (1f - Rises(t, Closes, Shut));
+
+        /// <summary>Where he stands who pushes a leaf shut, behind its free end, and where he looks.</summary>
+        /// <param name="side">1 the right leaf, -1 the left one.</param>
+        private (Vector3 at, Vector3 looks) Behind(float side, float open)
+        {
+            float a = open * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a);
+            return (At(side * (1.44f - c + .50f * s), -s - .50f * c), Way(-side * s, c));
         }
 
         private void Boy(float t, float dt)
@@ -106,8 +125,29 @@ namespace Game
                 float takes = Rises(t, 2.6f, 3.5f);
                 (does, given) = (Posture.LiftsABar(Rises(t, 3.7f, 5.2f)), takes);
             }
-            else if (t < Waits) (goal, looks) = (At(2.05f, -2.7f), Way(-1f, .25f)); // aside, beside the open leaf
-            else if (t < Runs) { goal = At(2.05f, -2.7f); looks = t < Waits + 3f ? Way(-1f, .25f) : Way(-.25f, -1f); }
+            else if (t < Closes - 1.5f) (goal, looks) = (At(2.05f, -2.7f), Way(-1f, .25f)); // aside, beside the open leaf
+            else if (t < Shut)
+            {
+                (goal, looks) = Behind(1f, RightOpen(t));
+                (does, given) = (Posture.Pushing, Rises(t, Closes - .5f, Closes));
+            }
+            else if (t < AtOther - .15f)
+            {
+                // Round the end of the other leaf.
+                Vector3 now = _root.InverseTransformPoint(ren.transform.position);
+                goal = now.x > -1.5f && now.z > -2.2f && _round == 0 ? At(-1.5f, -2.0f) : _round < 2 ? At(-2.3f, -1.75f) : Behind(-1f, Wide).at;
+                looks = _round < 2 ? Vector3.zero : Behind(-1f, Wide).looks;
+                pace = Walk + .5f;
+                if (_round < 2 && Vector3.ProjectOnPlane(goal - ren.transform.position, Vector3.up).magnitude < .25f) _round++;
+                (does, given) = (Posture.Pushing, 1f - Rises(t, Shut, Shut + .35f));
+            }
+            else if (t < Runs)
+            {
+                // The other leaf is on its way when he hears it. He stops, and turns round.
+                (goal, looks) = Behind(-1f, Mathf.Lerp(Wide, HalfOpen, Rises(t, AtOther, Hears + .5f)));
+                (does, given) = (Posture.Pushing, Rises(t, AtOther - .15f, AtOther + .25f) * (1f - Rises(t, Hears + .9f, Hears + 1.6f)));
+                if (t > Hears + 1.3f) looks = Way(.30f, -1f);
+            }
             else if (t < Takes)
             {
                 bool there = t > Sees;
@@ -117,23 +157,38 @@ namespace Game
             }
             else if (t < Flees)
             {
-                goal = StandsAt;
-                looks = Vector3.ProjectOnPlane(_swordAt - ren.transform.position, Vector3.up);
-                _bend = Mathf.MoveTowards(_bend, 1f, dt / 3.1f);
-                float p = Mathf.Lerp(0f, Core.Picking.Up + .04f, _bend);
-                if (t > Takes + .7f) (does, given) = (Posture.PickingUp(p), Core.Picking.Weight(p));
-                else _bend = 0f;
-                _inFist = Rises(p, Core.Picking.Has - .02f, Core.Picking.Has + .02f);
+                // Down to it, the fist closes round the handle where it lies; it comes up with him, the other hand takes it too, and he holds it to his chest.
+                (goal, looks) = StandsAt;
+                _bend = t > Takes + .7f ? Mathf.MoveTowards(_bend, 1f, dt / 3.9f) : 0f;
+                (does, given) = (Posture.PickingUp(_bend), Core.Picking.Weight(_bend));
+                ren.Embraces = _bend > 0f ? _embrace : null;
+                _embrace.Right = Rises(_bend, Core.Picking.Down * .55f, Core.Picking.Has - .05f);
+                _embrace.Lifted = Rises(_bend, Core.Picking.Has, Core.Picking.Up + .04f);
+                _embrace.Left = Rises(_bend, Core.Picking.Has + .10f, Core.Picking.Up);
             }
-            else (goal, looks, pace, _inFist) = (At(.2f, 14f), Vector3.zero, Run + .4f, 1f);
+            else
+            {
+                // Out where the gate stands open still.
+                float z = _root.InverseTransformPoint(ren.transform.position).z;
+                (goal, looks, pace) = (z < -1.3f ? At(-.12f, -.75f) : z < .2f ? At(-.50f, .9f) : At(-.1f, 14f), Vector3.zero, Run + .4f);
+                (_embrace.Right, _embrace.Left, _embrace.Lifted) = (1f, 1f, 1f);
+            }
             Go(_ren, goal, looks, pace);
-            (ren.Does, ren.Given) = (does, given);
+            (ren.Does, ren.Given, ren.Walks) = (does, given, t > Opens && t < Runs);
             ren.LooksAt = t > Sees - 1f && t < Takes ? master.transform : null;
             bar.gameObject.SetActive(t < Opens);
             if (t >= 3.5f && t < Opens) bar.position = At(0f, -.15f) + Vector3.up * (1.28f + .24f * Rises(t, 3.7f, 5.2f)) - Way(0f, 1f) * (.10f * Rises(t, 4.6f, 5.4f));
         }
 
-        private Vector3 StandsAt => Vector3.ProjectOnPlane(_swordAt, Vector3.up) + Vector3.up * _root.position.y + (Vector3.ProjectOnPlane(At(-.7f, -10.3f) - _swordAt, Vector3.up)).normalized * .42f;
+        /// <summary>Where he goes down for the sword so that the handle lies before his right hand, and where he looks.</summary>
+        private (Vector3 at, Vector3 looks) StandsAt
+        {
+            get
+            {
+                Vector3 to = Vector3.ProjectOnPlane(_embrace.Grip - At(-.7f, -10.3f), Vector3.up).normalized, right = Vector3.Cross(Vector3.up, to), at = _embrace.Grip - (to * .50f + right * .12f) * ren.transform.lossyScale.y;
+                return (new Vector3(at.x, _root.position.y, at.z), to);
+            }
+        }
 
         private void TheFive(float t)
         {
@@ -169,17 +224,6 @@ namespace Game
             who.Face(!there && to.magnitude > .35f ? to : looks);
         }
 
-        private void LateUpdate()
-        {
-            if (!_filming || _inFist <= 0f) return;
-            // The sword goes with his fist: by the scabbard's place of the handle, the blade down and behind him.
-            Transform body = ren.transform;
-            Vector3 fist = _hand.position + body.forward * .04f + Vector3.down * .04f;
-            Quaternion way = Quaternion.LookRotation(Quaternion.AngleAxis(24f, body.right) * (body.right * .28f + body.forward) , Vector3.up);
-            Quaternion now = Quaternion.Slerp(_swordWay, way, _inFist);
-            sword.SetPositionAndRotation(Vector3.Lerp(_swordAt, fist + now * Vector3.forward * .11f, _inFist), now);
-        }
-
         // ------------------------------------------------ the camera
         private void Film(Camera view)
         {
@@ -195,28 +239,29 @@ namespace Game
                 eye = Vector3.Lerp(At(1.9f, -5.4f) + Vector3.up * 1.05f, At(1.35f, -2.25f) + Vector3.up * 1.45f, k);
                 angle = 42f;
             }
-            else if (t < Waits)
+            else if (t < Hears)
             {
-                // Outside, low in the snow: the gate opens, and they pass on both sides.
-                float k = Rises(t, Opens, Waits);
-                at = Vector3.Lerp(At(.1f, -2f) + Vector3.up * 1.25f, At(.15f, -4f) + Vector3.up * 1.2f, k);
-                eye = Vector3.Lerp(At(-.15f, 5.4f) + Vector3.up * .55f, At(-.05f, 3.9f) + Vector3.up * .75f, k);
+                // Outside, low in the snow: the gate opens, and they pass on both sides. Then he shuts it, and they are only shadows behind him.
+                float k = Rises(t, Opens, Closes), near = Rises(t, Closes - .8f, Hears);
+                at = Vector3.Lerp(At(.1f, -2f) + Vector3.up * 1.25f, At(-.15f, -4f) + Vector3.up * 1.2f, k);
+                eye = Vector3.Lerp(Vector3.Lerp(At(-.15f, 5.4f) + Vector3.up * .55f, At(-.05f, 3.9f) + Vector3.up * .75f, k), At(-.35f, 3.5f) + Vector3.up * 1.05f, near);
                 angle = 40f;
             }
             else if (t < Runs)
             {
-                // His face. What happens, happens behind it.
-                float k = Rises(t, Waits, Runs);
+                // From the yard, near: he has his back to us, hears it, and turns round. What happens, happens behind us.
+                float k = Rises(t, Hears, Runs);
                 Vector3 head = boy + Vector3.up * 1.40f;
-                at = head + Vector3.down * .04f;
-                eye = head + Way(-1f, .12f).normalized * Mathf.Lerp(1.15f, .9f, k) + Vector3.up * .02f;
-                angle = 32f;
+                float hands = 1f - Rises(t, Hears + 1.2f, Hears + 2.4f); // first what they do, then the face
+                at = head + Vector3.down * (.05f + .20f * hands) + Way(0f, .22f) * hands;
+                eye = head + Way(.42f + .75f * hands, -1f + .35f * hands).normalized * (Mathf.Lerp(1.35f, .95f, k) + .35f * hands) + Vector3.up * .02f;
+                angle = 34f;
             }
             else if (t < Sees)
             {
                 // With him, from the side, as he runs.
                 at = boy + Vector3.up * 1.12f + Way(0f, -1f) * .5f;
-                eye = boy + Way(-2.5f, -1.3f) + Vector3.up * .95f;
+                eye = boy + Way(2.5f, -1.3f) + Vector3.up * .95f;
                 angle = 46f;
             }
             else if (t < Lies)
@@ -243,9 +288,16 @@ namespace Game
                 eye = _swordAt + Way(2.4f, 1.0f) + Vector3.up * Mathf.Lerp(.55f, .8f, k);
                 angle = 44f;
             }
+            else if (_root.InverseTransformPoint(boy).z > .1f)
+            {
+                // Before him, as he runs into the woods with the sword in his arms.
+                at = boy + Vector3.up * 1.10f;
+                eye = boy + Way(.95f, 2.1f) + Vector3.up * 1.20f;
+                angle = 40f;
+            }
             else
             {
-                // From outside again: he comes through the gate and past, and behind him they stand.
+                // From outside again: he comes through the gate, and behind him they stand.
                 at = Vector3.Lerp(At(0f, -7f), boy, .35f) + Vector3.up * 1.15f;
                 eye = At(-1.15f, 4.3f) + Vector3.up * .9f;
                 angle = 38f;

@@ -13,7 +13,8 @@ namespace Game
     {
         private static readonly Vector2 HandleHalf = new Vector2(.012f, .016f), ScabbardHalf = new Vector2(.0125f, .024f);
         private const float ScabbardRoll = 20f; // the fingers come from outside and close from below
-        private const float RightGrip = .066f, LeftGrip = .208f, ScabbardGrip = .056f; // distances of the fists from the guard: right under it, and at the end of the handle
+        private const float RightGrip = .066f, ScabbardGrip = .056f; // distances of the fists from the guard: right under it, and at the end of the handle
+        private const float TakesFromShoulder = .5f, HopHeight = .15f;
         private const float StanceDepth = .075f;
         private const float StanceYaw = -14f; // the right foot is in front, so the right hip is too
         private const float HipShare = .3f;
@@ -50,7 +51,10 @@ namespace Game
         private Transform _sword, _scabbard;
 
         /// <summary>From its mouth, along its forward; null for whoever carries none.</summary>
-        public Transform Scabbard => _scabbard;
+        public Transform Scabbard => _carried ? null : _scabbard;
+        /// <summary>The weapon has no scabbard: at rest it lies on his shoulder.</summary>
+        private bool _carried;
+        private float _leftGrip, _taken;
         public float ScabbardLength { get; private set; }
         /// <summary>The middle of the scabbard, so far from its mouth: it is curved like the blade (katana() in build_models.py).</summary>
         public Vector3 ScabbardPoint(float along)
@@ -79,9 +83,35 @@ namespace Game
         public SeatKind Seat { get; set; }
         /// <summary>What he does with his body instead of sitting on a seat, as far as <see cref="Seated"/> says: he bends down for something.</summary>
         public Posture? Bends { get; set; }
+        /// <summary>What <see cref="Bends"/> asks for is to be on the ground: whoever dies there stays there.</summary>
+        public bool OnTheGround { get; set; }
+        /// <summary>On the ground: how far the skirt is laid over folded legs, 0..1; at 0 it falls as it likes.</summary>
+        public float LapLaid { get; set; }
+        /// <summary>What the arms do while the legs go their own way and the sword is away: only the hands, the chest and the head of it count.</summary>
+        public Posture Arms { get; set; }
+        /// <summary>How far each arm does it, 0..1.</summary>
+        public float LeftGiven { get; set; }
+        public float RightGiven { get; set; }
+        /// <summary>The leg that kicks: its knee, and the sole of its foot.</summary>
+        public Vector3 KickingKnee => _legs.RightKnee;
+        public Vector3 KickingSole => _legs.RightFoot + (_legs.RightFoot - _legs.RightKnee).normalized * .08f;
+        /// <summary>The middle of the closed hands.</summary>
+        public Vector3 LeftFist => (_fistBones[0].position + _fistBones[1].position) * .5f;
+        public Vector3 RightFist => (_fistBones[2].position + _fistBones[3].position) * .5f;
+        private Transform[] _fistBones;
         /// <summary>He holds the sword up and looks at it, while nobody is there to fight.</summary>
         public bool Beholds { get; set; }
         public float Softness { get; set; }
+        /// <summary>Where the sword goes, in both hands, while nobody is there to fight: he does something with it. Null leaves it to the fight.</summary>
+        public SwordPose? Wields { get; set; }
+        /// <summary>The sword is held like a knife, the blade out of the bottom of the fists: 0 as in a fight, 1 both hands turned. The left hand takes hold first, then the right one lets go and turns.</summary>
+        public float Knife { get; set; }
+        private float LeftTurned => Mathf.SmoothStep(0f, 1f, Knife / .3f);
+        private float RightTurned => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.42f, 1f, Knife));
+        /// <summary>How much deeper he stands for it, metres, and where he looks.</summary>
+        public float Crouches { get; set; }
+        public Vector3? LooksAt { get; set; }
+        private bool _wielded;
         /// <summary>The sword is in the scabbard and both hands are free of it.</summary>
         public bool Sheathed => _drawn <= 0f;
         private float Down => Mathf.SmoothStep(0f, 1f, Seated);
@@ -119,12 +149,20 @@ namespace Game
             _trunkRest = System.Array.ConvertAll(_trunk, bone => Quaternion.Inverse(bone.rotation) * transform.rotation);
             _neck = animator.GetBoneTransform(HumanBodyBones.Neck);
             _head = animator.GetBoneTransform(HumanBodyBones.Head);
+            _fistBones = System.Array.ConvertAll(new[] { HumanBodyBones.LeftMiddleProximal, HumanBodyBones.LeftMiddleDistal, HumanBodyBones.RightMiddleProximal, HumanBodyBones.RightMiddleDistal }, animator.GetBoneTransform);
+            _back = _trunk[_trunk.Length - 1];
+            _backRest = Quaternion.Inverse(_back.rotation) * transform.rotation;
+            _hipsRest = Quaternion.Inverse(_hips.rotation) * transform.rotation;
+            (_backAt, _hipsAt) = (transform.InverseTransformPoint(_back.position), transform.InverseTransformPoint(_hips.position));
             _neckFromFacing = Quaternion.Inverse(transform.rotation) * _neck.rotation;
             _headFromFacing = Quaternion.Inverse(transform.rotation) * _head.rotation;
 
             WeaponDefinition weapon = _combatant.Definition.weapon;
             _sword = Instantiate(weapon.bladePrefab, transform).transform;
-            _scabbard = Instantiate(weapon.scabbardPrefab, _hips).transform;
+            _carried = weapon.scabbardPrefab == null;
+            _leftGrip = weapon.leftGrip;
+            _scabbard = _carried ? new GameObject("No scabbard").transform : Instantiate(weapon.scabbardPrefab, _hips).transform;
+            if (_carried) _scabbard.SetParent(_hips, false);
             Vector3 mouth = transform.TransformPoint(new Vector3(-.143f, _hips.position.y - transform.position.y + .03f, .19f));
             _scabbard.SetPositionAndRotation(mouth, transform.rotation * Quaternion.LookRotation(new Vector3(-.40f, -.38f, -.88f), new Vector3(0f, -.9f, .38f)));
 
@@ -145,12 +183,69 @@ namespace Game
             _pose = pose;
             _motion.Reset(pose);
             _draw.MoveScabbard(1f);
-            _sink = StanceDepth;
+            _sink = StanceDepth + Crouches;
             TurnTorso(-1f);
             RestArms();
             PlaceSword();
             HoldSword(dt);
             _twist.Apply();
+        }
+
+        private Transform _back;
+        private Quaternion _backRest, _hipsRest;
+        private Vector3 _backAt, _hipsAt;
+
+        /// <summary>Where a thing is that he wears on his back, or at his hips: given as it is when he stands upright at 0.</summary>
+        public void Worn(bool onBack, Vector3 at, Quaternion way, out Vector3 place, out Quaternion turned)
+        {
+            Transform bone = onBack ? _back : _hips;
+            Quaternion body = bone.rotation * (onBack ? _backRest : _hipsRest);
+            place = bone.position + body * (at - (onBack ? _backAt : _hipsAt)) * animator.transform.lossyScale.y;
+            turned = body * way;
+        }
+
+        private GameObject _lost;
+
+        /// <summary>The sword falls out of his hand and stays where it falls. <see cref="Recover"/> gives it back.</summary>
+        public void Disarm()
+        {
+            if (_lost != null || _drawn < SwordDraw.Free) return;
+            _lost = Instantiate(_combatant.Definition.weapon.bladePrefab, _sword.position, _sword.rotation);
+            foreach (Renderer part in _sword.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = true;
+            Fall(_lost);
+        }
+
+        /// <summary>The sword is out and in both hands.</summary>
+        public bool IsReady => _drawn >= 1f;
+        private GameObject _wooden;
+
+        /// <summary>A sword of wood in his hand instead of his own, which is out of sight with its scabbard; null gives him his own back.</summary>
+        public void TakeWooden(GameObject sword)
+        {
+            if (_wooden != null) { _wooden.transform.SetParent(null); Destroy(_wooden); }
+            _wooden = null;
+            foreach (Transform own in new[] { _sword, _scabbard })
+                foreach (Renderer part in own.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = sword != null;
+            if (sword != null) _wooden = Instantiate(sword, _sword);
+        }
+
+        /// <summary>His sword as it is now in its scabbard, or the bundle it is wrapped in: a thing to be laid down. It lies along its forward, from the mouth of the scabbard.</summary>
+        public GameObject Likeness()
+        {
+            var thing = new GameObject("Laid down");
+            thing.transform.SetPositionAndRotation(_scabbard.position, _scabbard.rotation);
+            foreach (Transform own in new[] { _scabbard, _sword })
+                foreach (MeshRenderer part in own.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!part.enabled || !part.TryGetComponent(out MeshFilter shape) || shape.sharedMesh == null) continue;
+                    var copy = new GameObject(part.name);
+                    copy.transform.SetPositionAndRotation(part.transform.position, part.transform.rotation);
+                    copy.transform.localScale = part.transform.lossyScale;
+                    copy.transform.SetParent(thing.transform, true);
+                    copy.AddComponent<MeshFilter>().sharedMesh = shape.sharedMesh;
+                    copy.AddComponent<MeshRenderer>().sharedMaterials = part.sharedMaterials;
+                }
+            return thing;
         }
 
         private Stillness _pause;
@@ -166,16 +261,23 @@ namespace Game
         {
             Fighter fighter = _combatant.Fighter;
             float dt = Time.deltaTime;
-            if (fighter.IsDead) { DropFromHand(); Correct(dt); return; }
-            _lids.Tick(dt, false);
+            if (fighter.IsDead && !OnTheGround) { DropFromHand(); Correct(dt); return; }
+            _lids.Tick(dt, fighter.IsDead);
 
             bool wasInside = _drawn < SwordDraw.Free;
             _drawn = Mathf.MoveTowards(_drawn, _combatant.SwordDrawn ? 1f : 0f, dt * _movements.DrawPace / (_combatant.SwordDrawn ? SwordDraw.DrawTime : SwordDraw.SheatheTime));
             _combatant.BladeReady = _drawn >= .93f;
+            if (_carried && _lost == null)
+            {
+                _drawn = 1f;
+                _taken = Mathf.MoveTowards(_taken, _combatant.SwordDrawn ? 1f : 0f, dt / TakesFromShoulder);
+                _combatant.BladeReady = _taken >= 1f;
+            }
             Sway(dt);
             float depth = _combatant.Target == null ? 0f : fighter.State == CombatState.Strike || fighter.State == CombatState.Stagger ? StanceDepth * 1.7f : StanceDepth;
-            _sink = Mathf.SmoothDamp(_sink, depth, ref _sinkSpeed, .11f);
-            bool both = _drawn > SwordDraw.LeftFree && (_combatant.Target != null || fighter.State != CombatState.Idle);
+            _sink = Mathf.SmoothDamp(_sink, depth + Crouches, ref _sinkSpeed, .11f);
+            bool both = _drawn > SwordDraw.LeftFree && (_combatant.Target != null || fighter.State != CombatState.Idle || Wields.HasValue);
+            _body.Planted = Wields.HasValue;
             _wantsBothHands = both;
             _bothHands = Mathf.SmoothDamp(_bothHands, both ? 1f : 0f, ref _bothHandsSpeed, .09f);
 
@@ -241,14 +343,15 @@ namespace Game
         /// <summary>Lays corrections over the pose the body has now.</summary>
         public void Lay(float[] corrections, Vector2 holding)
         {
-            _edit.Apply(corrections, _sword, _scabbard, holding.x, holding.y, Vector3.Lerp(_scabbard.position + _scabbard.forward * ScabbardGrip, _sword.position - _sword.forward * LeftGrip, holding.y));
+            _edit.Apply(corrections, _sword, _scabbard, holding.x, holding.y, Vector3.Lerp(_scabbard.position + _scabbard.forward * ScabbardGrip, _sword.position - _sword.forward * _leftGrip, holding.y));
             _twist.Apply();
         }
 
         /// <summary>Decides where the sword goes this frame, and gets it there without a jump.</summary>
         private void MoveSword(Fighter fighter, bool wasInside, float dt)
         {
-            bool entered = _entered;
+            bool entered = _entered || _wielded != Wields.HasValue;
+            _wielded = Wields.HasValue;
             _entered = false;
             if (_drawn < SwordDraw.Free) { _motion.Track(_draw.Inside(_drawn), dt); _pose = _motion.Value; return; }
 
@@ -259,6 +362,7 @@ namespace Game
             _met += dt;
             SwordPose goal = Evaluate(fighter);
             if (_drawn < 1f) { goal = _draw.Sweep(_drawn, goal); stiffness = 26f; follows = false; }
+            if (_wielded && _drawn >= 1f) { goal = Wields.Value; follows = false; stiffness = 9f; }
             _motion.Move(goal, entered || follows || wasInside, stiffness, dt);
             _pose = _motion.Value;
         }
@@ -286,10 +390,10 @@ namespace Game
                 case CombatState.Guard:
                     return Weary(Sweeping(SwordPoses.Guard(fighter.Line, _combatant.GuardExtent), fighter.Line), fighter);
                 default:
-                    SwordPose rest = _combatant.Target != null ? SwordPoses.Ready : Beholds ? SwordPoses.Beheld : SwordPoses.Lowered;
+                    SwordPose rest = _combatant.Target != null ? SwordPoses.Ready : Beholds ? SwordPoses.Beheld : _carried ? SwordPoses.Shouldered : SwordPoses.Lowered;
                     rest.Guard.y += Mathf.Sin(Time.time * 1.7f + GetInstanceID()) * .006f;
                     // One arm carries the sword, so it swings with the step like any arm.
-                    if (_combatant.Target == null) { float swing = _legs.Gait.Swing * _legs.Gait.Weight; rest.Guard += new Vector3(0f, .02f * swing * swing, .10f * swing); }
+                    if (_combatant.Target == null && !_carried) { float swing = _legs.Gait.Swing * _legs.Gait.Weight; rest.Guard += new Vector3(0f, .02f * swing * swing, .10f * swing); }
                     return rest;
             }
         }
@@ -356,6 +460,9 @@ namespace Game
             float crooked = Vector3.SignedAngle(ahead, animator.transform.forward, Vector3.up);
             float moving = Mathf.InverseLerp(.2f, 1.4f, new Vector2(_combatant.Motor.Velocity.x, _combatant.Motor.Velocity.z).magnitude);
             _legs.Shift = _pose.Step;
+            float kicks = dt > 0f && _combatant.Fighter.State == CombatState.Kick ? _combatant.Fighter.StateTime : 0f;
+            (_legs.KickLift, _legs.KickReach) = kicks > 0f ? (Kicking.Lifted(kicks), Kicking.Reaches(kicks)) : (0f, 0f);
+            _legs.Hops = HopHeight * Kicking.Hop(kicks);
             TakeSeat();
             _legs.Pose(_feet, stance, _sink * held, facing + StanceYaw + _hipTwist, _hipTwist + crooked * .85f, crooked * .8f * moving, _hipTwist, transform.forward);
         }
@@ -366,7 +473,7 @@ namespace Game
             if (_skirt != null)
             {
                 _skirt.Lap = Lap.Of(Seat);
-                _skirt.Seated = Bends.HasValue ? 0f : Down; // bent over it hangs by itself
+                _skirt.Seated = OnTheGround ? LapLaid : Bends.HasValue ? 0f : Down; // bent over it hangs by itself
                 _skirt.Raised = Softness / animator.transform.lossyScale.y;
             }
             if (Seated > 0f) _legs.Seat = Bends ?? Posture.Of(Seat).Raised(Softness);
@@ -385,7 +492,9 @@ namespace Game
             float free = 1f - held;
             float run = _legs.Gait.Running * (1f - _body.Footing), walk = _legs.Gait.Weight * (1f - _body.Footing);
             float forward = Mathf.Lerp(2f * walk, RunLean, run), counter = -_legs.Gait.Swing * walk * Mathf.Lerp(6f, CounterTurn, run) * Mathf.Lerp(.6f, 1f, free);
-            forward = Mathf.Lerp(forward, _legs.Seat.ChestPitch, Down);
+            forward -= 9f * _legs.KickReach; // the back is the weight against the leg
+            float arms = Mathf.Max(LeftGiven, RightGiven);
+            forward = Mathf.Lerp(forward + Arms.ChestPitch * arms, _legs.Seat.ChestPitch, Down);
             Quaternion shoulders = recoil * Quaternion.AngleAxis(_pose.Twist + counter, Vector3.up) * transform.rotation * Quaternion.AngleAxis(forward + _pose.Lean + Mathf.Sin(Time.time * 1.6f) * .7f, Vector3.right);
             // The small of the back bends more than it turns; between the ribs it is the other way round.
             Quaternion hips = _legs.HipsFrame, whole = Quaternion.Inverse(hips) * shoulders;
@@ -404,6 +513,7 @@ namespace Game
                 _neck.rotation = Quaternion.Slerp(Quaternion.identity, looksDown, .5f) * _neck.rotation;
                 _head.rotation = Quaternion.Slerp(Quaternion.identity, looksDown, .5f) * _head.rotation;
             }
+            else if (arms > 0f) _head.rotation = Quaternion.AngleAxis(Arms.HeadPitch * arms, transform.right) * _head.rotation;
             WatchOpponent(dt, recoil);
             _joints.LimitTrunk();
         }
@@ -420,9 +530,9 @@ namespace Game
         private void WatchOpponent(float dt, Quaternion recoil)
         {
             Combatant target = _combatant.Target;
-            _watching = Mathf.MoveTowards(_watching, target != null ? 1f : 0f, Mathf.Max(0f, dt) * 3f);
+            _watching = Mathf.MoveTowards(_watching, target != null || LooksAt.HasValue ? 1f : 0f, Mathf.Max(0f, dt) * 3f);
             if (_watching <= 0f) return;
-            Vector3 line = target != null ? target.transform.position + Vector3.up * 1.5f - _head.position : transform.forward;
+            Vector3 line = target != null ? target.transform.position + Vector3.up * 1.5f - _head.position : LooksAt.HasValue ? LooksAt.Value - _head.position : transform.forward;
             if (line.sqrMagnitude < .01f) return;
             Vector3 gaze = Vector3.RotateTowards(transform.forward, line.normalized, 60f * Mathf.Deg2Rad, 0f);
             Quaternion wanted = recoil * Quaternion.LookRotation(gaze) * _headFromFacing;
@@ -483,40 +593,48 @@ namespace Game
             _sword.SetPositionAndRotation(position, rotation);
         }
 
+        /// <summary>With the point to the ground the elbows go out to the sides.</summary>
+        private float PointsDown => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-.55f, -.85f, _sword.forward.y)) * Mathf.SmoothStep(0f, 1f, _bothHands) * (1f - .7f * RightTurned);
+
         private void HoldSword(float dt)
         {
             float reach = SwordDraw.RightHand(_drawn);
             Vector3 handle = _sword.forward;
             _right.Together = _left.Together = Mathf.SmoothStep(0f, 1f, _bothHands) - LeftFree;
-            _right.Hold(_sword.position - handle * RightGrip, handle, -_sword.up, transform.TransformDirection(new Vector3(.45f, -.9f, -.3f)), reach, dt, 1f,
-                new ArmRig.Thing { Half = HandleHalf, Firm = 1f - SwordDraw.Ease(SwordDraw.Free, SwordDraw.Free + .1f, _drawn), Roll = float.NaN });
+            // A fist that turns goes round by way of forward, as when the elbow bends; meanwhile it is open and the other hand has the sword.
+            float turned = RightTurned, opens = 4f * turned * (1f - turned);
+            Quaternion turns = Quaternion.AngleAxis(-180f * turned, _sword.right), turnsLeft = Quaternion.AngleAxis(-180f * LeftTurned, _sword.right);
+            _right.Hold(_sword.position - handle * RightGrip, turns * handle, turns * -_sword.up, transform.TransformDirection(Vector3.Lerp(new Vector3(.45f, -.9f, -.3f), new Vector3(1f, .1f, -.2f), PointsDown)), reach, dt, 1f - .7f * opens,
+                new ArmRig.Thing { Half = HandleHalf, Firm = Mathf.Max(turned, 1f - SwordDraw.Ease(SwordDraw.Free, SwordDraw.Free + .1f, _drawn)), Roll = float.NaN });
             // The sword goes where the hand really is, so it never slides in the fist when a joint comes to its stop.
             if (reach >= 1f && _drawn > SwordDraw.Free)
             {
-                float loose = SwordDraw.Ease(SwordDraw.Free, SwordDraw.Free + .1f, _drawn);
+                float loose = SwordDraw.Ease(SwordDraw.Free, SwordDraw.Free + .1f, _drawn) * (1f - turned); // held like a knife it goes exactly where it is meant to, and the arm gives way
                 // The correction itself has weight: it grows and fades, it never snaps.
                 float follow = dt < 0f ? 1f : 1f - Mathf.Exp(-20f * dt);
                 Quaternion inverse = Quaternion.Inverse(transform.rotation);
                 _slip = Quaternion.Slerp(_slip, inverse * _right.Slip * transform.rotation, follow);
                 _slide = Vector3.Lerp(_slide, inverse * (_right.Fist - (_sword.position - handle * RightGrip)), follow);
-                Quaternion turned = Quaternion.Slerp(Quaternion.identity, transform.rotation * _slip * inverse, loose);
+                Quaternion slips = Quaternion.Slerp(Quaternion.identity, transform.rotation * _slip * inverse, loose);
                 Vector3 fist = _sword.position - handle * RightGrip + transform.rotation * _slide * loose;
-                handle = turned * handle;
-                _sword.SetPositionAndRotation(fist + handle * RightGrip, turned * _sword.rotation);
+                handle = slips * handle;
+                _sword.SetPositionAndRotation(fist + handle * RightGrip, slips * _sword.rotation);
             }
 
             // The left hand rests just behind the mouth of the scabbard, where the thumb reaches the guard. On its way to the handle
             // it opens and goes round in front of the belly.
             float across = Mathf.SmoothStep(0f, 1f, _bothHands), away = 4f * across * (1f - across);
-            Vector3 grip = Vector3.Lerp(_scabbard.position + _scabbard.forward * ScabbardGrip, _sword.position - handle * LeftGrip, across) + transform.forward * (.13f * away);
-            Vector3 along = Vector3.Slerp(-_scabbard.forward, handle, across);
-            Vector3 elbow = transform.TransformDirection(Vector3.Lerp(new Vector3(-.3f, -.3f, -1f), new Vector3(-.5f, -.9f, -.1f), across));
+            Vector3 grip = Vector3.Lerp(_scabbard.position + _scabbard.forward * ScabbardGrip, _sword.position - handle * _leftGrip, across) + transform.forward * (.13f * away);
+            Vector3 along = Vector3.Slerp(-_scabbard.forward, turnsLeft * handle, across);
+            Vector3 elbow = transform.TransformDirection(Vector3.Lerp(new Vector3(-.3f, -.3f, -1f), Vector3.Lerp(new Vector3(-.5f, -.9f, -.1f), new Vector3(-1f, -.15f, -.25f), PointsDown), across));
             // Runners need both arms; whoever only walks keeps a hand on the scabbard.
-            float hold = (1f - Down) * (1f - _legs.Gait.Running * (1f - across)) * (1f - Mathf.SmoothStep(0f, 1f, LeftFree));
-            _left.Hold(grip, along, Vector3.ProjectOnPlane(Vector3.Slerp(_scabbard.up, -_sword.up, across), along).normalized, elbow, hold, dt, 1f - .6f * away,
+            float hold = (1f - Down) * (1f - _legs.Gait.Running * (1f - across)) * (1f - Mathf.SmoothStep(0f, 1f, LeftFree)) * (1f - LeftGiven) * (_carried ? across : 1f);
+            _left.Hold(grip, along, Vector3.ProjectOnPlane(Vector3.Slerp(_scabbard.up, turnsLeft * -_sword.up, across), along).normalized, elbow, hold, dt, 1f - .6f * away,
                 new ArmRig.Thing { Half = Vector2.Lerp(ScabbardHalf, HandleHalf, across), Firm = 1f - across, Roll = ScabbardRoll });
-            if (Seated <= 0f) return;
             float size = animator.transform.lossyScale.y;
+            if (LeftGiven > 0f && Seated < 1f) _leftRests.Reach(transform, size, Arms.LeftHand, Arms.LeftCurl, LeftGiven);
+            if (RightGiven > 0f && Seated < 1f) _rightRests.Reach(transform, size, Arms.RightHand, Arms.RightCurl, RightGiven);
+            if (Seated <= 0f) return;
             _leftRests.Reach(transform, size, _legs.Seat.LeftHand, _legs.Seat.LeftCurl, Down);
             _rightRests.Reach(transform, size, _legs.Seat.RightHand, _legs.Seat.RightCurl, Down);
         }
@@ -525,10 +643,16 @@ namespace Game
         {
             if (_sword.parent == null) return;
             _sword.SetParent(null, true);
-            var body = _sword.gameObject.AddComponent<Rigidbody>();
-            var shape = _sword.gameObject.AddComponent<BoxCollider>();
-            shape.center = new Vector3(0f, 0f, .23f);
-            shape.size = new Vector3(.03f, .05f, .98f);
+            Fall(_sword.gameObject);
+        }
+
+        private void Fall(GameObject sword)
+        {
+            var body = sword.AddComponent<Rigidbody>();
+            var shape = sword.AddComponent<BoxCollider>();
+            float blade = _combatant.Definition.weapon.bladeLength, handle = _leftGrip + .052f;
+            shape.center = new Vector3(0f, 0f, (blade - handle) * .5f);
+            shape.size = new Vector3(.03f, .05f, blade + handle);
             body.mass = 1.2f;
             body.AddForce(transform.forward * -.6f + Vector3.up * .8f, ForceMode.VelocityChange);
             body.AddTorque(Random.insideUnitSphere * 3f, ForceMode.VelocityChange);
@@ -537,7 +661,15 @@ namespace Game
         /// <summary>Takes the sword back after a respawn.</summary>
         public void Recover()
         {
-            if (_sword.parent == transform) return;
+            if (_lost != null)
+            {
+                Destroy(_lost);
+                _lost = null;
+                foreach (Renderer part in _sword.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = false;
+            }
+            (Bends, OnTheGround, LapLaid, Seated, LeftGiven, RightGiven) = (null, false, 0f, 0f, 0f, 0f);
+            (Wields, LooksAt, Crouches, Knife) = (null, null, 0f, 0f);
+            if (_sword.parent == transform) { if (_drawn > 0f && !_combatant.SwordDrawn) _drawn = 0f; return; }
             Destroy(_sword.GetComponent<BoxCollider>());
             Destroy(_sword.GetComponent<Rigidbody>());
             _sword.SetParent(transform, true);
@@ -549,6 +681,7 @@ namespace Game
         private void OnDestroy()
         {
             if (_sword != null) Destroy(_sword.gameObject);
+            if (_lost != null) Destroy(_lost);
         }
 
         private void OnStateChanged(CombatState state)

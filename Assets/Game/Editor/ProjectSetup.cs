@@ -11,7 +11,7 @@ namespace Game.EditorTools
         public static void Apply()
         {
             PlayerSettings.companyName = "Solo";
-            PlayerSettings.productName = "Samurai World";
+            PlayerSettings.productName = "The Thirsting Blade";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.enableFrameTimingStats = true;
             PlayerSettings.runInBackground = true;

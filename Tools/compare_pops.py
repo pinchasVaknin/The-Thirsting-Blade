@@ -1,4 +1,4 @@
-"""What leaps while walking: python compare_pops.py <folder of the run> <folder of the run with -finest>. Both made by SamuraiWorld.exe -pops <folder>.
+"""What leaps while walking: python compare_pops.py <folder of the run> <folder of the run with -finest>. Both made by TheThirstingBlade.exe -pops <folder>.
 The difference of the two is what is missing in the picture; where it changes suddenly, something was swapped. 1 is hardly seen, above 4 it catches the eye."""
 import sys, os, collections
 import numpy as np

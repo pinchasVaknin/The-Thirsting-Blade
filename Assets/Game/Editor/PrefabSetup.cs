@@ -10,7 +10,7 @@ namespace Game.EditorTools
     {
         public static void Apply()
         {
-            WeaponDefinition katana = MakeKatana();
+            WeaponDefinition katana = MakeKatana(), kanabo = MakeKanabo(), nodachi = MakeNodachi();
             FabricDefinition cotton = MakeFabric("HeavyCotton", f => { }), linen = MakeFabric("WornLinen", f => { f.weight = .32f; f.stiffness = 170f; f.pleats = 80f; f.rub = 22f; f.fall = 1.9f; });
             // Nobody wears it yet: for a sash or a light cloak, and to see that weight decides how cloth moves.
             MakeFabric("Silk", f => { f.weight = .07f; f.stiffness = 8f; f.pleats = 5f; f.rub = 8f; f.calm = .3f; f.friction = .08f; f.swallows = .2f; f.fall = 1f; });
@@ -34,6 +34,11 @@ namespace Game.EditorTools
             MakePerson("Dressed_Ronin", "Ronin", ronin, body, typeof(EnemyController), hakama: cotton);
             // People of the village: no sword, no fight.
             Props.MakePrefabs();
+            Props.MakeBow();
+            // The band on the road. The young one is rash and guards badly; the old one waits for a mistake; the leader is the best of them.
+            MakePerson("BanditYoung", "BanditYoung", MakeCharacter("BanditYoung", katana, c => { c.displayName = "Bandit"; c.health = 70f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .3f; c.reactionTime = .30f; c.feintChance = .04f; c.flowChance = .35f; c.minPause = 1.5f; c.maxPause = 2.9f; c.opportunism = 1.4f; c.flanks = .45f; }), body, typeof(Bandit), hakama: linen, gear: root => Gear.Scarf(root, "FaceScarf"));
+            MakePerson("BanditOld", "BanditOld", MakeCharacter("BanditOld", kanabo, c => { c.displayName = "Bandit"; c.health = 85f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .5f; c.reactionTime = .25f; c.feintChance = .10f; c.flowChance = .2f; c.minPause = 2.4f; c.maxPause = 4.4f; c.opportunism = 4f; c.flanks = .9f; }), body, typeof(Bandit), hakama: linen);
+            MakePerson("BanditBoss", "BanditBoss", MakeCharacter("BanditBoss", nodachi, c => { c.displayName = "Leader of the bandits"; c.health = 110f; c.heals = 0f; c.yieldsBelow = .25f; c.guardSkill = .6f; c.feintChance = .14f; c.flowChance = .45f; c.minPause = 1.0f; c.maxPause = 2.4f; }), body, typeof(Bandit), hakama: cotton, gear: root => Gear.Mask(root, "OniMask"));
             MakeVillager("Farmer", body, linen, .96f, 9f);
             MakeVillager("Weaver", body, cotton, .92f, 1f);
             MakeVillager("Merchant", body, cotton, .97f, 2f);
@@ -45,7 +50,33 @@ namespace Game.EditorTools
             AssetDatabase.SaveAssets();
             Props.MakeQuilt();
             MakeScenery();
+            MakeStrawMan(katana);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>He is a fighter with his arms for a weapon: slow, so that the blow can be seen coming, and it only shoves.</summary>
+        private static void MakeStrawMan(WeaponDefinition katana)
+        {
+            var arms = ScriptableObject.CreateInstance<WeaponDefinition>();
+            (arms.bladePrefab, arms.scabbardPrefab, arms.bladeLength) = (katana.bladePrefab, katana.scabbardPrefab, 1.14f);
+            (arms.damage, arms.thrustDamage, arms.guardPressure, arms.staminaCost) = (0f, 0f, 3f, 0f);
+            (arms.windup, arms.flowWindup, arms.loadedWindup, arms.strike, arms.recovery) = (1.05f, 1.05f, 1.05f, .46f, .8f);
+            arms = Paths.Save(arms, Paths.Data + "/StrawArms.asset");
+            CharacterDefinition straw = MakeCharacter("StrawMan", arms, c => { c.displayName = "Straw man"; c.bleeds = false; c.health = c.balance = c.stamina = 1e6f; });
+            var root = new GameObject("Straw man") { layer = Layers.CharacterIndex };
+            var capsule = root.AddComponent<CharacterController>();
+            (capsule.height, capsule.radius, capsule.center) = (1.6f, .22f, new Vector3(0f, .85f, 0f));
+            root.AddComponent<CharacterMotor>();
+            Paths.Wire(root.AddComponent<Combatant>(), ("definition", straw));
+            var turns = new GameObject("Turns").transform;
+            turns.SetParent(root.transform, false);
+            PrefabUtility.InstantiatePrefab(Props.Load("StrawMan"), turns);
+            Paths.Wire(root.AddComponent<StrawMan>(), ("turns", turns));
+            var seen = root.AddComponent<LODGroup>();
+            seen.SetLODs(new[] { new LOD(.02f, turns.GetComponentsInChildren<Renderer>()) });
+            (seen.fadeMode, seen.animateCrossFading) = (LODFadeMode.CrossFade, true);
+            seen.RecalculateBounds();
+            SavePrefab(root, "PracticeMan");
         }
 
         private static WeaponDefinition MakeKatana()
@@ -54,6 +85,26 @@ namespace Game.EditorTools
             definition.bladePrefab = Wrap("Katana");
             definition.scabbardPrefab = Wrap("Saya");
             return Paths.Save(definition, Paths.Data + "/Katana.asset");
+        }
+
+        /// <summary>A club of oak and iron. It is slow, but no guard stands firm against it. It has no scabbard.</summary>
+        private static WeaponDefinition MakeKanabo()
+        {
+            var w = ScriptableObject.CreateInstance<WeaponDefinition>();
+            (w.bladePrefab, w.bladeLength, w.leftGrip) = (Wrap("Kanabo"), .86f, .27f);
+            (w.damage, w.thrustDamage, w.guardPressure, w.staminaCost) = (13f, 7f, 25f, 25f);
+            (w.windup, w.flowWindup, w.loadedWindup, w.strike, w.recovery) = (.80f, .66f, .62f, .28f, .85f);
+            return Paths.Save(w, Paths.Data + "/Kanabo.asset");
+        }
+
+        /// <summary>A sword a hand and a half longer than others, on a long handle.</summary>
+        private static WeaponDefinition MakeNodachi()
+        {
+            var w = ScriptableObject.CreateInstance<WeaponDefinition>();
+            (w.bladePrefab, w.scabbardPrefab, w.bladeLength, w.leftGrip) = (Wrap("Nodachi"), Wrap("NodachiSaya"), .90f, .285f);
+            (w.damage, w.thrustDamage, w.guardPressure, w.staminaCost) = (14f, 14f, 22f, 18f);
+            (w.windup, w.flowWindup, w.loadedWindup, w.strike, w.recovery) = (.56f, .42f, .38f, .24f, .52f);
+            return Paths.Save(w, Paths.Data + "/Nodachi.asset");
         }
 
         /// <summary>Puts a weapon model under a root whose +Z runs along the blade.</summary>
@@ -191,7 +242,7 @@ namespace Game.EditorTools
             SavePrefab(root, name);
         }
 
-        private static void MakePerson(string name, string model, CharacterDefinition definition, RuntimeAnimatorController controller, System.Type mind, string suit = null, FabricDefinition hakama = null)
+        private static void MakePerson(string name, string model, CharacterDefinition definition, RuntimeAnimatorController controller, System.Type mind, string suit = null, FabricDefinition hakama = null, System.Action<GameObject> gear = null)
         {
             GameObject root = MakeBody(name, model, controller, 1f, out Animator animator);
             if (suit != null)
@@ -210,7 +261,10 @@ namespace Game.EditorTools
             source.maxDistance = 30f;
             source.playOnAwake = false;
             Paths.Wire(root.AddComponent<CharacterSounds>(), ("steps", Sounds("step_0", "step_1", "step_2")), ("swings", Sounds("swing_0", "swing_1")), ("draw", Sound("draw")));
+            Paths.Wire(root.AddComponent<Kicker>(), ("thud", Sound("straw_thud")));
+            if (mind == typeof(Bandit)) Paths.Wire(root.AddComponent<Bleeding>(), ("blood", ArtSetup.Material("blood_on_ground")));
             root.AddComponent(mind);
+            gear?.Invoke(root);
             SavePrefab(root, name);
         }
 
@@ -229,7 +283,7 @@ namespace Game.EditorTools
             foreach (string rock in new[] { "Rock0", "Rock1", "Rock2" }) Scenery(rock, .06f, .02f, MeshShape);
             Scenery("House", .08f, .01f, MeshShape);
             Scenery("Minka", .16f, .008f, null);
-            foreach (string house in new[] { "Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn" }) Scenery(house, .16f, .008f, null);
+            foreach (string house in new[] { "Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse" }) Scenery(house, .16f, .008f, null);
             Scenery("Bench", .06f, .017f, null);
             foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .073f, .02f, null);
             Scenery("CageCart", .073f, .015f, null);

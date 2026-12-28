@@ -13,7 +13,7 @@ namespace Game
     {
         private const float LookAgain = .2f;
         /// <summary>How far the crack has come after the first man, a part of the blade.</summary>
-        private const float FirstCrack = .56f, Ember = .035f;
+        internal const float FirstCrack = .56f, Ember = .035f;
 
         [SerializeField] private PlayerController player;
         [SerializeField] private GameSession session;
@@ -35,6 +35,7 @@ namespace Game
         private SwordCloth _wrapped;
         private SwordMark _mark;
         private SwordBlood _blood;
+        private SwordThirst _thirst;
         private EnemyController _jubei;
         private Combatant _jubeiBody;
         private AudioSource _inside;
@@ -105,6 +106,7 @@ namespace Game
             _inside.ignoreListenerVolume = true; // it is not heard with the ears
             _inside.playOnAwake = false;
             _blood = SwordBlood.On(_body, wetBlood, drip, _inside);
+            _thirst = SwordThirst.On(player, _mark, _blood, _inside, new SwordThirst.Sounds { Rises = bloodRises, Heartbeat = heartbeat }, Ember);
 
             _jubei.gameObject.SetActive(false);
             foreach (VillagerMind who in VillagerMind.All) who.Speak(Scene.Village);
@@ -134,7 +136,6 @@ namespace Game
             _jubeiBody.Fighter.Died += _story.JubeiDied;
             session.WokeUp += _story.FightBrokenOff;
             session.WokeUp += CleanBlade;
-            Combatant.BladeContact += OnContact;
             talk.Finished += OnTalked;
             talk.Said += OnSaid;
             talk.Taken += Take;
@@ -513,19 +514,7 @@ namespace Game
 
         private float _enough;
 
-        /// <summary>The blade is wet from a cut and drips, until it is clean again.</summary>
-        private void OnContact(Combatant striker, Combatant victim, StrikeOutcome outcome, Vector3 point)
-        {
-            if (striker != _self || outcome != StrikeOutcome.Hit && outcome != StrikeOutcome.Decisive) return;
-            _mark.Blood = Mathf.Min(1f, _mark.Blood + (outcome == StrikeOutcome.Hit ? .45f : .7f));
-            _blood.Rate = 1.2f * _mark.Blood;
-        }
-
-        private void CleanBlade()
-        {
-            _mark.Blood = 0f;
-            _blood.Clean();
-        }
+        private void CleanBlade() => _thirst.Clean();
 
         /// <summary>The sound goes away, the sword drinks (<see cref="SwordWakes"/>), and somebody speaks.</summary>
         private IEnumerator Awakening()
@@ -637,7 +626,6 @@ namespace Game
 
         private void OnDestroy()
         {
-            Combatant.BladeContact -= OnContact;
             Saved.Hush = 1f;
         }
     }

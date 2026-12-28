@@ -146,6 +146,64 @@ namespace Game.Tests
             finally { Undress(person); }
         }
 
+        /// <summary>Struck down, dead on the ground, dragged, set against the wheel, and the one who drags.</summary>
+        [Test]
+        public void TheWounded_AndWhoDragsHim_AreHumanlyPossible_AndAboveTheGround([Values("falls", "dies", "raised", "leans", "hauls")] string what)
+        {
+            GameObject person = Dressed("Player");
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                var report = new System.Text.StringBuilder();
+                for (int i = 0; i <= 40; i++)
+                {
+                    float t = i / 40f, wave = Mathf.Sin(t * 25f);
+                    animator.Update(.05f);
+                    sword.Joints.Worst = 0f;
+                    Posture lies = Posture.StruckDown(1f, 0f, wave, wave), dragged = Posture.Dragged(wave);
+                    sword.OnTheGround = what != "hauls";
+                    sword.Show(what == "falls" ? Posture.StruckDown(t, 0f, wave, wave) : what == "dies" ? Posture.StruckDown(1f, t, 0f, 0f) : what == "raised" ? Posture.Lerp(lies, dragged, t)
+                        : what == "leans" ? Posture.SetAgainst(dragged, Posture.Against(0f, 0f, wave), t) : Posture.Hauling(t * 1.3f, new Vector3(-.2f, .44f, .36f), new Vector3(.2f, .44f, .36f), Mathf.Min(1f, t * 3f)), 1f);
+                    // On the ground the stop of the shoulder shapes the arms; the legs that fold in the end are Posture.CrossLegged.
+                    if (what == "leans" && t > .5f) break;
+                    if (sword.Joints.Worst > 12f && !(what != "hauls" && sword.Joints.WorstJoint.ToString().Contains("Arm"))) report.Append($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at {t:0.00}; ");
+                    foreach (HumanBodyBones bone in new[] { HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot, HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm })
+                    {
+                        float high = person.transform.InverseTransformPoint(animator.GetBoneTransform(bone).position).y;
+                        if (high < .02f) report.Append($"{bone} is {high:0.00} m high at {t:0.00}; ");
+                    }
+                }
+                Assert.That(report.ToString(), Is.Empty);
+            }
+            finally { Undress(person); }
+        }
+
+        [Test]
+        public void WindingUpTheStrawMan_IsHumanlyPossible_AndTheHandStaysOnTheHandle()
+        {
+            GameObject person = Dressed("Player");
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                var report = new System.Text.StringBuilder();
+                for (int i = 0; i <= 160; i++)
+                {
+                    float t = i / 160f;
+                    animator.Update(.03f);
+                    sword.Joints.Worst = 0f;
+                    Vector3 handle = Winder.Handle(360f * Winding.Round(t));
+                    sword.Show(Posture.Winding(t, handle), Winding.Weight(t));
+                    if (sword.Joints.Worst > 12f) report.AppendLine($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at {t:0.00}");
+                    float far = Vector3.Distance(person.transform.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal).position), handle);
+                    if (t > Winding.Grips && t < Winding.Turned && far > .075f) report.AppendLine($"the hand is {far:0.000} m from the handle at {t:0.00}");
+                }
+                Assert.That(report.ToString(), Is.Empty);
+            }
+            finally { Undress(person); }
+        }
+
         [Test]
         public void BendingDown_IsHumanlyPossible_AndTheHandReachesTheGround()
         {

@@ -132,7 +132,13 @@ namespace Game
             yield return new WaitForSecondsRealtime(3f);
             var night = FindFirstObjectByType<Prologue>();
             Check(night != null, "the night at the gate");
-            for (int i = 0; night != null && i < 40; i++) { yield return Shoot($"prologue_{i:00}"); yield return new WaitForSecondsRealtime(1.3f); }
+            Transform boy = night == null ? null : Array.Find(night.GetComponentsInChildren<VillagerBody>(), who => who.name.StartsWith("YoungRen")).transform;
+            for (int i = 0; night != null && i < 104; i++)
+            {
+                if (i % 3 == 0) yield return Shoot($"prologue_{i:000}");
+                if (i > 30) Around($"boy_{i:000}", boy, i < 60 ? 1.7f : 1.2f, i < 60 ? .3f : 1.4f, 1.3f, i > 80 && i < 92 ? .7f : 1.05f); // his hands: at the gate from the side, with the sword from ahead
+                yield return new WaitForSecondsRealtime(.48f);
+            }
             yield return new WaitForSecondsRealtime(.6f);
             for (float t = 0f; player.StandsStill && t < 20f; t += Time.unscaledDeltaTime) yield return null;
             Check(!player.StandsStill && FindFirstObjectByType<Prologue>() == null && RenderSettings.fogDensity < .02f, "ten years later, and it is day");
@@ -224,6 +230,8 @@ namespace Game
             {
                 yield return Converse(who);
                 if (who != "Jinbei") continue;
+                // The key may have reached somebody who stood near: he is heard to the end.
+                for (int i = 0; i < 40 && player.Partner != null; i++) { player.AskToTalk(); yield return new WaitForSecondsRealtime(1.3f); }
                 yield return Go(StoryPlace.Find("Square").transform.position, 1f, 20f, "away from the stall");
                 _looksAt = StoryPlace.Find("RedCloth").transform.position;
                 yield return new WaitForSecondsRealtime(1.5f);

@@ -21,8 +21,15 @@ namespace Game
 
         [Header("Its map")]
         public Texture2D map;
+        [Tooltip("The names of the landmarks written by hand, one after the other.")] public Texture2D mapNames;
         [Tooltip("The south-western corner of the map, and how long a side of it is.")] public Vector2 mapCorner;
         public float mapWide;
         public Landmark[] landmarks = new Landmark[0];
+
+        /// <summary>A name has so much room on that sheet, in points, and there is room for so many.</summary>
+        public const float NameWide = 320f, NameHigh = 40f;
+        public const int NamesInAll = 16;
+        /// <summary>Where the name of a landmark stands on the sheet, 0..1.</summary>
+        public static Rect NameAt(int index) => new Rect(index % 2 * .5f, index / 2 / (NamesInAll * .5f), .5f, 1f / (NamesInAll * .5f));
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>The body as capsules that follow the bones, so a cut to the leg is a cut to the leg.</summary>
-    public sealed class HurtBody : MonoBehaviour
+    public sealed class HurtBody : MonoBehaviour, ITouchable
     {
         private struct Part
         {
@@ -45,6 +45,19 @@ namespace Game
                 point = at;
             }
             return deepest > 0f;
+        }
+
+        /// <summary>The bone an arrow sticks in that came in here.</summary>
+        public Transform Nearest(Vector3 point)
+        {
+            Transform best = transform;
+            float nearest = float.MaxValue;
+            foreach (Part part in _parts)
+            {
+                float d = BladeGeometry.SegmentDistance(point, point, part.From.position, part.To.position, out _);
+                if (d < nearest) (nearest, best) = (d, part.From);
+            }
+            return best;
         }
 
         private Part Make(HumanBodyBones from, HumanBodyBones to, float radius, BodyZone zone) => new Part

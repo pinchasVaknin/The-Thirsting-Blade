@@ -15,13 +15,14 @@ namespace Game
             "The mouse is your sword hand: the blade guards wherever you hold it\n" +
             "Hold left button and sweep to cut in any direction     Quick click  Thrust\n" +
             "Right button  Pull back a cut\n" +
-            "WASD  Move     Shift  Run     Space  Dodge\n" +
+            "WASD  Move     Shift  Run     Space  Dodge     Q  Kick\n" +
             "E  Talk, sit down     R  Draw sword     M  Map     H  Hide help     Esc  Pause";
 
         [SerializeField] private Combatant player;
         [SerializeField] private Camera view;
         [SerializeField] private Material life;
-        [SerializeField] private Sprite way;
+        [SerializeField] private TextAsset shards;
+        [SerializeField] private Sprite way, book;
         [SerializeField] private Sprite[] found;
 
         private Image _wound, _fade, _mark;
@@ -31,8 +32,10 @@ namespace Game
         private Text _tale, _taleBelow;
         private bool _telling;
         private TaskPanel _tasks;
+        private LessonPanel _lesson;
         private LifeSword _life;
         private WayMark[] _ways;
+        private WayMark _learn;
         private FoundCard _found;
         private readonly StoryPlace[] _goals = new StoryPlace[2];
         private Image _above, _below, _skip;
@@ -65,6 +68,14 @@ namespace Game
 
         /// <summary>Where it is, for the map; null for nothing.</summary>
         public System.Collections.Generic.IReadOnlyList<StoryPlace> Goals => _goals;
+
+        /// <summary>Where something can be learned, whatever the story wants; null when there is nothing.</summary>
+        public StoryPlace Learns { get; set; }
+
+        /// <summary>The lesson that is going on; null for none.</summary>
+        public Lesson Lesson { get => _lesson.Lesson; set => _lesson.Lesson = value; }
+
+        public bool LessonRunDown { set => _lesson.RunDown = value; }
 
         /// <summary>What he has just found.</summary>
         public void Found(params Find[] finds) => _found.Show(finds);
@@ -122,6 +133,8 @@ namespace Game
             _tasks.Tick(dt, busy);
             _found.Tick(dt, away);
             for (int i = 0; i < _ways.Length; i++) _ways[i].Tick(dt, _goals[i], view, player.transform.position, away || player.Target != null);
+            _learn.Tick(dt, Learns, view, player.transform.position, away || player.Target != null);
+            _lesson.Tick(dt, away);
             if (player.Fighter == null) return;
 
             Fighter me = player.Fighter;
@@ -162,7 +175,8 @@ namespace Game
             _mark.color = new Color(1f, .90f, .78f, 0f);
 
             _ways = new[] { new WayMark(transform, way), new WayMark(transform, way) };
-            _life = new LifeSword(transform, life);
+            _learn = new WayMark(transform, book, 4.9f);
+            _life = new LifeSword(transform, life, shards);
             _above = BandAt(1f);
             _below = BandAt(0f);
             _help = Label(Controls, 21, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-36f, 30f), new Vector2(1100f, 200f));
@@ -176,6 +190,7 @@ namespace Game
             _skip.rectTransform.anchorMin = _skip.rectTransform.anchorMax = new Vector2(.5f, 0f);
             _skip.rectTransform.anchoredPosition = new Vector2(0f, 22f);
             _tasks = new TaskPanel(this);
+            _lesson = new LessonPanel(this);
             _found = new FoundCard(this, HazeSprite(), found);
             _fade = Picture(transform, null, Vector2.zero);
             _fade.color = Color.black;

@@ -1,0 +1,247 @@
+using System;
+using System.Collections;
+using Game.Core;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Game
+{
+    /// <summary>
+    /// "-bandits": three men and a cart in the clearing, to try a fight against several. Not a part of the story yet.
+    /// It puts them there, begins the fight, and says what can be done with them afterwards: tie, search, take the bow; a cut kills.
+    /// </summary>
+    [DefaultExecutionOrder(115)] // the ropes after the bodies
+    public sealed class Ambush : MonoBehaviour
+    {
+        private const float Begins = 11f, Near = 1.75f, Before = .82f;
+        private const int Arrows = 12;
+
+        [SerializeField] private PlayerController player;
+        [SerializeField] private RegionStreamer streamer;
+        [SerializeField] private GameSession session;
+        [SerializeField] private TalkDirector talk;
+        [SerializeField] private Hud hud;
+        [SerializeField] private Menu menu;
+        [SerializeField] private GameObject cart, bow, ropeTurn, ropeKnot;
+        [SerializeField] private GameObject[] men;
+        [SerializeField] private AudioClip pulls, drip, bloodRises, heartbeat;
+        [SerializeField] private Material crack, wetBlood;
+
+        // Where they sit, seen from the cart: against the one wheel, against the other, against the side of the bed.
+        private static readonly Vector3[] Seats = { new Vector3(.97f, 0f, -.25f), new Vector3(-.97f, 0f, -.25f), new Vector3(.86f, 0f, .66f) };
+        private static readonly float[] SeatYaws = { 90f, -90f, 90f };
+        // Where they stand when he comes, and where he comes from.
+        private static readonly Vector3[] Stands = { new Vector3(-1.5f, 0f, -.4f), new Vector3(1.6f, 0f, .2f), new Vector3(.5f, 0f, 4.4f) };
+        private static readonly Vector3 CartAt = new Vector3(-3.6f, 0f, 3.6f), Comes = new Vector3(0f, 0f, -12.5f);
+        private const float CartYaw = 25f;
+        private static readonly int[] Coins = { 14, 9, 46 };
+
+        private readonly Bandit[] _men = new Bandit[3];
+        private readonly Transform[,] _ropes = new Transform[3, Core.Tying.Turns + 1];
+        private readonly Tying _tying = new Tying();
+        private CameraRig _rig;
+        private Band _band;
+        private Bow _bow;
+        private Bandit _near, _tied, _toTie;
+        private Combatant _self;
+        private SwordAnimator _body;
+        private bool _begun, _ready, _bowTaken;
+        private float _size;
+
+        public Band Band => _band;
+        public SwordThirst Thirst { get; private set; }
+        public Bandit[] Men => _men;
+        public Bow Bow => _bow;
+        public Pack Pack { get; } = new Pack();
+        public bool Ready => _ready;
+        public Transform Cart { get; private set; }
+
+        public static bool Asked => Array.Exists(Environment.GetCommandLineArgs(), a => a == "-bandits" || a == "-banditcheck");
+
+        private void Awake()
+        {
+            if (!Asked) { enabled = false; return; }
+            _tying.Round += n => { if (n <= Core.Tying.Turns) _ropes[Index(_tied), n - 1].gameObject.SetActive(true); };
+            _tying.Tight += () =>
+            {
+                _ropes[Index(_tied), Core.Tying.Turns].gameObject.SetActive(true);
+                _tied.Tie();
+                AudioSource.PlayClipAtPoint(pulls, _tied.SeatAt + Vector3.up * .5f, .5f);
+            };
+            StartCoroutine(Prepare());
+        }
+
+        private int Index(Bandit one) => Array.IndexOf(_men, one);
+
+        private static Vector3 Ground(Vector3 at) =>
+            Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 9f, Layers.Scenery, QueryTriggerInteraction.Ignore) ? hit.point : at;
+
+        private IEnumerator Prepare()
+        {
+            while (!streamer.Ready || !player.isActiveAndEnabled) yield return null;
+            _self = player.GetComponent<Combatant>();
+            _body = player.GetComponent<SwordAnimator>();
+            _size = player.GetComponentInChildren<Animator>().transform.lossyScale.y;
+            foreach (EnemyController other in FindObjectsByType<EnemyController>(FindObjectsSortMode.None)) other.gameObject.SetActive(false);
+            Vector3 middle = StoryPlace.Find("EmptyClearing").transform.position;
+
+            Vector3[] stands = Array.ConvertAll(Stands, s => Ground(middle + s));
+            Vector3 comes = Ground(middle + Comes);
+            Quaternion way = Quaternion.Euler(0f, CartYaw, 0f);
+            Vector3 cartAt = Ground(middle + CartAt);
+            Vector3[] seats = Array.ConvertAll(Seats, s => Ground(cartAt + way * s));
+            Cart = Instantiate(cart, cartAt, way).transform;
+            var hole = Cart.gameObject.AddComponent<NavMeshObstacle>();
+            (hole.shape, hole.center, hole.size, hole.carving) = (NavMeshObstacleShape.Box, new Vector3(0f, .5f, .4f), new Vector3(1.4f, 1f, 3.4f), true);
+
+            _band = new Band(2);
+            _bow = Instantiate(bow).GetComponent<Bow>();
+            for (int i = 0; i < 3; i++)
+            {
+                _men[i] = Instantiate(men[i], stands[i], Quaternion.LookRotation(Vector3.ProjectOnPlane(comes - stands[i], Vector3.up))).GetComponent<Bandit>();
+                _men[i].name = men[i].name;
+                _men[i].Join(_band, seats[i], way * Quaternion.Euler(0f, SeatYaws[i], 0f), i == 2 ? _bow : null);
+                for (int k = 0; k <= Core.Tying.Turns; k++)
+                {
+                    _ropes[i, k] = Instantiate(k < Core.Tying.Turns ? ropeTurn : ropeKnot).transform;
+                    _ropes[i, k].gameObject.SetActive(false);
+                }
+            }
+            Quaternion looks = Quaternion.LookRotation(Vector3.ProjectOnPlane(middle - comes, Vector3.up));
+            session.WakeAt(comes, looks);
+            _self.Motor.Teleport(comes + Vector3.up * .04f, looks);
+            _rig = FindFirstObjectByType<CameraRig>();
+            _rig.LookAlong(looks.eulerAngles.y);
+            session.WokeUp += Again;
+            // As it is after the first chapter: the sword has woken.
+            var inside = gameObject.AddComponent<AudioSource>();
+            (inside.ignoreListenerVolume, inside.playOnAwake) = (true, false);
+            SwordMark mark = SwordMark.On(_body, crack);
+            (mark.Grown, mark.Heat) = (StoryDirector.FirstCrack, StoryDirector.Ember);
+            Thirst = SwordThirst.On(player, mark, SwordBlood.On(_body, wetBlood, drip, inside), inside, new SwordThirst.Sounds { Rises = bloodRises, Heartbeat = heartbeat }, StoryDirector.Ember);
+            talk.AsideTaken += Take;
+            player.InsteadOfACut = Finishes;
+            menu.MayPause = true;
+            _ready = true;
+        }
+
+        /// <summary>He was beaten and wakes up: they stand there as before.</summary>
+        private void Again()
+        {
+            _band.Begin();
+            (_begun, _toTie, _tied) = (false, null, null);
+            Thirst.Clean();
+            foreach (Bandit one in _men) one.Again();
+            foreach (Transform rope in _ropes) rope.gameObject.SetActive(false);
+        }
+
+        private void Update()
+        {
+            if (!_ready) return;
+            if (_begun && _self.Fighter.IsDead) { foreach (Bandit one in _men) one.StandDown(); return; }
+            if (!_begun && !_self.Fighter.IsDead)
+                foreach (Bandit one in _men) if (one.Self.DistanceTo(_self) < Begins) { Begin(); break; }
+            if (_band.IsOver)
+                foreach (Bandit one in _men) if (one.Lies || one.Sits) one.Self.Spared = false; // now it is for him to decide
+            if (_tied != null)
+            {
+                _tied.Bound = Mathf.MoveTowards(_tied.Bound, 1f, Time.deltaTime / .8f);
+                if (!player.Works) { if (!_tied.Tied) Unbind(_tied); _tied = null; }
+            }
+            if (_toTie != null && !player.Labours) { TieUp(_toTie); _toTie = null; }
+            Offer();
+        }
+
+        private void Begin()
+        {
+            _begun = true;
+            foreach (Bandit one in _men) one.Attack(_self);
+        }
+
+        private void Unbind(Bandit one)
+        {
+            one.Bound = 0f;
+            for (int k = 0; k <= Core.Tying.Turns; k++) _ropes[Index(one), k].gameObject.SetActive(false);
+        }
+
+        private bool BowIsNear => !_bowTaken && _bow.Lies && Flat(_bow.Place) < Near;
+        private float Flat(Vector3 at) => Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude;
+
+        private static Vector3 Lies(Bandit one) => one.Sits ? one.SeatAt : one.Place;
+
+        private void Offer()
+        {
+            _near = null;
+            string what = "";
+            if (_band.IsOver && !player.Works && !player.Labours && !player.PicksUp && _self.Target == null && !_self.Fighter.IsDead)
+            {
+                float nearest = Near;
+                foreach (Bandit one in _men)
+                {
+                    bool gone = one.Self.Fighter.IsDead;
+                    if (!gone && !one.Sits && !one.Lies || gone && one.Searched) continue;
+                    float away = Flat(Lies(one));
+                    if (away < nearest) (nearest, _near) = (away, one);
+                }
+                if (_near != null) what = (_near.Searched ? "" : _near.Self.Fighter.IsDead || _near.Tied ? "E  Search him" : "E  Tie him to the cart") + (_near.Self.Fighter.IsDead ? "" : _near.Searched ? "Left button  Finish him" : "     Left button  Finish him");
+                if (BowIsNear && (_near == null || Flat(_bow.Place) < nearest)) (_near, what) = (null, "E  Take the bow and quiver");
+            }
+            talk.OfferAside(this, what);
+        }
+
+        /// <summary>A cut beside somebody who lies there, or sits at the cart, is the last thrust: also when he was spared before.</summary>
+        private bool Finishes()
+        {
+            if (!_band.IsOver) return false;
+            Bandit him = null;
+            float nearest = Near + .15f;
+            foreach (Bandit one in _men)
+                if ((one.Lies || one.Sits) && one.Self.Fighter.IsBeaten && Flat(Lies(one)) < nearest) (nearest, him) = (Flat(Lies(one)), one);
+            return him != null && player.Begin(new Finisher(player, _body, him, Thirst, _rig, hud), true);
+        }
+
+        private void Take()
+        {
+            if (!talk.IsAsideOf(this)) return;
+            if (_near == null)
+            {
+                if (BowIsNear) player.PickUp(_bow.Place, () => { _bowTaken = true; _bow.GiveTo(_body, false); Pack.TakeBow(Arrows); }, () => hud.Found(Find.Bow, Find.Arrows(Arrows)));
+                return;
+            }
+            Bandit one = _near;
+            if (one.Searched) return;
+            if (!one.Self.Fighter.IsDead && !one.Tied) 
+            {
+                // The two who sit on the same side leave no room between them: Ren steps away to the outer side.
+                if (one.Sits) TieUp(one);
+                else player.Begin(new Drag(_self, _body, one, hud, one == _men[2] ? -1f : 1f, () => _toTie = one));
+                return;
+            }
+            Vector3 at = Lies(one);
+            if (one.Sits) at += one.SeatWay * Vector3.forward * .22f;
+            int coins = Coins[Index(one)];
+            player.PickUp(at, () => one.Searched = true, () => { Pack.TakeCoins(coins); hud.Found(Find.Coins(coins)); });
+        }
+
+        private void TieUp(Bandit one)
+        {
+            Vector3 ahead = one.SeatWay * Vector3.forward, stand = Ground(one.SeatAt + ahead * Before);
+            Vector3 chest = new Vector3(0f, .60f, Before - .10f) / _size;
+            if (player.Work(_tying, stand, -ahead, () => Posture.Tying(_tying.Progress, chest), () => Core.Tying.Weight(_tying.Progress))) _tied = one;
+        }
+
+        /// <summary>The rope lies round the chest, wherever the chest is.</summary>
+        private void LateUpdate()
+        {
+            if (!_ready) return;
+            for (int i = 0; i < 3; i++)
+                for (int k = 0; k <= Core.Tying.Turns; k++)
+                {
+                    if (!_ropes[i, k].gameObject.activeSelf) continue;
+                    bool knot = k == Core.Tying.Turns;
+                    _men[i].Body.Worn(true, new Vector3(knot ? .05f : 0f, knot ? 1.21f : 1.14f + .065f * k, knot ? .185f : 0f), Quaternion.Euler(0f, 0f, knot ? 0f : (k - 1) * 3f), out Vector3 at, out Quaternion turn);
+                    _ropes[i, k].SetPositionAndRotation(at, turn);
+                }
+        }
+    }
+}

@@ -133,7 +133,7 @@ namespace Game.Tests
 
         /// <summary>Every guard and every moment of every cut must be something a human body can do.</summary>
         [Test]
-        public void EverySwordPose_IsHumanlyPossible([Values("Body", "Player")] string prefab)
+        public void EverySwordPose_IsHumanlyPossible([Values("Body", "Player", "BanditOld", "BanditBoss")] string prefab)
         {
             GameObject person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/{prefab}.prefab"));
             try
@@ -165,6 +165,42 @@ namespace Game.Tests
                     sword.Show(raised);
                     if (sword.Joints.Worst > 16f) report.AppendLine($"beheld {step * 10}%: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
                     worst = Mathf.Max(worst, sword.Joints.Worst);
+                }
+                for (int step = 0; step <= 10; step++)
+                {
+                    animator.Update(.02f);
+                    sword.Joints.Worst = 0f;
+                    SwordPose rests = SwordPose.Blend(SwordPoses.Ready, SwordPoses.Shouldered, step / 10f);
+                    rests.Free = 1f;
+                    sword.Show(rests);
+                    if (sword.Joints.Worst > 16f) report.AppendLine($"to the shoulder {step * 10}%: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
+                    worst = Mathf.Max(worst, sword.Joints.Worst);
+                }
+                // Into somebody who sits: drawn back beside the ribs, and forward and down.
+                for (int step = 0; prefab == "Player" && step <= 20; step++)
+                {
+                    float back = step <= 10 ? step / 10f : 2f - step / 10f;
+                    animator.Update(.02f);
+                    sword.Joints.Worst = 0f;
+                    sword.Crouches = .08f * (1f - back);
+                    SwordPose ahead = SwordPoses.StabAhead(new Vector3(0f, .46f, 1.02f), .1f, .72f, back);
+                    sword.Show(step <= 10 ? SwordPose.Blend(SwordPoses.Ready, SwordPoses.StabAhead(new Vector3(0f, .46f, 1.02f), .1f, .72f, 1f), back) : ahead);
+                    if (sword.Joints.Worst > 16f) report.AppendLine($"ahead {step}, drawn back {back:0.0}: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
+                    worst = Mathf.Max(worst, sword.Joints.Worst);
+                }
+                // The last thrust: the hands turn, the sword goes up, and down into him.
+                for (int step = 0; prefab == "Player" && step <= 30; step++)
+                {
+                    float turns = Mathf.Clamp01(step / 10f), over = Mathf.Clamp01(step / 10f - 1f), raised = 1f - Mathf.Clamp01(step / 10f - 2f);
+                    animator.Update(.02f);
+                    sword.Joints.Worst = 0f;
+                    sword.Crouches = .08f * (1f - raised);
+                    sword.Knife = turns;
+                    SwordPose stab = SwordPose.Blend(SwordPoses.Changing, SwordPoses.Stab(new Vector3(0f, .13f, .70f), .13f, .72f, raised), over);
+                    sword.Show(stab);
+                    float off = Vector3.Distance(sword.Sword.position, person.transform.TransformPoint(stab.Guard));
+                    if (sword.Joints.Worst > 16f || off > .05f) report.AppendLine($"turned {turns:0.0} over {over:0.0} raised {raised:0.0}: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}, the guard {off * 100f:0} cm off");
+                    worst = Mathf.Max(worst, Mathf.Max(sword.Joints.Worst, off * 320f));
                 }
                 Assert.That(worst, Is.LessThanOrEqualTo(16f), report.ToString());
             }

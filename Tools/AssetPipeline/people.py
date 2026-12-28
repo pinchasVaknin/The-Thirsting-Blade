@@ -90,4 +90,26 @@ PEOPLE = {
         face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-rectangular": .5, "head-age-incr": .7, "l-cheek-volume-decr": .6, "r-cheek-volume-decr": .6, "l-cheek-bones-incr": .7, "r-cheek-bones-incr": .7, "nose-hump-incr": .4, "nose-scale-vert-incr": .3,
               "chin-prominent-incr": .3, "forehead-scale-vert-incr": .3, "l-eye-height2-decr": .4, "r-eye-height2-decr": .4, "eyebrows-angle-up": .2, "mouth-upperlip-volume-decr": .5, "mouth-lowerlip-volume-decr": .4},
         skin="old_asian_male", hair="ponytail01", brows="eyebrow009", hair_tint=(2.7, 2.65, 2.6), skin_tint=(.95, .93, .90), outfit=dict(cuff=1.08, sleeve=.60, hem=.015, flare=.95)),
+
+    # ---- the band on the road ----
+    # The one who strikes first: lean and young, a narrow face, hair cut with a knife.
+    "BanditYoung": dict(
+        build=dict(age=.50, muscle=.62, weight=.36, race=dict(asian=.92, caucasian=.08, african=0.0)),
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-invertedtriangular": .5, "l-cheek-volume-decr": .7, "r-cheek-volume-decr": .7, "l-cheek-bones-incr": .5, "r-cheek-bones-incr": .5, "chin-width-decr": .3, "chin-prominent-incr": .2,
+              "nose-hump-incr": .5, "nose-scale-vert-incr": .2, "eyebrows-angle-down": .6, "eyebrows-trans-down": .3, "mouth-angles-down": .3, "mouth-scale-horiz-incr": .25, "l-eye-height2-decr": .3, "r-eye-height2-decr": .3},
+        skin="young_asian_male", hair="short02", brows="eyebrow001", hair_tint=(.26, .22, .20), skin_tint=(.86, .76, .68), outfit=dict(cuff=.90, sleeve=.50, hem=.075, flare=.45)),
+
+    # The one who waits: past forty, thick in the neck and the belly, a flat broken nose.
+    "BanditOld": dict(
+        build=dict(age=.74, muscle=.72, weight=.82, race=dict(asian=.92, caucasian=.08, african=0.0)), flesh=1.2,
+        face={"neck-scale-vert-incr": .35, "neck-scale-horiz-incr": .6, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-square": .7, "head-fat-incr": .2, "chin-width-incr": .7, "chin-jaw-drop-incr": .2, "nose-width2-incr": .7, "nose-volume-incr": .4, "nose-hump-decr": .4,
+              "l-eye-bag-incr": .7, "r-eye-bag-incr": .7, "l-eye-height2-decr": .5, "r-eye-height2-decr": .5, "eyebrows-trans-down": .5, "eyebrows-trans-forward": .5, "mouth-angles-down": .5, "mouth-laugh-lines-in": .4},
+        skin="middleage_asian_male", hair="short04", brows="eyebrow012", hair_tint=(.42, .39, .37), skin_tint=(.80, .71, .64), outfit=dict(cuff=.92, sleeve=.54, hem=.06, flare=.55)),
+
+    # Their leader: strong and straight, hard cheekbones, greying hair tied back. He would rather shoot than fight.
+    "BanditBoss": dict(
+        build=dict(age=.70, muscle=.90, weight=.52, race=dict(asian=.88, caucasian=.12, african=0.0)), flesh=1.3,
+        face={"neck-scale-vert-incr": .40, "neck-scale-horiz-incr": .4, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-rectangular": .6, "chin-width-incr": .5, "chin-prominent-incr": .5, "l-cheek-bones-incr": .9, "r-cheek-bones-incr": .9, "l-cheek-volume-decr": .6, "r-cheek-volume-decr": .6,
+              "nose-hump-incr": .6, "nose-scale-vert-incr": .3, "l-eye-height2-decr": .55, "r-eye-height2-decr": .55, "eyebrows-trans-down": .55, "eyebrows-angle-down": .55, "eyebrows-trans-forward": .5, "mouth-angles-down": .5, "mouth-upperlip-volume-decr": .5},
+        skin="middleage_asian_male", hair="ponytail01", brows="eyebrow012", hair_tint=(.80, .77, .74), skin_tint=(.84, .75, .67), outfit=dict(cuff=1.0, sleeve=.54, hem=.03, flare=.80)),
 }

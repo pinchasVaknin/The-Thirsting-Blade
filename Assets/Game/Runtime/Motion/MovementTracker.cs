@@ -88,7 +88,7 @@ namespace Game
 
             if (handling) DrawPace = Clocked(now.SwordOut ? Movement.Draw : Movement.Sheathe, now.SwordOut ? now.Drawn : 1f - now.Drawn, dt);
             else if (!armed) Set(Movement.Stand, stand * ground, 0f);
-            else if (_state == CombatState.Idle || _state == CombatState.Dodge) Rest(now.HasTarget, stand * ground, by);
+            else if (_state == CombatState.Idle || _state == CombatState.Dodge || _state == CombatState.Kick) Rest(now.HasTarget, stand * ground, by);
             else if (_state == CombatState.Guard) Guard(fighter.Line, entered, by);
             else if (_state == CombatState.Stagger) Follow(fighter.IsOpen ? Movement.BalanceLost : Movement.Hit, 1f, entered, by);
             else Cut(fighter, now.Weapon, dt);

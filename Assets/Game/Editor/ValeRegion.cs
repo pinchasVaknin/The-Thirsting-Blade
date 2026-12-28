@@ -37,18 +37,34 @@ namespace Game.EditorTools
             Bake();
             Inhabitants.Settle(OnGround, OnGround(Trails.Camp.x, Trails.Camp.y));
             StoryPlaces.Set(OnGround, PathX, Clearing);
-            Chart.Draw(_terrain, p => Mathf.Min(PathDistance(p.x, p.y), Village.StreetDistance(p.x, p.y)));
+            RegionDefinition.Landmark[] names = Chart.Landmarks(Clearing, PathX);
+            Chart.Draw(_terrain, FromPath, names);
             string path = $"{Paths.Scenes}/{SceneName}.unity";
             EditorSceneManager.SaveScene(scene, path);
 
             var region = ScriptableObject.CreateInstance<RegionDefinition>();
             region.sceneName = SceneName;
-            Chart.Describe(region, Clearing, PathX);
+            Chart.Describe(region, names);
             Paths.Save(region, DefinitionPath);
         }
 
+        private static float FromPath(Vector2 p) => Mathf.Min(PathDistance(p.x, p.y), Village.StreetDistance(p.x, p.y));
+
+        /// <summary>Only the map, from the region as it was built last.</summary>
+        [MenuItem("Game/Redraw Map")]
+        public static void RedrawMap()
+        {
+            EditorSceneManager.OpenScene($"{Paths.Scenes}/{SceneName}.unity");
+            RegionDefinition.Landmark[] names = Chart.Landmarks(Clearing, PathX);
+            Chart.Draw(Object.FindFirstObjectByType<Terrain>(), FromPath, names);
+            var region = Paths.Load<RegionDefinition>(DefinitionPath);
+            Chart.Describe(region, names);
+            EditorUtility.SetDirty(region);
+            AssetDatabase.SaveAssets();
+        }
+
         // ------------------------------------------------ ground
-        private static float PathX(float z) => 8f * Mathf.Sin((z + 68f) * .045f);
+        internal static float PathX(float z) => 8f * Mathf.Sin((z + 68f) * .045f);
 
         private static float PathDistance(float x, float z)
         {

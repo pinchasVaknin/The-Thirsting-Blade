@@ -39,8 +39,8 @@ namespace Game
                 Vector3 a = Vector3.Lerp(_lastBase, bladeBase, t), b = Vector3.Lerp(_lastTip, tip, t);
                 foreach (Combatant other in Combatant.All)
                 {
-                    if (!_self.IsEnemyOf(other) || other.Fighter.IsDead || _self.DistanceTo(other) > 3f) continue;
-                    if (!FindContact(other, a, b, out BodyZone zone, out Vector3 point)) continue;
+                    if (!_self.CanCut(other) || _self.DistanceTo(other) > 3f) continue;
+                    if (!FindContact(_self, other, a, b, BladeThickness, out BodyZone zone, out Vector3 point)) continue;
                     _self.Strike(other, zone, point);
                     return;
                 }
@@ -48,13 +48,13 @@ namespace Game
         }
 
         /// <summary>Steel meets steel first when the opponent guards the right line; otherwise the blade reaches the body.</summary>
-        private bool FindContact(Combatant other, Vector3 a, Vector3 b, out BodyZone zone, out Vector3 point)
+        public static bool FindContact(Combatant striker, Combatant other, Vector3 a, Vector3 b, float thickness, out BodyZone zone, out Vector3 point)
         {
             zone = BodyZone.Torso;
-            bool guarded = other.Fighter.State == CombatState.Guard && BladeLines.Covers(other.Fighter.Line, _self.Fighter.Line);
+            bool guarded = other.Fighter.State == CombatState.Guard && BladeLines.Covers(other.Fighter.Line, striker.Fighter.Line);
             if (guarded && other.TryGetComponent(out SwordAnimator theirs) &&
-                BladeGeometry.SegmentDistance(a, b, theirs.BladeBase, theirs.BladeTip, out point) < BladeThickness) return true;
-            return other.GetComponent<HurtBody>().Touches(a, b, out zone, out point);
+                BladeGeometry.SegmentDistance(a, b, theirs.BladeBase, theirs.BladeTip, out point) < thickness) return true;
+            return other.GetComponent<ITouchable>().Touches(a, b, out zone, out point);
         }
     }
 }

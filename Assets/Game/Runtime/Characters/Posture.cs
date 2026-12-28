@@ -19,10 +19,12 @@ namespace Game
             public Quaternion Turn;
             /// <summary>Degrees the forearm turns the palm over.</summary>
             public float Palm;
+            /// <summary>How far the hand lies flat against something ahead: the wrist bent back, the palm to it, the fingers up. 0 as the arm hangs.</summary>
+            public float Flat;
 
             public static Limb Lerp(in Limb a, in Limb b, float t) => new Limb
             {
-                At = Vector3.Lerp(a.At, b.At, t), Bend = Vector3.Slerp(a.Bend, b.Bend, t), Turn = Quaternion.Slerp(a.Turn, b.Turn, t), Palm = Mathf.Lerp(a.Palm, b.Palm, t)
+                At = Vector3.Lerp(a.At, b.At, t), Bend = Vector3.Slerp(a.Bend, b.Bend, t), Turn = Quaternion.Slerp(a.Turn, b.Turn, t), Palm = Mathf.Lerp(a.Palm, b.Palm, t), Flat = Mathf.Lerp(a.Flat, b.Flat, t)
             };
         }
 
@@ -161,6 +163,174 @@ namespace Game
             float y = Mathf.Lerp(1.37f, 1.62f, up), z = Mathf.Lerp(.40f, .34f, up);
             p.LeftHand = Hand(-.27f, y, z, new Vector3(-.7f, -.8f, -.2f), 60f);
             p.RightHand = Hand(.27f, y, z, new Vector3(.7f, -.8f, -.2f), 60f);
+            return p;
+        }
+
+        /// <summary>Both hands flat against a door before him, the weight behind them.</summary>
+        public static Posture Pushing
+        {
+            get
+            {
+                Posture p = Upright;
+                (p.ChestPitch, p.HeadPitch, p.LeftCurl, p.RightCurl) = (20f, 8f, .05f, .05f);
+                p.LeftHand = Hand(-.17f, 1.22f, .47f, new Vector3(-.6f, -.9f, -.2f));
+                p.RightHand = Hand(.17f, 1.22f, .47f, new Vector3(.6f, -.9f, -.2f));
+                p.LeftHand.Flat = p.RightHand.Flat = 1f;
+                return p;
+            }
+        }
+
+        /// <summary>Winds something up with a handle before him: the course of <see cref="Game.Core.Winding"/>. The right hand goes round with the handle, and the body helps.</summary>
+        /// <param name="handle">Where it is held, seen from him.</param>
+        public static Posture Winding(float progress, Vector3 handle)
+        {
+            Posture p = Upright;
+            float takes = Between(progress, .02f, Core.Winding.Grips, Core.Winding.Turned, Core.Winding.Turned + .09f), low = Mathf.InverseLerp(1.16f, .84f, handle.y);
+            p.RightHand = Limb.Lerp(p.RightHand, Hand(handle.x + .045f, handle.y + .045f, handle.z - .075f, new Vector3(.9f, -.35f, -.35f), 60f), takes);
+            p.RightCurl = Mathf.Lerp(.25f, .85f, Rises(progress, Core.Winding.Grips - .05f, Core.Winding.Grips)) * takes;
+            p.ChestPitch += takes * Mathf.Lerp(9f, 21f, low);
+            p.HeadPitch += takes * 14f;
+            p.HipsPitch += takes * Mathf.Lerp(2f, 7f, low);
+            p.Hips += takes * new Vector3((handle.x - .02f) * .14f, -.035f * low, -.03f * low);
+            return p;
+        }
+
+        // ------------------------------------------------ the band on the road
+        /// <summary>Only the arms: the left hand pressed on a wound in the side, the right one hanging, the back bent over it.</summary>
+        public static readonly Posture Wounded = new Posture
+        {
+            ChestPitch = 19f, HeadPitch = 12f, LeftCurl = .35f, RightCurl = .4f,
+            LeftHand = Hand(.06f, 1.04f, .20f, new Vector3(-.8f, -.5f, -.1f), -50f), RightHand = Hand(.27f, .80f, .17f, new Vector3(.6f, 0f, -.8f))
+        };
+
+        private static readonly Posture Dropped = new Posture
+        {
+            Hips = new Vector3(0f, .15f, 0f), HipsPitch = -16f, ChestPitch = 8f, HeadPitch = 20f, LeftCurl = .35f, RightCurl = .1f,
+            LeftFoot = Foot(-.13f, .125f, .62f, new Vector3(-.25f, 1f, .5f), 0f, -10f), RightFoot = Foot(.15f, .125f, .66f, new Vector3(.3f, 1f, .5f), 0f, 14f),
+            LeftHand = Hand(.05f, .36f, .15f, new Vector3(-.9f, -.4f, .1f), -50f), RightHand = Hand(.33f, .10f, -.16f, new Vector3(.6f, 0f, -.8f), -50f)
+        };
+
+        /// <summary>Struck down: he drops on his seat, one hand on the wound, the other behind him, sinks back and lies there, one knee drawn up.</summary>
+        /// <param name="fallen">0 he sits, 1 he lies.</param>
+        /// <param name="breath">-1..1, heavy; the drawn-up leg does not lie still either.</param>
+        public static Posture StruckDown(float fallen, float dead, float breath, float writhes)
+        {
+            var hurt = new Posture
+            {
+                Hips = new Vector3(0f, .125f, 0f), HipsPitch = -87f, ChestPitch = -84f, HeadPitch = -66f, LeftCurl = .35f, RightCurl = .3f,
+                LeftFoot = Foot(-.13f, .115f, .47f, new Vector3(-.35f, 1f, .3f), -4f, -12f), RightFoot = Foot(.15f, .09f, .80f, new Vector3(.4f, 1f, 0f), -58f, 26f),
+                LeftHand = Hand(.02f, .285f, -.20f, new Vector3(-.8f, -.3f, .4f), -45f), RightHand = Hand(.38f, .10f, -.10f, new Vector3(1f, .1f, 0f), -20f)
+            };
+            hurt.ChestPitch += 2f * breath + 4f * writhes; hurt.HeadPitch += 6f * writhes;
+            hurt.LeftHand.At.y += .008f * breath; hurt.LeftFoot.At.z += .05f * writhes;
+            Posture gone = hurt;
+            (gone.HipsPitch, gone.ChestPitch, gone.HeadPitch, gone.LeftCurl) = (-88f, -88f, -76f, .25f);
+            gone.LeftFoot = Foot(-.14f, .09f, .80f, new Vector3(-.4f, 1f, 0f), -58f, -30f);
+            gone.LeftHand = Hand(-.38f, .10f, -.12f, new Vector3(-1f, .1f, 0f), -20f);
+            return Lerp(Dropped, Lerp(hurt, gone, dead), fallen);
+        }
+
+        /// <summary>Held up under the arms and pulled: he half sits, the heels drag, the head rolls.</summary>
+        public static Posture Dragged(float rolls) => new Posture
+        {
+            Hips = new Vector3(0f, .135f, 0f), HipsPitch = -52f, ChestPitch = -46f + 2f * rolls, HeadPitch = -8f + 9f * rolls, LeftCurl = .35f, RightCurl = .3f,
+            LeftFoot = Foot(-.11f, .09f, .78f, new Vector3(-.3f, 1f, .2f), -48f, -14f), RightFoot = Foot(.13f, .09f, .80f, new Vector3(.3f, 1f, .2f), -52f, 20f),
+            LeftHand = Hand(.03f, .33f, -.03f, new Vector3(-.8f, -.42f, .3f), -45f), RightHand = Hand(.36f, .11f, -.06f, new Vector3(.9f, -.1f, -.4f), -20f)
+        };
+
+        /// <summary>From being dragged to sitting against something: the knees come up first, then the legs fold.</summary>
+        public static Posture SetAgainst(in Posture dragged, in Posture against, float t)
+        {
+            Posture middle = Dropped;
+            (middle.LeftHand, middle.RightHand) = (against.LeftHand, against.RightHand);
+            return t < .5f ? Lerp(dragged, middle, Rises(t, 0f, .5f)) : Lerp(middle, against, Rises(t, .5f, 1f));
+        }
+
+        /// <summary>Bent low over somebody, both hands under his arms, going backwards: <see cref="Core.Hauling"/>.</summary>
+        /// <param name="left">Where the hands take hold, seen from him.</param>
+        /// <param name="holds">0 the hands are only on their way there.</param>
+        public static Posture Hauling(float walked, Vector3 left, Vector3 right, float holds)
+        {
+            Posture p = BentOver;
+            (p.Hips, p.HipsPitch, p.ChestPitch, p.HeadPitch) = (new Vector3(0f, .74f, -.20f), 38f, 66f, 40f);
+            for (int i = 0; i < 2; i++)
+            {
+                Core.Hauling.Foot(i, walked, out float ahead, out float lifted);
+                float side = i == 0 ? -1f : 1f;
+                Limb foot = Foot(.17f * side, .119f + lifted, ahead, new Vector3(.3f * side, 0f, 1f), lifted * 200f, 12f * side);
+                if (i == 0) p.LeftFoot = foot; else p.RightFoot = foot;
+            }
+            p.LeftHand = Limb.Lerp(Hand(-.20f, .52f, .34f, new Vector3(-.9f, .1f, -.5f)), Hand(left.x, left.y, left.z, new Vector3(-.9f, .1f, -.5f)), holds);
+            p.RightHand = Limb.Lerp(Hand(.20f, .52f, .34f, new Vector3(.9f, .1f, -.5f)), Hand(right.x, right.y, right.z, new Vector3(.9f, .1f, -.5f)), holds);
+            p.LeftCurl = p.RightCurl = Mathf.Lerp(.35f, .8f, holds);
+            return p;
+        }
+
+        /// <summary>On the ground with the back against something, the legs folded. Beaten he holds his side; bound both arms are behind him; dead the head is on the chest.</summary>
+        public static Posture Against(float bound, float dead, float breath)
+        {
+            Posture p = CrossLegged;
+            p.HipsPitch = -14f;
+            p.ChestPitch = Mathf.Lerp(Mathf.Lerp(-3f, 2f, bound), 24f, dead) + 1.6f * breath * (1f - dead);
+            p.HeadPitch = Mathf.Lerp(Mathf.Lerp(17f, 26f, bound), 48f, dead);
+            Limb side = Hand(.03f, .30f, .10f, new Vector3(-.9f, -.4f, .1f), -50f), ground = Hand(.33f, .10f, .02f, new Vector3(.7f, .1f, -.7f), -50f), fallen = Hand(-.31f, .085f, .10f, new Vector3(-.9f, -.1f, -.3f), -30f);
+            p.LeftHand = Limb.Lerp(Limb.Lerp(side, fallen, dead), Hand(-.10f, .27f, -.31f, new Vector3(-.9f, .1f, -.4f)), bound);
+            p.RightHand = Limb.Lerp(ground, Hand(.10f, .27f, -.31f, new Vector3(.9f, .1f, -.4f)), bound);
+            p.LeftHand.At.y += .006f * breath * (1f - dead);
+            p.LeftCurl = Mathf.Lerp(.35f, .5f, bound);
+            return p;
+        }
+
+        /// <summary>Only the arms: the bow carried in the left hand at his side.</summary>
+        public static readonly Posture CarryingABow = new Posture { LeftCurl = .95f, RightCurl = .3f, LeftHand = Hand(-.29f, .84f, .16f, new Vector3(-.6f, 0f, -.8f)), RightHand = Hand(.25f, .80f, .08f, new Vector3(.6f, 0f, -.8f)) };
+
+        /// <summary>
+        /// Only the arms: he stands with the left side to what he shoots at, <see cref="Bow.Aside"/> degrees turned away from it. Course: <see cref="Archery"/>.
+        /// </summary>
+        /// <param name="raised">0 the bow low before him, 1 held out to the mark.</param>
+        /// <param name="reaches">0 the right hand at the string, 1 at the quiver on his hip.</param>
+        public static Posture Shooting(float raised, float drawn, float reaches)
+        {
+            Vector3 way = Quaternion.Euler(0f, -Bow.Aside, 0f) * Vector3.forward, held = new Vector3(-.475f, 1.445f, .455f);
+            float turn = Mathf.Clamp01(reaches);
+            Vector3 low = new Vector3(-.03f, 1.02f, .29f), rest = held - way * .19f, back = new Vector3(.175f, 1.475f, .095f);
+            Vector3 atString = Vector3.Lerp(Vector3.Lerp(low, rest, raised), back, drawn);
+            Limb hand = Hand(atString.x, atString.y, atString.z, Vector3.Slerp(new Vector3(.8f, -.7f, -.2f), new Vector3(.75f, .22f, -.65f), Mathf.Max(raised * .6f, drawn)));
+            hand = Limb.Lerp(hand, Hand(.34f, 1.24f, -.05f, new Vector3(.7f, .1f, -.8f)), turn);
+            hand.At += new Vector3(.12f, .10f, .06f) * Mathf.Sin(Mathf.PI * turn); // round the elbow of the other side, not through the chest
+            return new Posture
+            {
+                ChestPitch = -2f * raised, LeftCurl = .95f, RightCurl = .85f,
+                LeftHand = Limb.Lerp(Hand(-.21f, 1.03f, .35f, new Vector3(-.8f, -.6f, -.1f)), Hand(held.x, held.y, held.z, new Vector3(-.5f, -.8f, -.2f)), raised), RightHand = hand
+            };
+        }
+
+        /// <summary>Only the arms: the bow is lifted over the head and let down on the back.</summary>
+        public static Posture Slinging(float t)
+        {
+            Posture p = CarryingABow;
+            float up = Between(t, 0f, .38f, .70f, 1f), over = Rises(t, .34f, .62f), helps = Between(t, .12f, .40f, .62f, .9f);
+            p.LeftHand = Limb.Lerp(p.LeftHand, Hand(Mathf.Lerp(-.16f, -.02f, over), Mathf.Lerp(1.66f, 1.74f, over), Mathf.Lerp(.30f, .06f, over), new Vector3(-.9f, .2f, .3f)), up);
+            p.RightHand = Limb.Lerp(p.RightHand, Hand(.20f, 1.60f, Mathf.Lerp(.28f, .08f, over), new Vector3(.9f, .1f, .3f)), helps);
+            (p.ChestPitch, p.HeadPitch) = (6f * over * up, 10f * up);
+            return p;
+        }
+
+        /// <summary>On one knee before a man who sits, the arms round him with a rope, then the knot: the course of <see cref="Core.Tying"/>.</summary>
+        /// <param name="chest">The middle of his chest, seen from the one who ties.</param>
+        public static Posture Tying(float progress, Vector3 chest)
+        {
+            Posture p = BentDown;
+            float winds = Core.Tying.Winds(progress), pulls = Core.Tying.Pulls(progress), knots = Rises(progress, Core.Tying.Wound - .03f, Core.Tying.Wound + .04f), a = winds * 2f * Mathf.PI;
+            p.ChestPitch = 42f + 4f * Mathf.Sin(a); p.HipsPitch = 14f; p.HeadPitch = 20f;
+            Vector3 front = chest + new Vector3(0f, -.02f, -.20f);
+            // One hand hands the rope to the other round his back.
+            Vector3 left = front + new Vector3(-.17f - .09f * Mathf.Cos(a), .02f * Mathf.Sin(a), .07f + .09f * Mathf.Cos(a)), right = front + new Vector3(.17f + .09f * Mathf.Cos(a), .02f * Mathf.Cos(a), .07f + .09f * Mathf.Cos(a));
+            left = Vector3.Lerp(left, front + new Vector3(-.045f - .12f * pulls, 0f, -.03f - .06f * pulls), knots);
+            right = Vector3.Lerp(right, front + new Vector3(.045f + .12f * pulls, 0f, -.03f - .06f * pulls), knots);
+            p.LeftHand = Hand(left.x, left.y, left.z, new Vector3(-.8f, -.5f, -.2f));
+            p.RightHand = Hand(right.x, right.y, right.z, new Vector3(.8f, -.5f, -.2f));
+            p.LeftCurl = p.RightCurl = .85f;
             return p;
         }
 

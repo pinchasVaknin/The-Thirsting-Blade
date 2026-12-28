@@ -35,8 +35,12 @@ namespace Game
             _source.PlayOneShot(steps[Random.Range(0, steps.Length)], Mathf.Lerp(.12f, .35f, speed / 4.5f));
         }
 
+        /// <summary>A foot set down hard: heard by whoever does not see him.</summary>
+        public void Stamp() => _source.PlayOneShot(steps[Random.Range(0, steps.Length)], 1f);
+
         private void OnStateChanged(CombatState state)
         {
+            if (state == CombatState.Kick) { _source.pitch = .72f; _source.PlayOneShot(swings[0], .4f); return; }
             if (state != CombatState.Strike) return;
             // Each cut that flows sounds a step higher.
             _source.pitch = 1f + .09f * _combatant.Fighter.Flow;

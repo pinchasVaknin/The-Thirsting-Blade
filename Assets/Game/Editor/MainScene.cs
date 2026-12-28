@@ -70,21 +70,32 @@ namespace Game.EditorTools
                 ("blood", Burst("Blood", "blood", .02f, .06f, .8f, 3f, .5f, 1.6f, false)),
                 ("flash", Burst("Flash", "sparks", .45f, .6f, 0f, .01f, .10f, 0f, false)),
                 ("clashes", PrefabSetup.Sounds("clash_0", "clash_1", "clash_2")), ("parry", PrefabSetup.Sound("parry")), ("hit", PrefabSetup.Sound("hit")),
-                ("opened", PrefabSetup.Sound("opened")), ("decisive", PrefabSetup.Sound("decisive")), ("cameraRig", rig));
+                ("opened", PrefabSetup.Sound("opened")), ("decisive", PrefabSetup.Sound("decisive")), ("cameraRig", rig),
+                ("straw", Burst("Straw", "straw_bits", .008f, .022f, .6f, 2.4f, .9f, 1.1f, true)), ("thud", PrefabSetup.Sound("straw_thud")), ("knock", PrefabSetup.Sound("wood_knock")));
 
             var streamer = systems.AddComponent<RegionStreamer>();
             Paths.Wire(streamer, ("regions", regions), ("player", player.transform));
             var hud = new GameObject("Hud").AddComponent<Hud>();
             Sprite mark = Paths.Load<Sprite>(Paths.Textures + "/mark.png");
-            Paths.Wire(hud, ("player", combatant), ("view", view), ("life", ArtSetup.Material("life")), ("way", mark),
-                ("found", new Object[] { Paths.Load<Sprite>(Paths.Textures + "/found_key.png"), Paths.Load<Sprite>(Paths.Textures + "/found_token.png") }));
+            Sprite book = Paths.Load<Sprite>(Paths.Textures + "/book.png");
+            Paths.Wire(hud, ("player", combatant), ("view", view), ("life", ArtSetup.Material("life")), ("shards", Paths.Load<TextAsset>(Paths.Textures + "/life_shards.txt")), ("way", mark), ("book", book),
+                ("found", new Object[] { Paths.Load<Sprite>(Paths.Textures + "/found_key.png"), Paths.Load<Sprite>(Paths.Textures + "/found_token.png"), Paths.Load<Sprite>(Paths.Textures + "/found_bow.png"), Paths.Load<Sprite>(Paths.Textures + "/found_arrows.png"), Paths.Load<Sprite>(Paths.Textures + "/found_coins.png") }));
             var menu = new GameObject("Menu").AddComponent<Menu>();
             var map = new GameObject("Map").AddComponent<MapView>();
-            Paths.Wire(map, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("region", regions[0]), ("chart", ArtSetup.Material("chart")), ("paper", Paths.Load<Texture2D>(Paths.Textures + "/chart_paper.png")), ("mark", mark));
+            Paths.Wire(map, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("region", regions[0]), ("chart", ArtSetup.Material("chart")), ("paper", Paths.Load<Texture2D>(Paths.Textures + "/chart_paper.png")), ("mark", mark), ("book", book));
             var talk = systems.AddComponent<TalkDirector>();
             Paths.Wire(talk, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("cameraRig", rig));
             var session = systems.AddComponent<GameSession>();
             Paths.Wire(session, ("streamer", streamer), ("player", combatant), ("hud", hud));
+            var practice = systems.AddComponent<Practice>();
+            Paths.Wire(practice, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("talk", talk), ("cameraRig", rig), ("wooden", Props.Load("Bokken")), ("learned", PrefabSetup.Sound("opened")));
+            Paths.Wire(systems.AddComponent<PracticeWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("practice", practice), ("talk", talk), ("hud", hud));
+            var ambush = systems.AddComponent<Ambush>();
+            Paths.Wire(ambush, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("menu", menu),
+                ("cart", Props.Load("Cart")), ("bow", Props.Load("BowAndQuiver")), ("ropeTurn", Props.Load("RopeTurn")), ("ropeKnot", Props.Load("RopeKnot")),
+                ("men", new Object[] { Props.Load("BanditYoung"), Props.Load("BanditOld"), Props.Load("BanditBoss") }), ("pulls", PrefabSetup.Sound("wood_creak")), ("drip", PrefabSetup.Sound("drip")), ("bloodRises", PrefabSetup.Sound("blood_rises")), ("heartbeat", PrefabSetup.Sound("heartbeat")),
+                ("crack", ArtSetup.Material("crack")), ("wetBlood", ArtSetup.Material("wet_blood")));
+            Paths.Wire(systems.AddComponent<BanditWatch>(), ("player", player.GetComponent<PlayerController>()), ("ambush", ambush), ("talk", talk), ("hud", hud));
             var story = systems.AddComponent<StoryDirector>();
             Paths.Wire(story, ("player", player.GetComponent<PlayerController>()), ("session", session), ("hud", hud), ("talk", talk), ("cameraRig", rig), ("menu", menu), ("map", map), ("sun", sun),
                 ("cloth", ArtSetup.Material("black_rag")), ("crack", ArtSetup.Material("crack")), ("wetBlood", ArtSetup.Material("wet_blood")), ("redEyes", Paths.Load<Texture2D>(Paths.Textures + "/Samurai_eye_red.png")),

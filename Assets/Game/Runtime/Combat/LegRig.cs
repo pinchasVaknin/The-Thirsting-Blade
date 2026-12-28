@@ -77,6 +77,7 @@ namespace Game
             if (weight > 0f) TakeStance(stance, weight, sink, hipYaw, forward, ref hips, ref turn);
 
             if (Seated > 0f) TakeSeat(ref hips, ref turn);
+            else if (KickLift > 0f) Kick(ref hips, ref turn);
 
             _hips.SetPositionAndRotation(hips, turn);
             for (int i = 0; i < 2; i++) StayAboveGround(i);
@@ -107,6 +108,33 @@ namespace Game
                 _turn[i] = Quaternion.Slerp(_turn[i], heading * Quaternion.Euler(pitch, 0f, 0f) * _restFoot[i], weight);
                 _bend[i] = Vector3.Slerp(_bend[i].normalized, heading * Vector3.forward, weight);
             }
+        }
+
+        /// <summary>The right leg is lifted for a kick, 0..1, and the foot is out from the folded knee, 0..1.</summary>
+        public float KickLift { get; set; }
+        public float KickReach { get; set; }
+        /// <summary>How high he has jumped, metres.</summary>
+        public float Hops { get; set; }
+        public Vector3 RightKnee => _knee[1].position;
+
+        /// <summary>The weight goes over the left foot, the right knee comes up, and the sole goes out before him at the height of a belly.</summary>
+        private void Kick(ref Vector3 hips, ref Quaternion turn)
+        {
+            Quaternion facing = _root.rotation;
+            float size = _root.lossyScale.y, lift = KickLift, reach = KickReach;
+            Vector3 over = _place[0] - hips;
+            over.y = 0f;
+            hips += over * (.62f * lift) + facing * new Vector3(0f, -.015f, -.05f * reach) * (size * lift);
+            turn = Quaternion.AngleAxis(-13f * reach * lift, facing * Vector3.right) * Quaternion.AngleAxis(-10f * reach * lift, Vector3.up) * turn;
+            // Off the ground the other leg hangs, bent a little, its toes down.
+            hips.y += Hops * size;
+            _place[0].y += Hops * 1.15f * size;
+            _turn[0] = Quaternion.AngleAxis(150f * Hops, facing * Vector3.right) * _turn[0];
+            Vector3 middle = new Vector3(_root.position.x, hips.y, _root.position.z);
+            Vector3 folded = facing * new Vector3(.11f, -.42f, .19f), out_ = facing * new Vector3(.03f, -.04f, .80f);
+            _place[1] = Vector3.Lerp(_place[1], middle + Vector3.Lerp(folded, out_, reach) * size, lift);
+            _turn[1] = Quaternion.Slerp(_turn[1], facing * Quaternion.Euler(Mathf.Lerp(12f, -72f, reach), 0f, 0f) * _restFoot[1], lift);
+            _bend[1] = Vector3.Slerp(_bend[1].normalized, facing * new Vector3(.12f, .35f, 1f).normalized, lift);
         }
 
         private void TakeSeat(ref Vector3 hips, ref Quaternion turn)

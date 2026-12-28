@@ -52,7 +52,7 @@ namespace Game.EditorTools
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { Scene(MainScene.SceneName).path, Scene(ValeRegion.SceneName).path, Scene(MotionStudio.SceneName).path, Scene(Prologue.SceneName).path },
-                locationPathName = folder + "/SamuraiWorld.exe", options = options, target = BuildTarget.StandaloneWindows64
+                locationPathName = folder + "/TheThirstingBlade.exe", options = options, target = BuildTarget.StandaloneWindows64
             });
             Debug.Log($"Build {report.summary.result}: {report.summary.totalSize / 1048576} MB in {report.summary.totalTime.TotalSeconds:0} s");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);

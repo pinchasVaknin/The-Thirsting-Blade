@@ -24,6 +24,26 @@ namespace Game.Core
         public float HoldRange { get; set; } = 2.7f;
         /// <summary>A committed cut keeps pressing in until this close.</summary>
         public float PressRange { get; set; } = 1.5f;
+        /// <summary>How much sooner he strikes when the other one is turned away, spent or in the middle of something: 0 not at all, 6 almost at once.</summary>
+        public float Opportunism { get; set; } = 2f;
+        /// <summary>How eagerly he goes round to the side where nobody else is, 0..1.</summary>
+        public float Flanks { get; set; } = .6f;
+    }
+
+    /// <summary>What a fighter sees when he is not alone with his opponent (<see cref="Crowd"/>).</summary>
+    public struct DuelSight
+    {
+        public float Distance;
+        /// <summary>The opponent looks at him: blows may be meant for him.</summary>
+        public bool Faced;
+        /// <summary>A comrade is in the way of his blade: he would cut him.</summary>
+        public bool Blocked;
+        /// <summary>Which way round the opponent gets him clear of his comrades, -1 or 1; 0 when he stands well.</summary>
+        public float WayRound;
+        /// <summary>The nearest comrade is so far away, metres.</summary>
+        public float Room;
+
+        public static DuelSight Alone(float distance) => new DuelSight { Distance = distance, Faced = true, Room = float.MaxValue };
     }
 
     /// <summary>What a duelist wants to do this frame. Movement is relative to the opponent, -1..1.</summary>
@@ -66,14 +86,17 @@ namespace Game.Core
             _pause = Range(_style.MinPause, _style.MaxPause);
         }
 
-        public DuelIntent Tick(float deltaTime, Fighter self, Fighter opponent, float distance)
+        public DuelIntent Tick(float deltaTime, Fighter self, Fighter opponent, float distance) => Tick(deltaTime, self, opponent, DuelSight.Alone(distance));
+
+        public DuelIntent Tick(float deltaTime, Fighter self, Fighter opponent, in DuelSight sight)
         {
             var intent = new DuelIntent();
-            if (self.IsDead || opponent.IsDead) return intent;
+            float distance = sight.Distance;
+            if (self.IsOut || opponent.IsOut) return intent;
 
             bool desperate = self.Health.Fraction < _style.DesperateBelow;
-            ReadOpponent(deltaTime, opponent, distance);
-            KeepDistance(deltaTime, distance, ref intent);
+            ReadOpponent(deltaTime, opponent, sight);
+            KeepDistance(deltaTime, sight, ref intent);
 
             // Stand and meet the blade; backing away forever would leave every cut short.
             if (_reading) intent.Advance = 0f;
@@ -109,7 +132,8 @@ namespace Game.Core
             Shadow(deltaTime, self, opponent);
             if (self.CanAct) intent.Guard = _held;
 
-            _pause -= deltaTime;
+            _pause -= deltaTime * (Tempts(opponent, sight) ? 1f + _style.Opportunism : 1f);
+            if (sight.Blocked) { _committed = _loading = false; return intent; } // he would cut his own man
             if (self.CanAct && _pause <= 0f && self.Stamina.Fraction > .25f) _committed = true;
             if (!_committed) return intent;
 
@@ -137,6 +161,10 @@ namespace Game.Core
             return intent;
         }
 
+        /// <summary>The other one cannot answer right now. Alone with him that is read from his cuts; among several it is mostly his back.</summary>
+        private static bool Tempts(Fighter opponent, in DuelSight sight) =>
+            !sight.Faced || opponent.Stamina.Fraction < .2f || sight.Room < float.MaxValue && (opponent.State == CombatState.Recovery || opponent.State == CombatState.Stagger);
+
         /// <summary>Between blows the blade is never still: it loads the coming cut, or covers the side the opponent threatens.</summary>
         private void Shadow(float deltaTime, Fighter self, Fighter opponent)
         {
@@ -151,10 +179,10 @@ namespace Game.Core
             _held = _held.TurnedToward(goal, _style.GuardSpeed * .6f * deltaTime);
         }
 
-        private void ReadOpponent(float deltaTime, Fighter opponent, float distance)
+        private void ReadOpponent(float deltaTime, Fighter opponent, in DuelSight sight)
         {
             bool threatening = opponent.State == CombatState.Windup || opponent.State == CombatState.Strike;
-            if (opponent.State == CombatState.Windup && _lastOpponentState != CombatState.Windup && distance < _style.HoldRange * 1.6f)
+            if (opponent.State == CombatState.Windup && _lastOpponentState != CombatState.Windup && sight.Faced && sight.Distance < _style.HoldRange * 1.6f)
             {
                 _reading = true;
                 _readTime = 0f;
@@ -170,8 +198,9 @@ namespace Game.Core
             _lastOpponentState = opponent.State;
         }
 
-        private void KeepDistance(float deltaTime, float distance, ref DuelIntent intent)
+        private void KeepDistance(float deltaTime, in DuelSight sight, ref DuelIntent intent)
         {
+            float distance = sight.Distance;
             _circleTime -= deltaTime;
             if (_circleTime <= 0f)
             {
@@ -181,6 +210,7 @@ namespace Game.Core
             float error = distance - _style.HoldRange;
             intent.Advance = Math.Abs(error) < .25f ? 0f : Math.Max(-1f, Math.Min(1f, error));
             intent.Sidestep = distance < _style.HoldRange * 1.7f ? _circle : 0f;
+            if (sight.WayRound != 0f && distance < _style.HoldRange * 2.2f) intent.Sidestep = sight.WayRound * Math.Max(sight.Blocked ? 1f : 0f, _style.Flanks) * 1.6f;
         }
 
         private BladeLine ChooseLine(Fighter opponent)
