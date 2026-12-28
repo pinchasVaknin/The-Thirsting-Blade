@@ -23,6 +23,7 @@ namespace Game.EditorTools
             Props.MakeMaterials();
             ArtSetup.Apply();
             PrefabSetup.Apply();
+            HorseSetup.Apply();
         }
 
         [MenuItem("Game/Rebuild Scenes Only")]
@@ -32,7 +33,8 @@ namespace Game.EditorTools
             MainScene.Build(ValeRegion.DefinitionPath);
             StudioScene.Build();
             PrologueScene.Build();
-            EditorBuildSettings.scenes = new[] { Scene(MainScene.SceneName), Scene(ValeRegion.SceneName), Scene(MotionStudio.SceneName), Scene(Prologue.SceneName) };
+            HorseSetup.BuildStudio();
+            EditorBuildSettings.scenes = new[] { Scene(MainScene.SceneName), Scene(ValeRegion.SceneName), Scene(MotionStudio.SceneName), Scene(Prologue.SceneName), Scene(HorseStudio.SceneName) };
             AssetDatabase.SaveAssets();
             Debug.Log("World rebuilt");
         }
@@ -51,7 +53,7 @@ namespace Game.EditorTools
         {
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { Scene(MainScene.SceneName).path, Scene(ValeRegion.SceneName).path, Scene(MotionStudio.SceneName).path, Scene(Prologue.SceneName).path },
+                scenes = new[] { Scene(MainScene.SceneName).path, Scene(ValeRegion.SceneName).path, Scene(MotionStudio.SceneName).path, Scene(Prologue.SceneName).path, Scene(HorseStudio.SceneName).path },
                 locationPathName = folder + "/TheThirstingBlade.exe", options = options, target = BuildTarget.StandaloneWindows64
             });
             Debug.Log($"Build {report.summary.result}: {report.summary.totalSize / 1048576} MB in {report.summary.totalTime.TotalSeconds:0} s");
