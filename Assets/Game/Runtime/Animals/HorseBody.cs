@@ -49,25 +49,12 @@ namespace Game
         public Transform BitRight { get; private set; }
 
         private bool _lame, _attentive;
-        /// <summary>The leg that hurts: a hind one, on the side to which <see cref="HurtSide"/> points.</summary>
-        public const int HurtLeg = HorseGait.HindRight;
+        /// <summary>The leg that hurts is a hind one: 1 the right one, -1 the left one.</summary>
         public const float HurtSide = 1f;
         /// <summary>It rests the leg that hurts, always.</summary>
         public bool Lame { get => _lame; set { _lame = value; if (_idle != null) _idle.Hurts = value ? HurtSide : 0f; } }
         /// <summary>Somebody sits on it.</summary>
         public bool Attentive { get => _attentive; set { _attentive = value; if (_idle != null) _idle.Attentive = value; } }
-        /// <summary>Somebody holds up the leg that hurts, 0..1.</summary>
-        public float LegHeld { set => _legs[HurtLeg].Held = value; }
-        public Transform HurtHoof => _legs[HurtLeg].Hoof;
-        /// <summary>The middle of the sole of that leg, and which way the sole looks.</summary>
-        public Vector3 HurtSole(out Vector3 way)
-        {
-            HorseLeg leg = _legs[HurtLeg];
-            Vector3 along = leg.Toe - leg.HeelPoint, across = transform.right;
-            way = Vector3.Cross(along, across).normalized;
-            if (Vector3.Dot(way, leg.Hoof.position - leg.Toe) > 0f) way = -way;
-            return Vector3.Lerp(leg.Toe, leg.HeelPoint, .52f);
-        }
 
         private Quaternion _saddleRest;
         private Vector3 _saddleAt;

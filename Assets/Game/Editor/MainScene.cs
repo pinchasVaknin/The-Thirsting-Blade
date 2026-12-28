@@ -111,7 +111,7 @@ namespace Game.EditorTools
             StoryPlaces.SetFar();
             Paths.Wire(systems.AddComponent<WoodMist>(), ("player", player.transform));
             var horsemanship = systems.AddComponent<Horsemanship>();
-            Paths.Wire(horsemanship, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("whistle", PrefabSetup.Sound("whistle")), ("stoneOut", PrefabSetup.Sound("stone_out")));
+            Paths.Wire(horsemanship, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("whistle", PrefabSetup.Sound("whistle")), ("winds", PrefabSetup.Sound("cloth_winds")));
             Paths.Wire(systems.AddComponent<RideWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("horsemanship", horsemanship), ("talk", talk), ("hud", hud), ("cameraRig", rig));
 
             var wind = systems.AddComponent<AudioSource>();

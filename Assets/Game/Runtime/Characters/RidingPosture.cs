@@ -117,24 +117,22 @@ namespace Game
             return p;
         }
 
-        /// <summary>On one knee beside a horse: the course of <see cref="HoofStone"/>.</summary>
-        /// <param name="pastern">Where he holds the leg, seen from him; <paramref name="sole"/> where the stone sits.</param>
-        /// <param name="knee">Which side of him is the knee that goes to the ground: 1 right.</param>
-        public static Posture TakingAStone(float progress, Vector3 pastern, Vector3 sole)
+        /// <summary>On one knee beside a horse, winding cloth round its leg: the course of <see cref="Core.Bandaging"/>.</summary>
+        /// <param name="left">Where his left fist belongs at the leg, seen from him; the same for the right one.</param>
+        public static Posture Bandaging(float progress, Vector3 left, Vector3 right)
         {
-            float t = progress, holds = Rises(t, HoofStone.Kneels * .7f, HoofStone.Holds) * (1f - Rises(t, HoofStone.Stands, HoofStone.Stands + .05f)), at = Rises(t, HoofStone.Lifted, HoofStone.Works), pulls = HoofStone.Pulls(t),
-                looks = Rises(t, HoofStone.Out + .01f, HoofStone.Out + .05f) * (1f - Rises(t, HoofStone.Thrown - .02f, HoofStone.Thrown + .03f)), gone = Rises(t, HoofStone.Out, HoofStone.Out + .04f);
+            const float takes = Core.Bandaging.TakesOut, starts = Core.Bandaging.Starts, tied = Core.Bandaging.Tied;
+            float ends = Rises(progress, tied, tied + .05f), touches = Rises(progress, Core.Bandaging.Kneels * .7f, Core.Bandaging.Kneels + .03f) * (1f - ends);
+            float into = Rises(progress, Core.Bandaging.Kneels, takes - .01f), works = Rises(progress, takes + .01f, starts) * (1f - ends), sways = left.z - .44f;
             var p = new Posture
             {
-                Hips = new Vector3(0f, .50f, -.03f), HipsPitch = 10f, ChestPitch = 34f + 5f * at - 4f * pulls * (1f - gone) - 12f * looks, HeadPitch = 22f - 6f * looks, LeftCurl = Mathf.Lerp(.35f, .80f, holds), RightCurl = Mathf.Lerp(.35f, .72f, at),
-                LeftFoot = Foot(new Vector3(-.16f, Ankle, .22f), new Vector3(-.35f, .1f, 1f), 0f, -14f), RightFoot = Foot(new Vector3(.13f, .23f, -.36f), new Vector3(.25f, 0f, 1f), 70f, 6f)
+                Hips = new Vector3(0f, .50f, -.01f + .03f * works), HipsPitch = 9f + 1f * works, ChestPitch = 25f + 22f * works + 14f * sways * works, HeadPitch = 24f, LeftCurl = Mathf.Lerp(.35f, .62f, touches), RightCurl = Mathf.Lerp(.35f, .75f, into * (1f - ends)),
+                LeftFoot = Foot(new Vector3(-.16f, Ankle, .23f), new Vector3(-.33f, .1f, 1f), 0f, -14f), RightFoot = Foot(new Vector3(.13f, .23f, -.36f), new Vector3(.25f, 0f, 1f), 70f, 6f)
             };
-            Limb onKnee = Hand(new Vector3(-.18f, .56f, .20f), new Vector3(-.8f, .2f, -.6f), -65f), beside = Hand(new Vector3(.17f, .50f, .22f), new Vector3(.8f, .1f, -.6f), -40f);
-            p.LeftHand = Limb.Lerp(onKnee, Hand(pastern + new Vector3(-.045f, -.045f, -.055f), new Vector3(-.8f, -.5f, -.3f), 60f), holds);
-            Vector3 work = sole + new Vector3(.055f, .015f, -.095f) + new Vector3(.012f, .006f, -.020f) * pulls;
-            Limb right = Limb.Lerp(beside, Hand(work, new Vector3(.8f, -.35f, -.4f), 20f), at);
-            right = Limb.Lerp(right, Hand(new Vector3(.14f, .84f, .30f), new Vector3(.8f, -.6f, -.2f), 45f), looks);
-            p.RightHand = Limb.Lerp(right, beside, Rises(t, HoofStone.Thrown, HoofStone.Lowers + .05f));
+            Limb onKnee = Hand(new Vector3(-.20f, .56f, .20f), new Vector3(-.8f, .2f, -.6f), -65f), beside = Hand(new Vector3(.17f, .50f, .22f), new Vector3(.8f, .1f, -.6f), -40f);
+            p.LeftHand = Limb.Lerp(onKnee, Hand(left + new Vector3(-.035f, .050f, -.050f), new Vector3(-.85f, -.35f, -.3f), 35f), touches);
+            Limb fromTheKimono = Hand(new Vector3(.115f, .845f, .285f), new Vector3(.9f, -.6f, -.1f), 20f);
+            p.RightHand = Limb.Lerp(Limb.Lerp(beside, fromTheKimono, into * (1f - ends)), Hand(right + new Vector3(.035f, .050f, -.050f), new Vector3(.85f, -.35f, -.3f), 35f), works);
             return p;
         }
 

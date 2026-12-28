@@ -89,20 +89,30 @@ namespace Game.Tests
         public void WithoutAWay_ItWaits() => Assert.That(Will(HorseWill.Patience + 1f, new HorseWill(false), 20f, way: false).Mood, Is.EqualTo(HorseMood.Waits));
 
         [Test]
-        public void TheStone_ComesOutInOrder_AndTheLegGoesDownAgain()
+        public void TheBandage_GoesRoundFromHandToHand_AndIsTiedLast()
         {
-            var work = new HoofStone();
+            var work = new Bandaging();
             string order = "";
-            work.TakesLeg += () => order += "a"; work.StoneOut += () => order += "b"; work.Throws += () => order += "c"; work.Sound += () => order += "d";
+            work.Takes += () => order += "a"; work.Pulls += () => order += "b"; work.Ties += () => order += "c";
             work.Begin();
-            for (float t = 0f; t < HoofStone.Length + 1f; t += Dt) work.Tick(Dt, true);
-            Assert.That(order, Is.EqualTo("abcd"));
-            Assert.That(HoofStone.Lift(HoofStone.Out), Is.EqualTo(1f).Within(.001f), "it is up while he works");
-            Assert.That(HoofStone.Lift(HoofStone.Stands), Is.Zero.Within(.001f));
+            int given = 0;
+            float was = 0f, right = 1f;
+            for (float t = 0f; t < Bandaging.Length + 1f; t += Dt)
+            {
+                work.Tick(Dt, true);
+                if (!work.Going) break;
+                float winds = Bandaging.Winds(work.Progress), now = Bandaging.InTheRight(work.Progress);
+                Assert.That(winds, Is.GreaterThanOrEqualTo(was));
+                if ((now > .5f) != (right > .5f)) given++;
+                (was, right) = (winds, now);
+            }
+            Assert.That(order, Is.EqualTo("abbbbc"));
+            Assert.That(was, Is.EqualTo(1f).Within(.001f));
+            Assert.That(given, Is.InRange(2 * Bandaging.Rounds - 1, 2 * Bandaging.Rounds), "twice a round");
         }
 
         [Test]
-        public void TheHorseOfJubei_IsSoundOnceTheStoneIsOut_AndStaysSo()
+        public void TheHorseOfJubei_IsSoundOnceItsLegIsBandaged_AndStaysSo()
         {
             var story = new BlackCloth(Scene.Morning);
             var tasks = new System.Collections.Generic.List<Task>();

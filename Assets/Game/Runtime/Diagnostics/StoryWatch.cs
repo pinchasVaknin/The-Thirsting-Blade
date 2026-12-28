@@ -426,7 +426,7 @@ namespace Game
             yield return TheHorse();
         }
 
-        /// <summary>The lame horse of the dead man: he takes the stone out of its hoof, and it goes with him.</summary>
+        /// <summary>The lame horse of the dead man: he bandages its leg, and it goes with him.</summary>
         private IEnumerator TheHorse()
         {
             Steed horse = Steed.Here;

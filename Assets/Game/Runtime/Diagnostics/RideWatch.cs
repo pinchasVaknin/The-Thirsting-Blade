@@ -8,8 +8,8 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// "-ridecheck folder": takes the stone out of the hoof, gets on, rides in every pace, straight at a house, a fence, a tree and the edge of the region, gets off, walks away, whistles, and photographs it.
-    /// FAILED must be 0 in ride.txt. With "-stone", "-paces", "-walls" or "-whistle" only that part (they can run at the same time). With "-asplayed" no pictures and the pace of the screen: it measures the frames of a ride instead.
+    /// "-ridecheck folder": bandages the leg of the horse, gets on, rides in every pace, straight at a house, a fence, a tree and the edge of the region, gets off, walks away, whistles, and photographs it.
+    /// FAILED must be 0 in ride.txt. With "-bandage", "-paces", "-walls" or "-whistle" only that part (they can run at the same time). With "-asplayed" no pictures and the pace of the screen: it measures the frames of a ride instead.
     /// </summary>
     [DefaultExecutionOrder(400)] // after the bodies and the camera
     public sealed class RideWatch : MonoBehaviour, IPlayerIntentSource
@@ -79,18 +79,18 @@ namespace Game
             if (Horse == null) { End(); yield break; }
             if (_asPlayed) { yield return Measure(); yield break; }
             Time.captureDeltaTime = Step;
-            bool paces = Asked("-paces"), walls = Asked("-walls"), whistle = Asked("-whistle"), all = !paces && !walls && !whistle && !Asked("-stone");
-            if (all || Asked("-stone")) yield return TheStone();
+            bool paces = Asked("-paces"), walls = Asked("-walls"), whistle = Asked("-whistle"), all = !paces && !walls && !whistle && !Asked("-bandage");
+            if (all || Asked("-bandage")) yield return TheBandage();
             else horsemanship.HasHorse(Ground(new Vector3(0f, 0f, -40f)), 0f);
-            yield return GetsOn(all || Asked("-stone") ? "camp" : "vale");
+            yield return GetsOn(all || Asked("-bandage") ? "camp" : "vale");
             if (all || paces) yield return Rides();
             if (all || walls) yield return RunsAt();
             if (all || whistle) yield return GetsOffAndWhistles();
             End();
         }
 
-        // ------------------------------------------------ the stone
-        private IEnumerator TheStone()
+        // ------------------------------------------------ the bandage
+        private IEnumerator TheBandage()
         {
             Transform horse = Horse.transform;
             Check(Horse.Mood == HorseMood.Lame, "it is lame");
@@ -106,22 +106,23 @@ namespace Game
                 if (horsemanship.Progress > next && horsemanship.Works)
                 {
                     next += .085f;
-                    Transform hoof = Horse.Body.HurtHoof;
-                    Look($"stone_{horsemanship.Progress * 100f:00}");
-                    if (horsemanship.Progress > HoofStone.Works && horsemanship.Progress < HoofStone.Out)
+                    Look($"bandage_{horsemanship.Progress * 100f:00}");
+                    Vector3 leg = Horse.Bandage.Middle;
+                    Snap($"bandage_near_{horsemanship.Progress * 100f:00}", leg - horse.right * .12f + horse.forward * .55f + Vector3.up * .12f, leg + Vector3.up * .02f, 45f);
+                    if (horsemanship.Progress > Bandaging.Starts && horsemanship.Progress < Bandaging.Wound)
                     {
-                        Snap("stone_near", hoof.position + horse.right * .45f + horse.forward * .75f + Vector3.up * .15f, hoof.position + horse.right * .05f, 45f);
-                        float hold = Vector3.Distance(_body.LeftFist, hoof.position);
-                        Check(hold < .16f, $"his left hand is on the leg: {hold * 100f:0} cm");
-                        hold = Vector3.Distance(_body.RightFist, Horse.Body.HurtSole(out _));
-                        Check(hold < .20f, $"his right hand is at the hoof: {hold * 100f:0} cm");
+                        float off = Mathf.Max(Horse.Bandage.Off(_body.LeftFist), Horse.Bandage.Off(_body.RightFist));
+                        Check(off < .17f, $"his hands are at the leg: {off * 100f:0} cm");
                     }
                 }
                 t += Step;
                 yield return null;
             }
             Check(Horse.Mood == HorseMood.Follows && !Horse.Body.Lame, $"it is sound after {t:0.0} s and follows him");
+            Check(Horse.Bandage.IsOn, "the white cloth is on its leg");
+            Snap("bandage_done", Horse.Bandage.Middle + horse.right * .1f + horse.forward * .6f + Vector3.up * .1f, Horse.Bandage.Middle, 40f);
             yield return Pass(1.5f);
+            Snap("bandage_stays", Horse.Bandage.Middle + Horse.transform.right * 1.1f - Horse.transform.forward * .5f + Vector3.up * .3f, Horse.Bandage.Middle, 40f);
             Check(!player.Works && !player.StandsStill, "he is free again");
         }
 
@@ -158,6 +159,7 @@ namespace Game
             Check(_worstLeap < 3.2f, $"no leap on the way up: hips at most {_worstLeap:0.0} m/s");
             Check(_body.Joints.Worst < 12f, $"his joints: {_body.Joints.Worst:0.0} degrees too far at {_body.Joints.WorstJoint}");
             yield return Pass(.8f);
+            Snap("bandage_ridden", Horse.Bandage.Middle + Horse.transform.right * 1.2f + Horse.transform.forward * .8f + Vector3.up * .3f, Horse.Bandage.Middle, 40f);
             Sits("standing");
             Look("rider_standing");
         }

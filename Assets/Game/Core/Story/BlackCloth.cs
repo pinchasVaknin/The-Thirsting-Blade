@@ -72,7 +72,7 @@ namespace Game.Core
         /// <summary>Plants of mugwort he has.</summary>
         public int Gathered { get; private set; }
 
-        /// <summary>The horse of Jubei has no stone in its hoof any more, and is his.</summary>
+        /// <summary>The leg of the horse of Jubei is bandaged, and it is his.</summary>
         public bool HorseIsSound => Scene > Scene.Morning || Scene == Scene.Morning && _talked.Contains(Hoof);
 
         public void HealsHorse() { if (Scene == Scene.Morning) _talked.Add(Hoof); }

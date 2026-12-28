@@ -17,12 +17,9 @@ namespace Game
         [SerializeField] private HorseBody body;
         [SerializeField] private CapsuleCollider trunk;
         [SerializeField] private SphereCollider head;
-        [SerializeField] private Transform stone;
+        [SerializeField] private HorseBandage bandage;
         [SerializeField] private AudioClip[] hooves;
         [SerializeField] private AudioClip blows;
-
-        /// <summary>What sits in its hoof.</summary>
-        public const string StoneName = "HoofStone";
 
         private readonly Vector3[] _corners = new Vector3[24];
         private NavMeshPath _path;
@@ -37,6 +34,8 @@ namespace Game
         public static Steed Here { get; private set; }
         public HorseBody Body => body;
         public HorseMotor Motor => motor;
+        /// <summary>The wound on its leg, and the white cloth round it, which stays there until the story takes it off.</summary>
+        public HorseBandage Bandage => bandage;
         public HorseMood Mood => _will.Mood;
         /// <summary>Whom it belongs to.</summary>
         public Combatant Master { get; private set; }
@@ -53,21 +52,19 @@ namespace Game
             _path = new NavMeshPath();
             body.Ready();
             body.Lame = true;
-            Vector3 sole = body.HurtSole(out Vector3 down);
-            stone.position = sole - down * .004f;
-            stone.SetParent(body.HurtHoof, true);
             _voice = gameObject.AddComponent<AudioSource>();
             (_voice.spatialBlend, _voice.minDistance, _voice.maxDistance, _voice.rolloffMode) = (1f, 2.5f, 45f, AudioRolloffMode.Linear);
             body.HoofDown += (leg, hard) => { if (hooves.Length > 0) _voice.PlayOneShot(hooves[(leg + Time.frameCount) % hooves.Length], hard); };
         }
 
-        /// <summary>The stone is out: from now on it goes with him, through every region.</summary>
+        /// <summary>Its leg is bandaged: from now on it goes with him, through every region.</summary>
         public void BelongsTo(Combatant master)
         {
             transform.SetParent(null, true); // awake from now on, wherever it was hidden
             Master = master;
             _will.Heals();
             body.Lame = false;
+            bandage.IsOn = true;
             _open = master.transform.position;
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(gameObject, master.gameObject.scene);
         }

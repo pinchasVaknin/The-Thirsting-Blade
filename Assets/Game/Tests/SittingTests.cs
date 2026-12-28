@@ -243,7 +243,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void TakingAStoneOut_IsHumanlyPossible()
+        public void BandagingALeg_IsHumanlyPossible()
         {
             GameObject person = Dressed("Player");
             try
@@ -251,12 +251,14 @@ namespace Game.Tests
                 var sword = person.GetComponent<SwordAnimator>();
                 var animator = person.GetComponentInChildren<Animator>();
                 var report = new System.Text.StringBuilder();
-                for (int i = 0; i <= 60; i++)
+                for (int i = 0; i <= 160; i++)
                 {
-                    float t = i / 60f;
+                    float t = i / 160f;
                     animator.Update(.05f);
                     sword.Joints.Worst = 0f;
-                    sword.Show(RidingPosture.TakingAStone(t, new Vector3(.05f, .1f + .32f * HoofStone.Lift(t), .50f), new Vector3(.02f, .05f + .32f * HoofStone.Lift(t), .47f)), HoofStone.Weight(t));
+                    HorseBandage.Hands(t, .045f, .38f, out Vector3 left, out Vector3 right);
+                    Vector3 leg = new Vector3(0f, .17f, .46f); // his right is the front of the horse
+                    sword.Show(RidingPosture.Bandaging(t, leg + new Vector3(left.z, left.y, -left.x), leg + new Vector3(right.z, right.y, -right.x)), Bandaging.Weight(t));
                     if (sword.Joints.Worst > 12f) report.AppendLine($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at {t:0.00}");
                 }
                 Assert.That(report.ToString(), Is.Empty);

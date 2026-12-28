@@ -108,31 +108,37 @@ namespace Game.Core
     }
 
     /// <summary>
-    /// A stone is taken out of the hoof of a lame horse: down on one knee beside it, the hand goes down the leg, the leg comes up, the hoof lies in the left hand,
-    /// the fingers of the right work the stone loose, it comes out, the leg is set down.
+    /// The bleeding leg of a lame horse is bandaged: down on one knee beside it, a hand on the leg, a roll of white linen out of the kimono, its end laid on,
+    /// round after round up the leg, the one hand giving the roll to the other behind it, and a knot.
     /// </summary>
-    public sealed class HoofStone : Handwork
+    public sealed class Bandaging : Handwork
     {
-        public const float Length = 9.5f;
+        public const float Length = 12f;
         /// <summary>Parts of the whole.</summary>
-        public const float Kneels = .13f, Holds = .20f, Lifted = .34f, Works = .42f, Out = .66f, Thrown = .76f, Lowers = .78f, Stands = .89f;
+        public const float Kneels = .11f, TakesOut = .20f, Starts = .29f, Wound = .79f, Tied = .90f;
+        /// <summary>How often the roll goes round the leg.</summary>
+        public const int Rounds = 5;
 
-        public HoofStone() : base(Length, Holds, Out, Thrown, Stands) { }
+        public Bandaging() : base(Length, TakesOut, Starts, Starts + (Wound - Starts) / 3f, Starts + (Wound - Starts) * 2f / 3f, Wound, Tied) { }
 
-        /// <summary>He has the leg; the stone is out; it lies on the ground; the horse stands on all four.</summary>
-        public event Action TakesLeg, StoneOut, Throws, Sound;
+        /// <summary>He has the roll; the cloth goes round; the knot is tight.</summary>
+        public event Action Takes, Pulls, Ties;
 
-        protected override void Comes(int moment) => (moment == 0 ? TakesLeg : moment == 1 ? StoneOut : moment == 2 ? Throws : Sound)?.Invoke();
+        protected override void Comes(int moment) => (moment == 0 ? Takes : moment == 5 ? Ties : Pulls)?.Invoke();
 
         /// <summary>How much of standing at ease is gone.</summary>
-        public static float Weight(float progress) => Smooth(progress / Kneels) * (1f - Smooth(Stands, 1f, progress));
-        /// <summary>How high the hoof is, 0..1.</summary>
-        public static float Lift(float progress) => Smooth(Holds, Lifted, progress) * (1f - Smooth(Lowers, Stands, progress));
-        /// <summary>The fingers pull, three times and harder each time, -1..1.</summary>
-        public static float Pulls(float progress)
+        public static float Weight(float progress) => Smooth(progress / Kneels) * (1f - Smooth(Tied + .02f, 1f, progress));
+        /// <summary>How much of it is on the leg, 0..1.</summary>
+        public static float Winds(float progress)
         {
-            float t = (progress - Works) / (Out - Works);
-            return t <= 0f || t >= 1f ? 0f : (float)Math.Sin(t * 3f * 2f * Math.PI) * (.45f + .55f * t);
+            float t = Math.Max(0f, Math.Min(1f, (progress - Starts) / (Wound - Starts)));
+            return .8f * t + .2f * Smooth(t); // he begins and ends more slowly
+        }
+        /// <summary>Which hand has the roll, 0 the left one, 1 the right one. It goes from the near side round by his right, and behind the leg into the left hand.</summary>
+        public static float InTheRight(float progress)
+        {
+            double a = Winds(progress) * Rounds * 2d * Math.PI;
+            return Winds(progress) <= 0f ? 1f : Math.Max(0f, Math.Min(1f, .5f + 1.6f * (float)Math.Sin(a)));
         }
     }
 }

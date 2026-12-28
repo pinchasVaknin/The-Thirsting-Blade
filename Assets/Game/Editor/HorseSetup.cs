@@ -77,7 +77,7 @@ namespace Game.EditorTools
             var body = root.AddComponent<HorseBody>();
             Paths.Wire(body, ("motor", motor));
             Paths.Wire(root.AddComponent<ReinCords>(), ("body", body), ("left", Rein(root, "ReinL", cord)), ("right", Rein(root, "ReinR", cord)));
-            Paths.Wire(root.AddComponent<Steed>(), ("motor", motor), ("body", body), ("trunk", trunk), ("head", head), ("stone", Stone(root)),
+            Paths.Wire(root.AddComponent<Steed>(), ("motor", motor), ("body", body), ("trunk", trunk), ("head", head), ("bandage", BandageMesh.Put(root, skins[0])),
                 ("hooves", PrefabSetup.Sounds("hoof_0", "hoof_1", "hoof_2", "hoof_3")), ("blows", PrefabSetup.Sound("horse_blow")));
             PrefabUtility.SaveAsPrefabAsset(root, $"{Paths.Prefabs}/{Name}.prefab");
             Object.DestroyImmediate(root);
@@ -99,18 +99,6 @@ namespace Game.EditorTools
             return line;
         }
 
-        /// <summary>What makes it lame.</summary>
-        private static Transform Stone(GameObject root)
-        {
-            GameObject stone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            stone.name = Steed.StoneName;
-            Object.DestroyImmediate(stone.GetComponent<Collider>());
-            stone.GetComponent<Renderer>().sharedMaterial = ArtSetup.Material("dummy_stone");
-            stone.transform.SetParent(root.transform, false);
-            stone.transform.localScale = new Vector3(.034f, .024f, .042f);
-            return stone.transform;
-        }
-
         /// <summary>Room for a stretched gallop and a raised head, so that it is not taken for out of the picture.</summary>
         private static Bounds Wide(SkinnedMeshRenderer skin)
         {
@@ -125,6 +113,8 @@ namespace Game.EditorTools
             Camera view = Light();
             var horse = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/{Name}.prefab"));
             Object.DestroyImmediate(horse.GetComponent<Steed>()); // here it is led by the keys, and has no will of its own
+            Object.DestroyImmediate(horse.GetComponent<HorseBandage>());
+            foreach (Transform part in horse.GetComponentsInChildren<Transform>()) if (part.name == "Bandage") { part.gameObject.SetActive(false); break; }
             Paths.Wire(new GameObject("Studio").AddComponent<HorseStudio>(), ("horse", horse.GetComponent<HorseBody>()), ("view", view), ("floor", ArtSetup.Material("studio_floor")));
             EditorSceneManager.SaveScene(scene, $"{Paths.Scenes}/{HorseStudio.SceneName}.unity");
         }

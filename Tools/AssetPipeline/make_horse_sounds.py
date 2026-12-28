@@ -1,4 +1,4 @@
-"""Sounds of the riding horse: hooves on earth, a snort, the whistle that calls it, a stone that comes out of a hoof.   python make_horse_sounds.py <Audio folder>"""
+"""Sounds of the riding horse: hooves on earth, a snort, the whistle that calls it, linen that is wound round its leg.   python make_horse_sounds.py <Audio folder>"""
 import sys, wave
 import numpy as np
 
@@ -34,6 +34,6 @@ loud = np.clip(k / .02, 0, 1) * np.clip((.24 - k) / .03, 0, 1) + np.clip((k - .3
 phase = 2 * np.pi * np.cumsum(pitch * (1 + .004 * np.sin(2 * np.pi * 6 * k))) / SR
 wav("whistle", (np.sin(phase) + .10 * np.sin(2 * phase) + .10 * band(.95, 1600, 4200)) * loud, .6)
 
-# The stone lets go of the hoof.
-k = t(.30)
-wav("stone_out", .8 * band(.30, 700, 3200) * np.exp(-((k - .05) / .03) ** 2) + sum(a * np.sin(2 * np.pi * f * k) * np.exp(-np.maximum(0, k - .09) * d) * (k > .09) for f, a, d in ((1380, .8, 70), (2350, .5, 95), (640, .5, 60))), .6)
+# Linen drawn off its roll and pulled tight: a long soft rub, then a short one.
+k = t(.85); weave = 1 + .35 * np.sin(2 * np.pi * (46 * k + 20 * k * k))
+wav("cloth_winds", band(.85, 900, 5200) * weave * (np.exp(-((k - .26) / .14) ** 2) + .8 * np.exp(-((k - .66) / .05) ** 2)) + .3 * band(.85, 180, 600) * np.exp(-((k - .64) / .05) ** 2), .45)

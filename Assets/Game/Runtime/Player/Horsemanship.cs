@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>What there is between Ren and the horse: he takes the stone out of its hoof, gets on and off it and whistles for it.</summary>
+    /// <summary>What there is between Ren and the horse: he bandages its bleeding leg, gets on and off it and whistles for it.</summary>
     [DefaultExecutionOrder(95)] // after the horse, before the body of whoever sits on it
     public sealed class Horsemanship : MonoBehaviour
     {
@@ -14,16 +14,13 @@ namespace Game
         [SerializeField] private TalkDirector talk;
         [SerializeField] private Hud hud;
         [SerializeField] private CameraRig cameraRig;
-        [SerializeField] private AudioClip whistle, stoneOut;
+        [SerializeField] private AudioClip whistle, winds;
 
-        private readonly HoofStone _work = new HoofStone();
+        private readonly Bandaging _work = new Bandaging();
         private Combatant _self;
         private SwordAnimator _body;
-        private Transform _hand, _stone;
         private Ride _ride;
         private float _sinceWhistle = 9f, _size;
-        private Vector3 _falls;
-        private float _lies = -1f;
 
         /// <summary>The story lets him see to the lame horse.</summary>
         public bool MayHeal { get; set; }
@@ -40,12 +37,11 @@ namespace Game
             _self = player.GetComponent<Combatant>();
             _body = player.GetComponent<SwordAnimator>();
             var bones = player.GetComponentInChildren<Animator>();
-            _hand = bones.GetBoneTransform(HumanBodyBones.RightHand);
             _size = bones.transform.lossyScale.y;
             talk.AsideTaken += Take;
-            _work.StoneOut += () => { AudioSource.PlayClipAtPoint(stoneOut, _hand.position, .7f); if (Horse != null) Horse.Blow(); };
-            _work.Throws += Throw;
-            _work.Sound += Heal;
+            _work.Takes += () => { if (Horse != null) Horse.Blow(); };
+            _work.Pulls += () => AudioSource.PlayClipAtPoint(winds, _body.RightFist, .55f);
+            _work.Ties += Heal;
         }
 
         /// <summary>It is his already: the story goes on from another day.</summary>
@@ -53,17 +49,14 @@ namespace Game
         {
             Steed horse = Horse != null ? Horse : FindFirstObjectByType<Steed>(FindObjectsInactive.Include);
             horse.BelongsTo(_self);
-            if (Stone != null) Stone.gameObject.SetActive(false);
             Horse.Place(at, yaw);
         }
-
-        private Transform Stone => _stone != null || Horse == null ? _stone : _stone = Array.Find(Horse.GetComponentsInChildren<Transform>(true), t => t.name == Steed.StoneName);
 
         private void Take()
         {
             if (!talk.IsAsideOf(this) || Horse == null) return;
             talk.OfferAside(this, "");
-            if (!Owns) { SeeToTheHoof(); return; }
+            if (!Owns) { SeeToTheLeg(); return; }
             _ride = new Ride(player, Horse, cameraRig);
             if (!player.Begin(_ride)) _ride = null;
         }
@@ -84,7 +77,6 @@ namespace Game
                 Horse.Whistled();
             }
             talk.OfferAside(this, Offer(free));
-            if (_lies >= 0f) StoneFalls(Time.deltaTime);
         }
 
         private string Offer(bool free)
@@ -93,46 +85,44 @@ namespace Game
             if (!free || player.Labours || Horse == null) return "";
             if (Owns) return Horse.Motor.Speed < .5f && Vector3.Distance(player.transform.position, Horse.transform.position) < Reach && Ride.HasRoom(player, Horse, cameraRig) ? "E  Get on the horse" : "";
             if (!MayHeal) return "";
-            Vector3 to = Horse.Body.HurtHoof.position - player.transform.position;
+            Vector3 to = Horse.Bandage.Middle - player.transform.position;
             to.y = 0f;
-            return to.magnitude < 1.7f ? "E  See to its leg" : "";
+            return to.magnitude < 1.7f ? "E  Bandage its leg" : "";
         }
 
         private void LateUpdate()
         {
             if (GameTime.Paused) return;
-            CarryStone();
             if (_ride != null) _ride.Sit(Time.deltaTime);
         }
 
-        // ------------------------------------------------ the stone
-        private void SeeToTheHoof()
+        // ------------------------------------------------ the bandage
+        private void SeeToTheLeg()
         {
             Transform horse = Horse.transform;
-            Vector3 hoof = Horse.Body.HurtHoof.position, side = horse.right * HorseBody.HurtSide;
-            // Beside the leg and a little behind it, turned to where the hoof will be.
-            Vector3 held = hoof - horse.forward * .17f, stand = held + side * .50f - horse.forward * .10f;
+            Vector3 leg = Horse.Bandage.Middle, stand = leg + horse.right * (HorseBody.HurtSide * .46f);
             Horse.Body.Stranger = player.transform;
-            if (!player.Work(_work, stand, held - stand, Pose, () => HoofStone.Weight(_work.Progress))) { Horse.Body.Stranger = null; return; }
+            if (!player.Work(_work, stand, leg - stand, Pose, () => Bandaging.Weight(_work.Progress))) { Horse.Body.Stranger = null; return; }
+            Horse.Bandage.Begin(_work, _body);
             _shot = 0f;
             cameraRig.Director = Film;
         }
 
-        /// <summary>From before him, where his hands and the hoof are seen; it swings there and back.</summary>
+        /// <summary>From before him, low under the belly of the horse, where his hands and the leg are seen; it swings round him there and back.</summary>
         private void Film(Camera view)
         {
             const float swings = .9f;
-            bool on = _work.Going && _work.Progress > 0f && _work.Progress < HoofStone.Stands;
+            bool on = _work.Going && _work.Progress > 0f && _work.Progress < Bandaging.Tied + .03f;
             _shot = Mathf.MoveTowards(_shot, on ? 1f : 0f, GameTime.Step / swings);
             if (_shot <= 0f && !_work.Going) { cameraRig.Director = null; hud.Quiet = false; return; }
             hud.Quiet = true;
             Transform horse = Horse.transform;
-            Vector3 at = horse.position + horse.right * (HorseBody.HurtSide * .30f) - horse.forward * .80f + Vector3.up * .62f, eye = at + horse.right * (HorseBody.HurtSide * 1.45f) + horse.forward * 1.45f + Vector3.up * .45f;
-            if (HorseGround.At(eye, out Vector3 ground, out _)) eye.y = Mathf.Max(eye.y, ground.y + .5f);
+            Vector3 leg = Horse.Bandage.Middle, outside = horse.right * HorseBody.HurtSide, at = leg + outside * .17f + Vector3.up * .22f, eye = leg + outside * .12f + horse.forward * 1.08f + Vector3.up * .10f;
+            if (HorseGround.At(eye, out Vector3 ground, out _)) eye.y = Mathf.Max(eye.y, ground.y + .28f);
             float share = Mathf.SmoothStep(0f, 1f, _shot);
             view.transform.GetPositionAndRotation(out Vector3 from, out Quaternion looks);
-            view.transform.SetPositionAndRotation(Vector3.Lerp(from, eye, share), Quaternion.Slerp(looks, Quaternion.LookRotation(at - eye), share));
-            view.fieldOfView = Mathf.Lerp(view.fieldOfView, 42f, share);
+            view.transform.SetPositionAndRotation(Vector3.Lerp(from, eye, share) + (outside * .9f + horse.forward * .5f) * Mathf.Sin(share * Mathf.PI), Quaternion.Slerp(looks, Quaternion.LookRotation(at - eye), share));
+            view.fieldOfView = Mathf.Lerp(view.fieldOfView, 58f, share);
         }
         private float _shot;
 
@@ -140,38 +130,12 @@ namespace Game
 
         private Posture Pose()
         {
-            HorseBody horse = Horse.Body;
-            horse.LegHeld = HoofStone.Lift(_work.Progress);
-            Vector3 sole = horse.HurtSole(out Vector3 way), pastern = horse.HurtHoof.position;
-            return RidingPosture.TakingAStone(_work.Progress, Seen(pastern), Seen(sole + way * .02f));
-        }
-
-        private void Throw()
-        {
-            if (Stone == null) return;
-            Stone.SetParent(null, true);
-            _falls = player.transform.forward * -.5f + player.transform.right * 1.3f + Vector3.up * 1.2f;
-            _lies = 0f;
-        }
-
-        private void StoneFalls(float dt)
-        {
-            _falls += Physics.gravity * dt;
-            Vector3 next = Stone.position + _falls * dt;
-            if (HorseGround.At(new Vector3(next.x, player.transform.position.y, next.z), out Vector3 ground, out _) && next.y <= ground.y + .012f) { next.y = ground.y + .012f; _lies = -1f; }
-            Stone.position = next;
-        }
-
-        /// <summary>Where the stone is while he has it: with the fingers that hold it.</summary>
-        private void CarryStone()
-        {
-            if (Stone == null || !_work.Going || _work.Progress < HoofStone.Out || _work.Progress >= HoofStone.Thrown) return;
-            Stone.position = Vector3.Lerp(Stone.position, _hand.position + (_body.RightFist - _hand.position) * 1.25f, .5f);
+            Horse.Bandage.Hands(_work.Progress, out Vector3 left, out Vector3 right);
+            return RidingPosture.Bandaging(_work.Progress, Seen(left), Seen(right));
         }
 
         private void Heal()
         {
-            Horse.Body.LegHeld = 0f;
             Horse.Body.Stranger = null;
             MayHeal = false;
             Horse.BelongsTo(_self);

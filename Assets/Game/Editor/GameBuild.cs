@@ -53,6 +53,14 @@ namespace Game.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>The riding horse and the scene it lives in, when nothing else has changed.</summary>
+        public static void RebuildHorse()
+        {
+            HorseSetup.Rebuild();
+            BuildMain();
+            AssetDatabase.SaveAssets();
+        }
+
         private static EditorBuildSettingsScene[] Scenes => new[] { MainScene.SceneName, ValeRegion.SceneName, MotionStudio.SceneName, Prologue.SceneName, HorseStudio.SceneName }.Concat(CedarRegion.Scenes).Select(Scene).ToArray();
 
         [MenuItem("Game/Open Playable Scene")]
