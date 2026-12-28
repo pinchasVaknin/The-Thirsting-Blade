@@ -199,6 +199,16 @@ namespace Game.Core
             return StrikeOutcome.Hit;
         }
 
+        /// <summary>He is out, whatever life he had: dead, or beaten.</summary>
+        public void EndsAs(bool dead)
+        {
+            if (IsDead || IsBeaten && !dead) return;
+            Health.Drain(Health.Max);
+            if (!dead) Health.Restore(1f);
+            Enter(dead ? CombatState.Dead : CombatState.Beaten, 0f);
+            TellTheEnd();
+        }
+
         /// <summary>His blade was in the way of an arrow: it costs breath, and whoever has none left loses his balance over it.</summary>
         public void TurnAside()
         {

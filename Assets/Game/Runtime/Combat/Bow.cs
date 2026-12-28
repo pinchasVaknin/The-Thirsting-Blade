@@ -53,9 +53,13 @@ namespace Game
         public Combatant Mark { get; set; }
         /// <summary>Nobody of his own stands in the way.</summary>
         public bool WayIsFree { get; set; }
+        /// <summary>A shot of the story: called with the place of the arrow when the string is let go, and no other arrow flies. No mark warns of it.</summary>
+        public System.Action<Vector3> Instead { get; set; }
+        /// <summary>He does not want to hit: the arrow goes there.</summary>
+        public Vector3? AimsAt { get; set; }
         public Archery Cycle => _cycle;
         /// <summary>How soon it shoots at its mark.</summary>
-        public Threat Threat => _where == Where.InHand && Mark != null ? ArrowWarning.Of(_cycle.Drawn) : Threat.None;
+        public Threat Threat => _where == Where.InHand && Mark != null && Instead == null ? ArrowWarning.Of(_cycle.Drawn) : Threat.None;
         public bool Slung => _where == Where.OnTheBack;
         public bool Lies => _where == Where.Lies && _fell >= 1f;
 
@@ -128,8 +132,10 @@ namespace Game
 
         private void Loose()
         {
+            if (Instead != null) { _voice.PlayOneShot(looses, 1f); Instead(nocked.position); return; }
             Vector3 from = nocked.position, to = Mark.transform.position + Vector3.up * Random.Range(1.10f, 1.38f);
             to += Mark.Motor.Velocity * (Vector3.Distance(from, to) / ArrowFlight.Speed * .6f) + Vector3.Cross(Vector3.up, (to - from).normalized) * Random.Range(-.09f, .09f);
+            if (AimsAt.HasValue) to = AimsAt.Value;
             Arrow one = _shots[_next = (_next + 1) % _shots.Length];
             one.Shoot(_archer, Mark, from, to, sticks);
             _voice.PlayOneShot(looses, 1f);

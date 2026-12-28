@@ -75,6 +75,14 @@ namespace Game.Core
         /// <summary>The leg of the horse of Jubei is bandaged, and it is his.</summary>
         public bool HorseIsSound => Scene > Scene.Morning || Scene == Scene.Morning && _talked.Contains(Hoof);
 
+        /// <summary>What has become of the trap at the overturned cart (<see cref="CartTrap.Kept"/>); empty before it is over.</summary>
+        public string Cart
+        {
+            get { foreach (string one in _talked) if (one.StartsWith(CartIs)) return one.Substring(CartIs.Length); return ""; }
+            set { if (Scene != Scene.Morning) return; _talked.RemoveWhere(one => one.StartsWith(CartIs)); if (value.Length > 0) _talked.Add(CartIs + value); }
+        }
+        private const string CartIs = "the cart ";
+
         public void HealsHorse() { if (Scene == Scene.Morning) _talked.Add(Hoof); }
 
         /// <summary>A new scene has begun.</summary>

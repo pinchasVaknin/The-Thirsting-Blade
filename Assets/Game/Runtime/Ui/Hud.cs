@@ -55,6 +55,8 @@ namespace Game
             Build();
         }
 
+        /// <summary>What is being said now.</summary>
+        public string Speech => _speech.text;
         /// <summary>What somebody says, below in the middle. Empty takes it away.</summary>
         public void Say(string who, string line)
         {

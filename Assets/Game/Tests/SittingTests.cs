@@ -243,6 +243,64 @@ namespace Game.Tests
         }
 
         [Test]
+        public void LiftingACart_IsHumanlyPossible_AndBothHandsAreAtItsEdge()
+        {
+            GameObject person = Dressed("Player");
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                float size = animator.transform.lossyScale.y;
+                var report = new System.Text.StringBuilder();
+                for (int i = 0; i <= 80; i++)
+                {
+                    float t = i / 80f * 4.4f, angle = Game.Core.Snare.Angle(t) * Mathf.Deg2Rad;
+                    Vector3 edge = new Vector3(0f, CartSnare.Edge * Mathf.Sin(angle), CartSnare.StandsAt - CartSnare.Edge * Mathf.Cos(angle));
+                    animator.Update(.05f);
+                    sword.Joints.Worst = 0f;
+                    Vector3 hand = edge / size + new Vector3(0f, -.035f, -.075f), side = Vector3.right * CartSnare.Grip / size;
+                    sword.Show(Posture.Lifting(Game.Core.Snare.Bends(t), Game.Core.Snare.Up(t), Game.Core.Snare.Strains(t), 0f, hand - side, hand + side), Mathf.Clamp01(Game.Core.Snare.Bends(t) * 2.5f));
+                    if (sword.Joints.Worst > 12f) report.AppendLine($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at {t:0.00}");
+                    if (t < Game.Core.Snare.Grips) continue;
+                    foreach ((HumanBodyBones bone, float way) in new[] { (HumanBodyBones.LeftMiddleProximal, -1f), (HumanBodyBones.RightMiddleProximal, 1f) })
+                    {
+                        float off = Vector3.Distance(animator.GetBoneTransform(bone).position, person.transform.position + edge + Vector3.right * CartSnare.Grip * way);
+                        if (off > .11f) report.AppendLine($"{bone} {off * 100f:0} cm from the edge at {t:0.00}");
+                    }
+                }
+                Assert.That(report.ToString(), Is.Empty);
+            }
+            finally { Undress(person); }
+        }
+
+        [Test]
+        public void ComingOutFromUnderIt_IsHumanlyPossible([Values("BanditOld", "BanditYoung")] string name)
+        {
+            GameObject person = Dressed(name);
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                var report = new System.Text.StringBuilder();
+                for (int i = -20; i <= 100; i++)
+                {
+                    float t = i / 50f;
+                    animator.Update(.05f);
+                    sword.Joints.Worst = 0f;
+                    sword.Show(i < 0 ? Posture.Pinned(-t * 2.5f, 0f) : Posture.ComesOut(t, t * 1.6f), 1f);
+                    if (sword.Joints.Worst > 14f) report.AppendLine($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at {t:0.00}");
+                    foreach (HumanBodyBones bone in new[] { HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.Hips })
+                    {
+                        float high = animator.GetBoneTransform(bone).position.y - person.transform.position.y;
+                        if (high < .01f) report.AppendLine($"{bone} {high * 100f:0} cm at {t:0.00}: in the ground");
+                    }
+                }
+                Assert.That(report.ToString(), Is.Empty);
+            }
+            finally { Undress(person); }
+        }
+
+        [Test]
         public void BandagingALeg_IsHumanlyPossible()
         {
             GameObject person = Dressed("Player");

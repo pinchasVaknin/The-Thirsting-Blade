@@ -168,6 +168,66 @@ namespace Game
             return p;
         }
 
+        /// <summary>Lifts the edge of something heavy with both hands, out of the knees: the course of <see cref="Core.Snare"/>.</summary>
+        /// <param name="bent">0 he stands, 1 he is down at it.</param>
+        /// <param name="up">How far he has straightened with it.</param>
+        /// <param name="left">Where the hands are under the edge, seen from him.</param>
+        public static Posture Lifting(float bent, float up, float strains, float shakes, Vector3 left, Vector3 right)
+        {
+            Posture low = Upright, high = Upright;
+            (low.Hips, low.HipsPitch, low.ChestPitch, low.HeadPitch) = (new Vector3(0f, .60f, -.24f), 24f, 50f, 26f);
+            (high.Hips, high.HipsPitch, high.ChestPitch, high.HeadPitch) = (new Vector3(0f, .84f, .02f), 10f, 24f, 14f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Limb foot = Foot(.19f * side, .119f, side < 0 ? .05f : -.10f, new Vector3(.38f * side, 0f, 1f), 0f, 16f * side);
+                if (side < 0) low.LeftFoot = high.LeftFoot = foot; else low.RightFoot = high.RightFoot = foot;
+            }
+            Posture p = Lerp(Upright, Lerp(low, high, up), bent);
+            p.Hips.y += .006f * shakes * strains;
+            p.ChestPitch += 1.2f * shakes * strains;
+            p.HeadPitch -= 5f * strains * bent;
+            Vector3 hang = new Vector3(.24f, .84f, .12f);
+            p.LeftHand = Limb.Lerp(Hand(-hang.x, hang.y, hang.z, new Vector3(-.6f, 0f, -.8f)), Hand(left.x, left.y, left.z, new Vector3(-.75f, .15f, -.6f), 55f), bent);
+            p.RightHand = Limb.Lerp(Hand(hang.x, hang.y, hang.z, new Vector3(.6f, 0f, -.8f)), Hand(right.x, right.y, right.z, new Vector3(.75f, .15f, -.6f), 55f), bent);
+            p.LeftCurl = p.RightCurl = Mathf.Lerp(.3f, .75f, bent);
+            return p;
+        }
+
+        /// <summary>On his belly, something heavy on his back: propped on the left forearm, the other hand reaching for whoever comes.</summary>
+        /// <param name="calls">0 his arm lies there, 1 it is stretched out.</param>
+        public static Posture Pinned(float calls, float breath) => new Posture
+        {
+            Hips = new Vector3(0f, .15f, 0f), HipsPitch = 86f, ChestPitch = 66f - 2f * breath, HeadPitch = 34f - 8f * calls, LeftCurl = .35f, RightCurl = Mathf.Lerp(.35f, .1f, calls),
+            LeftFoot = Foot(-.13f, .10f, -.88f, new Vector3(-.3f, -1f, .1f), 150f, -14f), RightFoot = Foot(.15f, .10f, -.87f, new Vector3(.3f, -1f, .1f), 150f, 14f),
+            LeftHand = Hand(-.14f, .07f, .66f, new Vector3(-.9f, -.35f, -.2f), -40f), RightHand = Hand(.25f, Mathf.Lerp(.07f, .30f, calls) + .02f * breath, Mathf.Lerp(.70f, .84f, calls), new Vector3(.8f, -.5f, -.2f), -30f)
+        };
+
+        /// <summary>On hands and knees, going forward.</summary>
+        /// <param name="walked">Metres.</param>
+        public static Posture Creeping(float walked)
+        {
+            float a = Mathf.Sin(walked * 7.5f), b = Mathf.Cos(walked * 7.5f);
+            return new Posture
+            {
+                Hips = new Vector3(.015f * b, .45f, -.06f), HipsPitch = 76f, ChestPitch = 80f, HeadPitch = 62f, ChestRoll = 3f * b, LeftCurl = .15f, RightCurl = .15f,
+                LeftFoot = Foot(-.13f, .10f, -.50f + .11f * a, new Vector3(-.12f, -1f, .55f), 138f), RightFoot = Foot(.13f, .10f, -.50f - .11f * a, new Vector3(.12f, -1f, .55f), 138f),
+                LeftHand = Hand(-.19f, .09f + .05f * Mathf.Max(0f, b), .38f - .10f * a, new Vector3(-.6f, .1f, -.8f), -30f), RightHand = Hand(.19f, .09f + .05f * Mathf.Max(0f, -b), .38f + .10f * a, new Vector3(.6f, .1f, -.8f), -30f)
+            };
+        }
+
+        /// <summary>From under the thing to the feet: 0 he lies, 1 he creeps, 2 he stands.</summary>
+        public static Posture ComesOut(float t, float walked)
+        {
+            if (t < 1f)
+            {
+                float up = Rises(t, 0f, .30f);
+                Posture p = Lerp(Pinned(0f, 0f), Creeping(walked), up);
+                p.Hips.y += .15f * Mathf.Sin(Mathf.PI * up); // the seat goes up first, then the knees find room under him
+                return p;
+            }
+            return t < 1.5f ? Lerp(Creeping(walked), BentDown, Rises(t, 1f, 1.5f)) : Lerp(BentDown, Upright, Rises(t, 1.5f, 2f));
+        }
+
         /// <summary>Both hands flat against a door before him, the weight behind them.</summary>
         public static Posture Pushing
         {

@@ -39,6 +39,8 @@ namespace Game.Core
         /// <summary>Where somebody lives alone, or lived: away from the road, each in a stretch of its own.</summary>
         public static readonly RoadPlace Burner, Ruin, Hunter;
         public static readonly IReadOnlyList<RoadPlace> Lonely;
+        /// <summary>Where a cart lies on its back and blocks half of the road: <see cref="CartTrap"/>. No name for it on the map.</summary>
+        public static readonly RoadPlace Overturned;
 
         static CedarRoad()
         {
@@ -61,6 +63,7 @@ namespace Game.Core
             Ruin = Beside("Ruin", 30f, 740f, 8.5f);
             Hunter = Beside("Hunter", 78f, 1072f, 9f);
             Lonely = new[] { Burner, Ruin, Hunter };
+            Overturned = On("Overturned", 510f, 1.5f, -.7f, 11f);
         }
 
         public static float Length => Far[Far.Count - 1];

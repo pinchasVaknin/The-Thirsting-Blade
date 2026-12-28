@@ -7,12 +7,12 @@ using UnityEngine.AI;
 namespace Game
 {
     /// <summary>
-    /// "-bandits": three men and a cart in the clearing, to try a fight against several. Not a part of the story yet.
-    /// It puts them there, begins the fight, and says what can be done with them afterwards: tie, search, take the bow; a cut kills.
+    /// Three men by a cart: a leader with a bow and two under him. It puts them there, begins the fight, and says what can be done with them afterwards: tie, search, take the bow; a cut kills.
     /// </summary>
     [DefaultExecutionOrder(115)] // the ropes after the bodies
     public sealed class Ambush : MonoBehaviour
     {
+        private const float LetsGo = 48f;
         private const float Begins = 11f, Near = 1.75f, Before = .82f;
         private const int Arrows = 12;
 
@@ -56,11 +56,25 @@ namespace Game
         public bool Ready => _ready;
         public Transform Cart { get; private set; }
 
+        /// <summary>They do not begin by themselves when he comes near: somebody else leads them.</summary>
+        public bool Lurks { get; set; }
+        /// <summary>They have all been beaten.</summary>
+        public bool IsOver => _ready && _band.IsOver;
+        public bool BowTaken => _bowTaken;
+
+        /// <summary>Where they stand, and where they sit once they are beaten: three of each, the leader last.</summary>
+        public struct Site
+        {
+            public Transform Cart;
+            public Vector3[] Stands, Seats;
+            public Quaternion[] Ways, SeatWays;
+        }
+
+        /// <summary>"-bandits": the trial in the clearing, without the story.</summary>
         public static bool Asked => Array.Exists(Environment.GetCommandLineArgs(), a => a == "-bandits" || a == "-banditcheck");
 
         private void Awake()
         {
-            if (!Asked) { enabled = false; return; }
             _tying.Round += n => { if (n <= Core.Tying.Turns) _ropes[Index(_tied), n - 1].gameObject.SetActive(true); };
             _tying.Tight += () =>
             {
@@ -68,7 +82,7 @@ namespace Game
                 _tied.Tie();
                 AudioSource.PlayClipAtPoint(pulls, _tied.SeatAt + Vector3.up * .5f, .5f);
             };
-            StartCoroutine(Prepare());
+            if (Asked) StartCoroutine(Prepare());
         }
 
         private int Index(Bandit one) => Array.IndexOf(_men, one);
@@ -90,44 +104,79 @@ namespace Game
             Quaternion way = Quaternion.Euler(0f, CartYaw, 0f);
             Vector3 cartAt = Ground(middle + CartAt);
             Vector3[] seats = Array.ConvertAll(Seats, s => Ground(cartAt + way * s));
-            Cart = Instantiate(cart, cartAt, way).transform;
-            var hole = Cart.gameObject.AddComponent<NavMeshObstacle>();
+            Transform stands_ = Instantiate(cart, cartAt, way).transform;
+            var hole = stands_.gameObject.AddComponent<NavMeshObstacle>();
             (hole.shape, hole.center, hole.size, hole.carving) = (NavMeshObstacleShape.Box, new Vector3(0f, .5f, .4f), new Vector3(1.4f, 1f, 3.4f), true);
 
-            _band = new Band(2);
-            _bow = Instantiate(bow).GetComponent<Bow>();
-            for (int i = 0; i < 3; i++)
-            {
-                _men[i] = Instantiate(men[i], stands[i], Quaternion.LookRotation(Vector3.ProjectOnPlane(comes - stands[i], Vector3.up))).GetComponent<Bandit>();
-                _men[i].name = men[i].name;
-                _men[i].Join(_band, seats[i], way * Quaternion.Euler(0f, SeatYaws[i], 0f), i == 2 ? _bow : null);
-                for (int k = 0; k <= Core.Tying.Turns; k++)
-                {
-                    _ropes[i, k] = Instantiate(k < Core.Tying.Turns ? ropeTurn : ropeKnot).transform;
-                    _ropes[i, k].gameObject.SetActive(false);
-                }
-            }
             Quaternion looks = Quaternion.LookRotation(Vector3.ProjectOnPlane(middle - comes, Vector3.up));
             session.WakeAt(comes, looks);
             _self.Motor.Teleport(comes + Vector3.up * .04f, looks);
-            _rig = FindFirstObjectByType<CameraRig>();
-            _rig.LookAlong(looks.eulerAngles.y);
-            session.WokeUp += Again;
-            // As it is after the first chapter: the sword has woken.
+            FindFirstObjectByType<CameraRig>().LookAlong(looks.eulerAngles.y);
+            var site = new Site { Cart = stands_, Stands = stands, Seats = seats, Ways = Array.ConvertAll(stands, s => Quaternion.LookRotation(Vector3.ProjectOnPlane(comes - s, Vector3.up))), SeatWays = Array.ConvertAll(SeatYaws, yaw => way * Quaternion.Euler(0f, yaw, 0f)) };
+            yield return Set(site, WakesSword(), null);
+            menu.MayPause = true;
+        }
+
+        /// <summary>As it is after the first chapter: the sword has woken. For whoever tries something without the story.</summary>
+        public SwordThirst WakesSword()
+        {
+            _body = player.GetComponent<SwordAnimator>();
             var inside = gameObject.AddComponent<AudioSource>();
             (inside.ignoreListenerVolume, inside.playOnAwake) = (true, false);
             SwordMark mark = SwordMark.On(_body, crack);
             (mark.Grown, mark.Heat) = (StoryDirector.FirstCrack, StoryDirector.Ember);
-            Thirst = SwordThirst.On(player, mark, SwordBlood.On(_body, wetBlood, drip, inside), inside, new SwordThirst.Sounds { Rises = bloodRises, Heartbeat = heartbeat }, StoryDirector.Ember);
+            return SwordThirst.On(player, mark, SwordBlood.On(_body, wetBlood, drip, inside), inside, new SwordThirst.Sounds { Rises = bloodRises, Heartbeat = heartbeat }, StoryDirector.Ember);
+        }
+
+        /// <summary>One man in a frame: all at once would be felt by whoever rides towards them.</summary>
+        /// <param name="into">What they belong to; null for nothing.</param>
+        public IEnumerator Set(Site site, SwordThirst thirst, Transform into)
+        {
+            _self = player.GetComponent<Combatant>();
+            _body = player.GetComponent<SwordAnimator>();
+            _size = player.GetComponentInChildren<Animator>().transform.lossyScale.y;
+            _rig = FindFirstObjectByType<CameraRig>();
+            (Cart, Thirst) = (site.Cart, thirst);
+            _band = new Band(2);
+            _bow = Instantiate(bow, into).GetComponent<Bow>();
+            for (int i = 0; i < 3; i++)
+            {
+                _men[i] = Instantiate(men[i], site.Stands[i], site.Ways[i], into).GetComponent<Bandit>();
+                _men[i].name = men[i].name;
+                _men[i].Join(_band, site.Seats[i], site.SeatWays[i], i == 2 ? _bow : null);
+                for (int k = 0; k <= Core.Tying.Turns; k++)
+                {
+                    _ropes[i, k] = Instantiate(k < Core.Tying.Turns ? ropeTurn : ropeKnot, into).transform;
+                    _ropes[i, k].gameObject.SetActive(false);
+                }
+                for (int wait = 0; wait < 25; wait++) yield return null;
+            }
+            session.WokeUp += Again;
             talk.AsideTaken += Take;
             player.InsteadOfACut = Finishes;
-            menu.MayPause = true;
             _ready = true;
+        }
+
+        /// <summary>It was over on another day: everybody is as he was left.</summary>
+        public void WasLeft(CartTrap was, Vector3[] lie, Vector3[] ways)
+        {
+            _begun = true;
+            for (int i = 0; i < 3; i++)
+            {
+                _men[i].WasLeft(was.FateOf(i), was.IsSearched(i), lie[i], ways[i]);
+                if (_men[i].Tied) for (int k = 0; k <= Core.Tying.Turns; k++) _ropes[i, k].gameObject.SetActive(true);
+            }
+            Pack.TakeCoins(was.Coins);
+            if (!was.BowTaken) return;
+            _bowTaken = true;
+            _bow.GiveTo(_body, false);
+            Pack.TakeBow(was.Arrows);
         }
 
         /// <summary>He was beaten and wakes up: they stand there as before.</summary>
         private void Again()
         {
+            if (IsOver && !Asked) return; // it is over for good; what beat him now was somebody else
             _band.Begin();
             (_begun, _toTie, _tied) = (false, null, null);
             Thirst.Clean();
@@ -139,7 +188,12 @@ namespace Game
         {
             if (!_ready) return;
             if (_begun && _self.Fighter.IsDead) { foreach (Bandit one in _men) one.StandDown(); return; }
-            if (!_begun && !_self.Fighter.IsDead)
+            if (_begun && !_band.IsOver && Nearest() > LetsGo) // he is gone, and they do not run after him for ever
+            {
+                foreach (Bandit one in _men) one.StandDown();
+                _begun = false;
+            }
+            if (!_begun && !Lurks && !_self.Fighter.IsDead)
                 foreach (Bandit one in _men) if (one.Self.DistanceTo(_self) < Begins) { Begin(); break; }
             if (_band.IsOver)
                 foreach (Bandit one in _men) if (one.Lies || one.Sits) one.Self.Spared = false; // now it is for him to decide
@@ -152,9 +206,18 @@ namespace Game
             Offer();
         }
 
-        private void Begin()
+        private float Nearest()
+        {
+            float nearest = float.MaxValue;
+            foreach (Bandit one in _men) if (!one.Self.Fighter.IsOut) nearest = Mathf.Min(nearest, one.Self.DistanceTo(_self));
+            return nearest;
+        }
+
+        /// <summary>All of them against him, now.</summary>
+        public void Begin()
         {
             _begun = true;
+            foreach (Bandit one in _men) one.Plays = false;
             foreach (Bandit one in _men) one.Attack(_self);
         }
 

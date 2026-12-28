@@ -25,10 +25,10 @@ namespace Game.EditorTools
             ToHunter = { new Vector2(43.5f, 1075f), new Vector2(52f, 1078f), new Vector2(61f, 1075f), new Vector2(71f, 1072.5f), new Vector2(78.5f, 1071.4f) };
         private static readonly Vector2[][] SideWays = { ToShrine, ToView, ToBurner, ToRuin, ToHunter };
         /// <summary>Level and open: the places on the road, and the lonely ones beside it.</summary>
-        private static readonly RoadPlace[] Clearings = CedarRoad.Places.Concat(CedarRoad.Lonely).ToArray();
+        private static readonly RoadPlace[] Clearings = CedarRoad.Places.Concat(CedarRoad.Lonely).Append(CedarRoad.Overturned).ToArray();
         /// <summary>Where a floor lies: no grass comes up through it. Place, how far round it.</summary>
         private static readonly List<Vector3> Floors = new List<Vector3>();
-        private static readonly Vector2 Shrine = new Vector2(98f, 322f), View = new Vector2(-98f, 975f), Cart = new Vector2(-65.6f, 524f);
+        private static readonly Vector2 Shrine = new Vector2(98f, 322f), View = new Vector2(-98f, 975f);
         private const float ShrineWide = 6.5f, ViewWide = 7f;
 
         /// <summary>The stream comes from the eastern hills and leaves in the west. It crosses the road once.</summary>
@@ -61,11 +61,13 @@ namespace Game.EditorTools
             _south = CedarRoad.South + piece * CedarRoad.Piece;
             Floors.Clear();
             Floors.AddRange(LonelyPlaces.Floors());
+            Floors.Add(new Vector3(CedarRoad.Overturned.X + 1f, CedarRoad.Overturned.Z, 4.5f)); // where the cart lies: RoadTrap puts it there
             _terrain = MakeTerrain(piece);
             var wood = new GameObject("Wood").transform;
             PlaceThings();
             PlaceNature(wood);
             Fence(piece);
+            ValeRegion.Bake($"Cedar{piece}NavMesh");
             EditorSceneManager.SaveScene(scene, $"{Paths.Scenes}/{SceneOf(piece)}.unity");
 
             var region = ScriptableObject.CreateInstance<RegionDefinition>();
@@ -165,7 +167,7 @@ namespace Game.EditorTools
                 {
                     float far = Vector2.Distance(p, new Vector2(place.X, place.Z)) + ragged * 2f;
                     open = Mathf.Max(open, 1f - Smooth(place.Wide - 2f, place.Wide + 5f, far));
-                    trodden = Mathf.Max(trodden, (place.Name == CedarRoad.Ruin.Name ? .15f : .65f) * (1f - Smooth(place.Wide * .35f, place.Wide * .75f, far)));
+                    trodden = Mathf.Max(trodden, (place.Name == CedarRoad.Ruin.Name ? .15f : place.Name == CedarRoad.Overturned.Name ? .3f : .65f) * (1f - Smooth(place.Wide * .35f, place.Wide * .75f, far)));
                 }
                 float dirt = Mathf.Max(Mathf.Max(1f - Smooth(1.7f, 3.1f, road + ragged), .8f * (1f - Smooth(.5f, 1.4f, side + ragged * .7f))), trodden);
                 float bed = 1f - Smooth(3f, 5.2f, Water(p, out _) + ragged), rock = Mathf.Max(Mathf.InverseLerp(32f, 44f, data.GetSteepness(i / (Paint - 1f), j / (Paint - 1f))), bed);
@@ -259,13 +261,6 @@ namespace Game.EditorTools
             {
                 Put("RedMaple0", View.x + 6.5f, View.y + 4f, 200f, 1.25f, 3f, null);
                 Put("Rock1", View.x - 2.8f, View.y - 3.5f, 40f, 1.1f, 2.5f, null);
-            }
-            if (Holds(Cart.y))
-            {
-                // Its wheel broke here and nobody has come back for it.
-                GameObject cart = Put("Cart", Cart.x, Cart.y, 38f, 1f, 3f, null);
-                cart.transform.rotation = Quaternion.FromToRotation(Vector3.up, _terrain.terrainData.GetInterpolatedNormal((Cart.x + CedarRoad.Half) / (2f * CedarRoad.Half), (Cart.y - _south) / CedarRoad.Piece)) * Quaternion.Euler(0f, 38f, 15f);
-                cart.transform.position += Vector3.down * .12f;
             }
         }
 

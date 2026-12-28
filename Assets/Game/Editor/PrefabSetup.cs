@@ -286,7 +286,7 @@ namespace Game.EditorTools
             Scenery("Minka", .16f, .008f, null);
             foreach (string house in new[] { "Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse" }) Scenery(house, .16f, .008f, null);
             foreach (string house in new[] { "BurnerHut", "HunterHut", "RuinedHouse" }) Scenery(house, .16f, .014f, null);
-            foreach (string thing in new[] { "Kiln", "WoodPile", "SkinFrame" }) Scenery(thing, .073f, .015f, null);
+            foreach (string thing in new[] { "Kiln", "WoodPile", "SkinFrame", "CapsizedCart", "SpilledLoad" }) Scenery(thing, .073f, .015f, null);
             Scenery("Bench", .06f, .017f, null);
             foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .073f, .02f, null);
             Scenery("CageCart", .073f, .015f, null);

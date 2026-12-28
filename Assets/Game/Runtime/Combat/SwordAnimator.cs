@@ -108,6 +108,9 @@ namespace Game
         public float Softness { get; set; }
         /// <summary>Where the sword goes, in both hands, while nobody is there to fight: he does something with it. Null leaves it to the fight.</summary>
         public SwordPose? Wields { get; set; }
+        /// <summary>He draws straight into this pose, in the right hand alone, the left one at the scabbard; it holds there until it is null again. <see cref="Haste"/>: so many times faster than usual.</summary>
+        public SwordPose? DrawsInto { get; set; }
+        public float Haste { get; set; } = 1f;
         /// <summary>The sword is held like a knife, the blade out of the bottom of the fists: 0 as in a fight, 1 both hands turned. The left hand takes hold first, then the right one lets go and turns.</summary>
         public float Knife { get; set; }
         private float LeftTurned => Mathf.SmoothStep(0f, 1f, Knife / .3f);
@@ -213,7 +216,7 @@ namespace Game
         /// <summary>The sword falls out of his hand and stays where it falls. <see cref="Recover"/> gives it back.</summary>
         public void Disarm()
         {
-            if (_lost != null || _drawn < SwordDraw.Free) return;
+            if (_lost != null || _drawn < SwordDraw.Free && _combatant.Definition.weapon.scabbardPrefab != null) return;
             _lost = Instantiate(_combatant.Definition.weapon.bladePrefab, _sword.position, _sword.rotation);
             foreach (Renderer part in _sword.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = true;
             Fall(_lost);
@@ -252,6 +255,19 @@ namespace Game
             return thing;
         }
 
+        /// <summary>Sword and scabbard are not to be seen: he has hidden them.</summary>
+        public bool Hidden
+        {
+            set
+            {
+                foreach (Transform own in new[] { _sword, _scabbard })
+                    foreach (Renderer part in own.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = value;
+            }
+        }
+
+        /// <summary>The land under it may go; what lies there stays where it is.</summary>
+        private void OnDisable() { if (_lost != null && _lost.TryGetComponent(out Rigidbody body)) body.isKinematic = true; }
+
         private Stillness _pause;
 
         private void LateUpdate()
@@ -269,7 +285,7 @@ namespace Game
             _lids.Tick(dt, fighter.IsDead);
 
             bool wasInside = _drawn < SwordDraw.Free;
-            _drawn = Mathf.MoveTowards(_drawn, _combatant.SwordDrawn ? 1f : 0f, dt * _movements.DrawPace / (_combatant.SwordDrawn ? SwordDraw.DrawTime : SwordDraw.SheatheTime));
+            _drawn = Mathf.MoveTowards(_drawn, _combatant.SwordDrawn ? 1f : 0f, dt * _movements.DrawPace * (DrawsInto.HasValue ? Haste : 1f) / (_combatant.SwordDrawn ? SwordDraw.DrawTime : SwordDraw.SheatheTime));
             _combatant.BladeReady = _drawn >= .93f;
             if (_carried && _lost == null)
             {
@@ -281,7 +297,7 @@ namespace Game
             float depth = _combatant.Target == null ? 0f : fighter.State == CombatState.Strike || fighter.State == CombatState.Stagger ? StanceDepth * 1.7f : StanceDepth;
             _sink = Mathf.SmoothDamp(_sink, depth + Crouches, ref _sinkSpeed, .11f);
             bool both = _drawn > SwordDraw.LeftFree && (_combatant.Target != null || fighter.State != CombatState.Idle || Wields.HasValue);
-            _body.Planted = Wields.HasValue;
+            _body.Planted = Wields.HasValue || DrawsInto.HasValue;
             _wantsBothHands = both;
             _bothHands = Mathf.SmoothDamp(_bothHands, both ? 1f : 0f, ref _bothHandsSpeed, .09f);
 
@@ -364,7 +380,7 @@ namespace Game
             float stiffness = fighter.State == CombatState.Guard ? Mathf.Lerp(13f, 30f, fighter.StateTime / .3f) : Beholds ? 3.2f : follows ? 10f : 24f;
             _low = fighter.State == CombatState.Guard && SwordPoses.Sweeps(fighter.Line) > 0f ? _low + dt : 0f;
             _met += dt;
-            SwordPose goal = Evaluate(fighter);
+            SwordPose goal = DrawsInto ?? Evaluate(fighter);
             if (_drawn < 1f) { goal = _draw.Sweep(_drawn, goal); stiffness = 26f; follows = false; }
             if (_wielded && _drawn >= 1f) { goal = Wields.Value; follows = false; stiffness = 9f; }
             _motion.Move(goal, entered || follows || wasInside, stiffness, dt);
@@ -673,7 +689,7 @@ namespace Game
                 foreach (Renderer part in _sword.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = false;
             }
             (Bends, OnTheGround, Astride, LapLaid, Seated, LeftGiven, RightGiven) = (null, false, false, 0f, 0f, 0f, 0f);
-            (Wields, LooksAt, Crouches, Knife) = (null, null, 0f, 0f);
+            (Wields, DrawsInto, LooksAt, Crouches, Knife) = (null, null, null, 0f, 0f);
             if (_sword.parent == transform) { if (_drawn > 0f && !_combatant.SwordDrawn) _drawn = 0f; return; }
             Destroy(_sword.GetComponent<BoxCollider>());
             Destroy(_sword.GetComponent<Rigidbody>());

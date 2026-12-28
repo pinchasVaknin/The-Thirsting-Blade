@@ -187,7 +187,7 @@ namespace Game
             }
             if (converses)
             {
-                _self.SwordDrawn = false;
+                if (!KeepsSword) _self.SwordDrawn = false; // he speaks with the sword in his hand
                 fighter.LowerGuard();
                 _self.Motor.Move(Vector3.zero);
                 if (Partner != null) _self.Motor.Face(Vector3.ProjectOnPlane(Partner.position - transform.position, Vector3.up)); // it may have ended with this key

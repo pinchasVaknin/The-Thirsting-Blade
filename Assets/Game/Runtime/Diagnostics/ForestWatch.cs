@@ -28,6 +28,12 @@ namespace Game
         private int _failed, _errors;
         private Combatant _self;
 
+        /// <summary>It goes all of the road by itself: nobody shall stop it.</summary>
+        public static bool Measures
+        {
+            get { string[] args = Environment.GetCommandLineArgs(); int at = Array.IndexOf(args, "-forest"); return at >= 0 && at + 1 < args.Length && !args[at + 1].StartsWith("-"); }
+        }
+
         public PlayerIntent Read() => default;
 
         private void Awake()

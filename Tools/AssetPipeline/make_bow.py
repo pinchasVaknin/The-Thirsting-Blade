@@ -1,7 +1,7 @@
 """The bow of the bandits' leader and what belongs to it, made with the tools of make_house.py.
 Bow: a short lacquered bow (1.6 m), held below its middle as in Japan. The grip is at 0, it stands along z, shoots to -y, the string is not part of it:
      Bow.cs draws it between the tips. The shape key "Drawn" bends it; where the tips are then is written there too (tip()).
-Arrow: its point at -.45, the notch at +.45, along y. Quiver: 0 is where the belt holds it, the feathers up. RopeTurn: one turn of rope round a man who sits, and what is behind him.
+ArrowHalf: that arrow split along its length. Arrow: its point at -.45, the notch at +.45, along y. Quiver: 0 is where the belt holds it, the feathers up. RopeTurn: one turn of rope round a man who sits, and what is behind him.
 Usage: blender -b --factory-startup -P make_bow.py -- <Assets/Game/Art> <folder for pictures or -> [names...]"""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -39,6 +39,23 @@ def shaft(h, foot, head, n=6):
 
 def arrow(h): shaft(h, (0, .45, 0), (0, -.45, 0), 8 if h.near else 4)
 
+def arrow_half(h):
+    """One half of an arrow that a blade has split from the point to the notch: its flat side, fresh wood, looks to -x. The other half is the same turned round."""
+    n = 8; ring = [math.pi * (k / n - .5) for k in range(n + 1)]
+    def part(rows, mat, inner):
+        plain = len(rows) == 2
+        if plain: (y0, r0), (y1, r1) = rows; rows = [(y0 + (y1 - y0) * i / 14, r0) for i in range(15)]  # so that it can bend
+        at = [[V((max(0, math.cos(t)) * r, y, math.sin(t) * r)) for t in ring] for y, r in rows]
+        for a, b in zip(at, at[1:]):
+            for k in range(n): h.face([a[k], a[k + 1], b[k + 1], b[k]], [V((math.cos(ring[k + e]), 0, math.sin(ring[k + e]))) for e in (0, 1, 1, 0)], [(k / n, a[k].y), ((k + 1) / n, a[k].y), ((k + 1) / n, b[k].y), (k / n, b[k].y)], mat)
+        cuts = 14; edge = lambda i, s: V((0, rows[0][0] + (rows[-1][0] - rows[0][0]) * i / cuts, s * rows[0][1]))
+        if plain: [h.face([edge(i, -1), edge(i, 1), edge(i + 1, 1), edge(i + 1, -1)], [(-1, 0, 0)] * 4, [(0, i), (1, i), (1, i + 1), (0, i + 1)], inner) for i in range(cuts)]
+        else: [h.face([a[0], a[-1], b[-1], b[0]], [(-1, 0, 0)] * 4, [(0, 0)] * 4, inner) for a, b in zip(at, at[1:])]
+    part([(.45, .0048), (-.40, .0048)], "arrow_reed", "fresh_wood"); part([(-.395, .0050), (-.415, .0064), (-.45, .0007)], "hammer_iron", "plain_steel")
+    for up in (1, -1):  # one feather above, the half of one below
+        r = V((.35, 0, up)).normalized(); wide = .017 if up > 0 else .012; q = [V((0, .425, 0)) + r * .004, V((0, .425, 0)) + r * wide, V((0, .325, 0)) + r * wide * .82, V((0, .31, 0)) + r * .004]
+        for way in (1, -1): h.face(q, [r.cross(V((0, 1, 0))) * way] * 4, [(0, 0), (1, 0), (1, 1), (0, 1)], "arrow_feather")
+
 def quiver(h):
     """A long box of hide, narrow below, with a flap of bands; the arrows stand in it with their feathers up."""
     n = 14 if h.near else 8; prof = [(-.42, .036, .030), (-.36, .043, .034), (-.05, .050, .038), (.10, .058, .042), (.12, .061, .045)]; rows = [[V((a * math.cos(2 * math.pi * k / n), b * math.sin(2 * math.pi * k / n), z)) for k in range(n + 1)] for z, a, b in prof]
@@ -59,7 +76,7 @@ def rope_knot(h):
     for a, b, r in (((-.030, 0, .014), (.030, -.008, -.012), .012), ((-.028, -.006, -.014), (.028, 0, .016), .012), ((0, -.016, -.022), (.003, -.014, .024), .011)): h.pole([a, V(a).lerp(V(b), .5) + V((0, -.010, 0)), b], [r, r * 1.15, r], "dummy_rope", 8)
     for s, long in ((-1, .20), (1, .15)): h.pole([(s * .01, -.012, -.01), (s * .035, -.022, -.05), (s * .040, -.012, -long * .7), (s * .046, -.010, -long)], [.0085, .0085, .008, .0095], "dummy_rope", 7)
 
-THINGS = {"Bow": (bow, (-1.6, -1.6, .3), .2), "Arrow": (arrow, (-.5, -.6, .3), 0), "Quiver": (quiver, (-.6, -.9, .4), .05), "RopeTurn": (rope_turn, (-.5, -.7, .5), 0), "RopeKnot": (rope_knot, (-.15, -.35, .1), -.05)}
+THINGS = {"Bow": (bow, (-1.6, -1.6, .3), .2), "Arrow": (arrow, (-.5, -.6, .3), 0), "ArrowHalf": (arrow_half, (-.5, -.6, .3), 0), "Quiver": (quiver, (-.6, -.9, .4), .05), "RopeTurn": (rope_turn, (-.5, -.7, .5), 0), "RopeKnot": (rope_knot, (-.15, -.35, .1), -.05)}
 
 def write(name):
     bpy.ops.wm.read_factory_settings(use_empty=True); h = Build(0); THINGS[name][0](h); o = mesh(f"{name}_LOD0", h)

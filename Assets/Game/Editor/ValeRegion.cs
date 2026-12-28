@@ -38,7 +38,7 @@ namespace Game.EditorTools
             PlaceRonin();
             Fence();
             StoryPlaces.SetCamp(OnGround);
-            Bake();
+            Bake("ValeNavMesh");
             Inhabitants.Settle(OnGround, OnGround(Trails.Camp.x, Trails.Camp.y));
             StoryPlaces.Set(OnGround, PathX, Clearing);
             RegionDefinition.Landmark[] names = Chart.Landmarks(Clearing, PathX);
@@ -294,14 +294,14 @@ namespace Game.EditorTools
             Wall(walls.AddComponent<BoxCollider>(), east, east + 1f, 92f, 101f);
         }
 
-        private static void Bake()
+        internal static void Bake(string name)
         {
             var surface = new GameObject("Navigation").AddComponent<NavMeshSurface>();
             surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
             surface.layerMask = Layers.Scenery;
             surface.BuildNavMesh();
-            AssetDatabase.DeleteAsset(Paths.Scenes + "/ValeNavMesh.asset");
-            AssetDatabase.CreateAsset(surface.navMeshData, Paths.Scenes + "/ValeNavMesh.asset");
+            AssetDatabase.DeleteAsset($"{Paths.Scenes}/{name}.asset");
+            AssetDatabase.CreateAsset(surface.navMeshData, $"{Paths.Scenes}/{name}.asset");
         }
     }
 }

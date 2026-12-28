@@ -50,6 +50,8 @@ namespace Game
         public static readonly SwordPose Shouldered = Pose(.235f, 1.25f, .27f, .02f, .60f, -.80f, 0f, .80f, .60f, 4f);
         /// <summary>Held up before the face with one hand, flat side to the eyes: somebody looks at his own blade.</summary>
         public static readonly SwordPose Beheld = Pose(.13f, 1.27f, .37f, -.30f, .94f, .08f, -.80f, -.25f, .5f, 3f);
+        /// <summary>The end of a sword drawn upwards: the hand before the right shoulder, the steel upright before the face, its edge to whoever comes. An arrow that meets it there goes to both sides of it.</summary>
+        public static readonly SwordPose Parting = OneHanded(Pose(.185f, 1.25f, .44f, -.32f, .93f, .16f, 0f, -.17f, .98f, -8f, -3f));
         public static readonly SwordPose Staggered = Pose(.34f, 1.16f, .22f, .72f, .62f, .30f, .3f, -.6f, .7f, 26f, -12f);
 
         /// <summary>Balance lost: the sword hangs away from the body and nothing covers the chest.</summary>
@@ -234,6 +236,8 @@ namespace Game
             pose.Step = step;
             return pose;
         }
+
+        private static SwordPose OneHanded(SwordPose pose) { pose.Free = 1f; return pose; }
 
         private static SwordPose Pose(float x, float y, float z, float bx, float by, float bz, float ex, float ey, float ez, float twist, float lean = 0f) =>
             new SwordPose(new Vector3(x, y, z), new Vector3(bx, by, bz), new Vector3(ex, ey, ez), twist, lean);

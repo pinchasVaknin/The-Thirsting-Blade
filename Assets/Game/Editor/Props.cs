@@ -22,6 +22,7 @@ namespace Game.EditorTools
             Lit("bow_rattan", new Color(.52f, .38f, .20f), null, .25f);
             Lit("bow_grip", new Color(.20f, .12f, .08f), null, .15f);
             Lit("arrow_reed", new Color(.56f, .44f, .26f), null, .25f);
+            Lit("fresh_wood", new Color(.93f, .80f, .55f), null, .15f);
             Lit("arrow_feather", new Color(.50f, .46f, .40f), null, .1f);
             Lit("quiver_hide", new Color(.24f, .15f, .09f), "fabric", .2f);
             Lit("bow_string", new Color(.62f, .56f, .44f), null, .1f);
@@ -55,7 +56,9 @@ namespace Game.EditorTools
 
         public static void MakePrefabs()
         {
-            foreach (string name in new[] { "TeaBowl", "Hammer", "Token", "RedCloth", "WrappedStick", "CageDoor", "CageKey", "CageLock", "GateBar", "Bokken", "StrawMan", "WinderCrank", "WinderShaft", "WinderTable", "WinderWeight", "WinderRope", "Arrow", "Quiver", "RopeTurn", "RopeKnot" })
+            string half = $"{Paths.Models}/ArrowHalf.fbx"; // it bends in the game
+            if (AssetImporter.GetAtPath(half) is ModelImporter bends && !bends.isReadable) { bends.isReadable = true; bends.SaveAndReimport(); }
+            foreach (string name in new[] { "ArrowHalf", "TeaBowl", "Hammer", "Token", "RedCloth", "WrappedStick", "CageDoor", "CageKey", "CageLock", "GateBar", "Bokken", "StrawMan", "WinderCrank", "WinderShaft", "WinderTable", "WinderWeight", "WinderRope", "Arrow", "Quiver", "RopeTurn", "RopeKnot" })
             {
                 var root = new GameObject(name);
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/{name}.fbx"), root.transform);

@@ -12,7 +12,7 @@ namespace Game
     {
         private const float FallsDown = 1.5f, Stunned = .45f, TooNear = 1.9f, KeepsAway = 7.5f, Watches = 6.5f, FarOff = 6f;
 
-        private enum Doing { Waits, Fights, Hurt, Falls, Lies, Hauled, Sits }
+        private enum Doing { Waits, Plays, Fights, Hurt, Falls, Lies, Hauled, Sits }
 
         private Combatant _self, _foe;
         private SwordAnimator _body;
@@ -70,7 +70,7 @@ namespace Game
 
         public void Attack(Combatant foe)
         {
-            if (_doing != Doing.Waits) return;
+            if (_doing > Doing.Plays) return;
             (_foe, _doing) = (foe, Doing.Fights);
             _self.Target = foe;
         }
@@ -87,6 +87,41 @@ namespace Game
         }
 
         public void Tie() => Tied = true;
+
+        /// <summary>The story leads him; false leaves him standing where he is.</summary>
+        public bool Plays
+        {
+            get => _doing == Doing.Plays;
+            set { if (_doing <= Doing.Plays) _doing = value ? Doing.Plays : Doing.Waits; }
+        }
+
+        /// <summary>While the story leads him: he lies, creeps or gets up there, as far as <paramref name="given"/> says; at 0 he is on his feet again.</summary>
+        public void Lays(in Posture pose, float given, Vector3 at, Quaternion way)
+        {
+            if (given > 0f)
+            {
+                _self.Motor.SetSolid(false);
+                transform.SetPositionAndRotation(at, way);
+                (_body.Bends, _body.Seated) = (pose, given);
+                return;
+            }
+            (_body.Bends, _body.Seated) = (null, 0f);
+            _self.Motor.SetSolid(true);
+            _self.Motor.Teleport(at + Vector3.up * .02f, way);
+        }
+
+        /// <summary>So he was left on another day.</summary>
+        public void WasLeft(Fate fate, bool searched, Vector3 at, Vector3 way)
+        {
+            if (fate == Fate.Stands) return;
+            _self.Fighter.EndsAs(false); // his weapon falls
+            _self.Fighter.EndsAs(fate == Fate.Dead);
+            (_doing, _fall, _lies, _way, _arms, _dead, Searched, _body.OnTheGround) = (Doing.Lies, 1f, at, way, 1f, fate == Fate.Dead ? 1f : 0f, searched, true);
+            _self.Motor.SetSolid(false);
+            transform.SetPositionAndRotation(at, Quaternion.LookRotation(way));
+            if (fate != Fate.Tied) { _bleeding.Begin(at - way * .15f); return; }
+            (_doing, _leans, _bound, Tied) = (Doing.Sits, 1f, 1f, true);
+        }
 
         /// <summary>As if nothing had happened.</summary>
         public void Again()
@@ -115,7 +150,7 @@ namespace Game
 
         private void Dies()
         {
-            if (_doing == Doing.Fights || _doing == Doing.Waits)
+            if (_doing <= Doing.Fights)
             {
                 Drops();
                 (_doing, _time) = (Doing.Hurt, 0f);
@@ -137,6 +172,7 @@ namespace Game
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             if (_doing > Doing.Fights) { GoesDown(dt); return; }
+            if (_doing == Doing.Plays) return;
             if (_doing == Doing.Waits || _foe == null) { _self.Motor.Move(Vector3.zero); return; }
             if (Leads && _band.Leader < LeaderOrder.Fights) { Leading(dt); return; }
             Fight(dt);

@@ -156,6 +156,11 @@ namespace Game.Tests
                     if (sword.Joints.Worst > 16f) report.AppendLine($"{line} {(step < 0 ? "guard" : "cut " + step * 10 + "%")}: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
                     worst = Mathf.Max(worst, sword.Joints.Worst);
                 }
+                animator.Update(.02f);
+                sword.Joints.Worst = 0f;
+                sword.Show(SwordPoses.Parting);
+                if (sword.Joints.Worst > 16f) report.AppendLine($"parting: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
+                worst = Mathf.Max(worst, sword.Joints.Worst);
                 for (int step = 0; step <= 10; step++)
                 {
                     animator.Update(.02f);

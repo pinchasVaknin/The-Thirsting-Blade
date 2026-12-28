@@ -452,6 +452,50 @@ def cart(h):
     for x, y in ((-.2, .15), (.22, .15), (0, .75)): bale(h, x, y, .60 + (y + .3) * .22, 1, .19, .66)
     h.stop((-.7, -.9, 0), (.7, 1.3, 1.05)); h.stop((-.45, -2.1, 0), (.45, -.9, .5))
 
+def wheel(h, at, axle, r=.52):
+    """A wheel with six spokes round its axle."""
+    c, d = V(at), V(axle).normalized(); a = d.orthogonal().normalized(); b = d.cross(a); n = 18 if h.near else 9; on = lambda t, q: c + (a * math.cos(t) + b * math.sin(t)) * q
+    for k in range(n): h.beam(on(2 * math.pi * k / n, r), on(2 * math.pi * (k + 1) / n, r), .06, .09, up=d, soft=0)
+    for k in range(3): h.beam(on(math.pi * k / 3, r - .03), on(math.pi * k / 3 + math.pi, r - .03), .035, .05, up=d, soft=0)
+    h.pole([c - d * .09, c + d * .09], [.09, .09], "timber", 10 if h.near else 6)
+
+def capsized_cart(h):
+    """A rice cart turned over, its wheels to the sky. It turns about its far edge, which lies along x at 0; the near edge is at y 1.42 and can be lifted there (CartTrap.cs).
+    Below the bed is a hollow, .42 high, big enough for two men who lie down."""
+    L, W = 1.32, 1.42
+    for y in (.02, W - .02):
+        for k in range(2): h.beam((-L, y, .105 + .21 * k), (L, y, .105 + .21 * k), .035, .195, mat="boards", soft=0)
+        for x in (-1.22, 0, 1.22): h.beam((x, y + (.035 if y > 1 else -.035), .01), (x, y + (.035 if y > 1 else -.035), .52), .06, .045, up=V((1, 0, 0)))
+    for x in (-L, L):
+        for k in range(2): h.beam((x, .02, .105 + .21 * k), (x, W - .02, .105 + .21 * k), .035, .195, mat="boards", soft=0)
+    for i in range(7): y = .10 + i * .2035; h.beam((-L - .03, y, .435), (L + .03, y, .435), .195, .03, mat="boards", soft=0)
+    # The shafts go on under the bed; one of them has been broken off for a long time.
+    for y, far in ((.36, -3.05), (1.06, -2.05)): h.beam((far, y, .50), (1.25, y, .50), .08, .10)
+    if h.near:
+        for i in range(5): a = V((-2.05, 1.03 + .015 * i, .47 + .014 * i)); h.beam(a, a + V((-.10 - .05 * (i % 3), .012 * (i - 2), .01)), .014, .02, soft=0)
+    h.beam((-2.0, .36, .56), (-2.0, 1.06, .56), .05, .05)
+    for x in (-.9, 1.0): h.beam((x, .04, .47), (x, W - .04, .47), .07, .05)
+    h.pole([(.12, -.26, .64), (.12, W + .16, .64)], [.036, .036], "timber", 8); h.beam((.12, .30, .585), (.12, 1.12, .585), .10, .09)
+    wheel(h, (.12, -.17, .64), (0, 1, 0))
+    # A mat that lay over the load hangs down over a part of the opening.
+    m, n = (9, 4) if h.near else (3, 1); at = lambda i, k: V((-.10 - 1.08 * i / m, W + .035 + .02 * math.sin(i * 1.9) + .035 * k / n, .30 - (.56 + .045 * math.sin(i * 2.6) + .02 * math.sin(i * 5.1)) * k / n))
+    for i in range(m):
+        for k in range(n):
+            q = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)]
+            for way in (1, -1): h.face([p + V((0, .003 * way, 0)) for p in q], [(0, way, .1)] * 4, [(p.x, p.z) for p in q], "straw")
+    h.stop((-L, 0, 0), (L, W, .48)); h.stop((-.40, -.24, .1), (.64, -.08, 1.12)); h.stop((-2.1, .30, .4), (-L, 1.12, .58))
+
+def spilled_load(h):
+    """What fell from that cart, for the same place: bales, one of them burst, and it is only straw; the wheel that came off, and its pin, which somebody has laid on a stone."""
+    for x, y, r, turned, long in ((-2.25, -.35, .21, 0, .72), (-1.95, .62, .20, 1, .70), (-2.62, .30, .21, 1, .72), (2.35, -.40, .21, 0, .72), (1.80, -1.02, .20, 0, .70), (-.9, -.85, .21, 0, .72)): bale(h, x, y, -.03, turned, r, long)
+    bale(h, -2.15, .02, .36, 0, .19, .66)
+    wheel(h, (-2.40, 1.95, .10), (0, .14, 1))
+    h.turned((-1.42, 2.02, -.03), [(.13, 0), (.15, .05), (.11, .10), (0, .115)], "footing", 9 if h.near else 6); h.pole([(-1.49, 2.00, .098), (-1.34, 2.045, .100)], [.013, .010], "hammer_iron", 7); h.turned((-1.49, 2.00, .085), [(.022, 0), (.024, .012), (.020, .028), (0, .03)], "hammer_iron", 8)
+    for i in range(70 if h.near else 14 if h.version == 1 else 0):
+        t, q = h.rng.uniform(0, 6.28), h.rng.random() ** .6; x, y = 1.32 + math.cos(t) * q * .62, -.55 + math.sin(t) * q * .55; w = h.rng.uniform(0, 3.14); d = V((math.cos(w), math.sin(w), h.rng.uniform(-.1, .25))) * h.rng.uniform(.08, .17); z = .015 + .10 * (1 - q) * h.rng.random()
+        side = V((-d.y, d.x, 0)).normalized() * .006; a = V((x, y, z)); h.face([a - side, a + side, a + d + side, a + d - side], [(0, 0, 1)] * 4, [(0, 0), (.02, 0), (.02, .3), (0, .3)], "straw")
+    h.stop((-2.9, -.6, 0), (-1.75, .98, .52)); h.stop((1.42, -1.26, 0), (2.75, -.18, .46)); h.stop((-1.3, -1.06, 0), (-.5, -.64, .42))
+
 def crops(h):
     """A ridge of earth with greens, four metres of it."""
     n = 8 if h.near else 2; prof = [(-.42, -.06), (-.22, .13), (0, .17), (.22, .13), (.42, -.06)]
@@ -886,7 +930,7 @@ THINGS = {
     "Cottage0": (lambda h: cottage(h, 4, True, (9, 4, 2)), True, (-5, -12, 1.7)), "Cottage1": (lambda h: cottage(h, 5, False, (2, 8, 6)), True, (6, -12, 1.7)), "Shop": (shop, False, (-4.5, -9.5, 1.7)), "Smithy": (smithy, False, (-4.5, -9.5, 1.7)), "Storehouse": (storehouse, False, (6, -9, 1.7)), "Barn": (barn, False, (-4, -9, 1.7)),
     "PracticeHouse": (practice_house, False, (-3.5, -8, 1.8)), "StrawMan": (straw_man, False, (-1.2, -2.6, 1.5)), "Bokken": (bokken, False, (-.9, -.9, .5)),
     "WinderCrank": (winder_crank, False, (-.9, -1.1, .6)), "WinderShaft": (winder_shaft, False, (-1.6, -2.4, 1.2)), "WinderTable": (winder_table, False, (-.6, -.9, .7)), "WinderWeight": (winder_weight, False, (-.7, -1.0, .1)), "WinderRope": (winder_rope, False, (-.7, -1.0, .1)),
-    "Well": (well, False, (-3, -4.5, 1.7)), "VillageGate": (gate, False, (-3.5, -7, 1.7)), "BrushFence": (brush_fence, False, (-1.5, -3, 1.5)), "StrawRack": (rack, False, (-2.5, -4.5, 1.6)), "Cart": (cart, False, (-3, -3.5, 1.7)), "Crops": (crops, False, (-1.5, -3, 1.5)),
+    "Well": (well, False, (-3, -4.5, 1.7)), "VillageGate": (gate, False, (-3.5, -7, 1.7)), "BrushFence": (brush_fence, False, (-1.5, -3, 1.5)), "StrawRack": (rack, False, (-2.5, -4.5, 1.6)), "Cart": (cart, False, (-3, -3.5, 1.7)), "CapsizedCart": (capsized_cart, False, (-1.9, 4.6, 1.5)), "SpilledLoad": (spilled_load, False, (-3.4, 4.2, 1.6)), "Crops": (crops, False, (-1.5, -3, 1.5)),
     "Stall": (stall, False, (-1.5, -3, 1.5)), "Bench": (bench, False, (-1.6, -2.6, 1.3)), "TeaBowl": (tea_bowl, False, (-.2, -.3, .2)), "Hammer": (hammer, False, (-.5, -.5, .3)),
     "Token": (token, False, (-.06, -.08, .1)), "RedCloth": (red_cloth, False, (-1.5, -3, 1.5)), "WrappedStick": (wrapped_stick, False, (-.4, -.7, .5)),
     "CageCart": (cage_cart, False, (-2.2, -3.4, 1.9)), "CageDoor": (cage_door, False, (-.6, -2.2, 1.2)), "CageKey": (cage_key, False, (-.1, -.25, .2)), "Mugwort": (mugwort, False, (-.7, -1.5, 1.2)),

@@ -449,6 +449,7 @@ namespace Game
                     if (_story.HorseIsSound) BringHorse(horse, StoryPlace.Find("Morning").transform);
                     else horse.Healed += () => { _story.HealsHorse(); Keep(); };
                     StoryPlace.Find("Stick").Show(true);
+                    FindFirstObjectByType<RoadTrap>().Open(_thirst, _story.Cart, kept => { _story.Cart = kept; Keep(); });
                     LowerFire(false);
                     sun.transform.rotation = Quaternion.Euler(morningSun);
                     sun.color = morningLight;
