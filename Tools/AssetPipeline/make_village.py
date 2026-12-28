@@ -15,7 +15,7 @@ class Gable:
     def at(self, x, s, t, down=0): return V((x, s * self.reach * (1 - t), self.eave + (self.ridge - self.eave) * t - down))
     def under(self, y): return self.ridge - self.pitch * abs(y) - self.thick
 
-def gable_roof(h, g, mat, sides=(-1, 1), stones=False):
+def gable_roof(h, g, mat, sides=(-1, 1), stones=False, old=0):
     su, sv = M.TILE[mat]; near = h.near; nx = max(2, round((g.x1 - g.x0) / .55)) if near else 1; nt = 6 if near else 1; long = math.hypot(g.reach, g.ridge - g.eave); wild = {"shingles": .05, "thatch_slope": .09}.get(mat, 0) if near else 0
     for s in sides:
         up = V((0, s * g.pitch, 1)).normalized()
@@ -23,7 +23,7 @@ def gable_roof(h, g, mat, sides=(-1, 1), stones=False):
         for i in range(nx):
             for k in range(nt):
                 q = [p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1)]; uv = [((g.x0 + (g.x1 - g.x0) * a / nx) / su, long * b / nt / sv) for a, b in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))]
-                damp = [min(1, max(0, .10 + M.noise.noise(v * .9 + h.weather) * .9 + (.22 if s > 0 else 0))) * (.45 if mat == "roof_tiles" else 1) for v in q]; h.face(q, [up] * 4, uv, mat, damp)
+                damp = [min(1, max(0, .10 + old + M.noise.noise(v * .9 + h.weather) * .9 + (.22 if s > 0 else 0))) * (.45 if mat == "roof_tiles" else 1) for v in q]; h.face(q, [up] * 4, uv, mat, damp)
                 low = [g.at(v.x, s, t / nt, g.thick) for v, t in zip(q, (k, k, k + 1, k + 1))]; h.face(low, [-up] * 4, [(v.x / 1.0, v.y / 1.7) for v in low], "thatch_slope" if mat == "thatch_slope" else "boards")
             a, b = p(i, 0), p(i + 1, 0); lower = [g.at(a.x, s, 0, g.thick), g.at(b.x, s, 0, g.thick)]; edge = {"thatch_slope": "thatch_cut", "roof_tiles": "tile_edge"}.get(mat, "timber"); h.face([lower[0], lower[1], b, a], [(0, s, 0)] * 4, [(v.x / .8, v.z / .8) for v in (*lower, b, a)], edge)
         for x, out in ((g.x0, -1), (g.x1, 1)):  # the ends of the roof
@@ -626,6 +626,36 @@ def camp_bed(h):
     h.box((-.98, -.42, -.03), (.98, .42, .09), "straw", grain=0); h.pole([(.72, -.30, .15), (.72, .30, .15)], [.09, .09], "noren", 9)
     h.stop((-1.0, .1, 0), (1.0, 1.0, .8))
 
+def bridge(h):
+    """Over a stream, ten metres from bank to bank, low and slightly arched, wide enough for a cart. The way over it goes along y; 0 is the height of the road."""
+    top = lambda y: .06 + .34 * (1 - (y / 5) ** 2); n = 34 if h.near else 12
+    for s in (-1, 1):
+        for x in (.95, .32): 
+            for k in range(6): a, b = -5 + 10 * k / 6, -5 + 10 * (k + 1) / 6; h.beam((s * x, a, top(a) - .19), (s * x, b, top(b) - .19), .20, .24)
+        for k in range(5): a, b = -4.6 + 9.2 * k / 5, -4.6 + 9.2 * (k + 1) / 5; h.beam((s * 1.36, a, top(a) + .74), (s * 1.36, b, top(b) + .74), .10, .09); h.version < 2 and h.beam((s * 1.36, a, top(a) + .38), (s * 1.36, b, top(b) + .38), .06, .07)
+        for k in range(6): y = -4.6 + 9.2 * k / 5; h.beam((s * 1.36, y, top(y) - .25), (s * 1.36, y, top(y) + .86), .13, up=V((0, 1, 0)))
+        for y in (-2.0, 2.0): h.pole([(s * .9, y, -2.2), (s * .9, y, top(y) - .3)], [.13, .12], "log", 9 if h.near else 6)
+    for y in (-2.0, 2.0): h.beam((-1.45, y, top(y) - .38), (1.45, y, top(y) - .38), .20, .20)
+    for k in range(n): y = -5 + 10 * (k + .5) / n; z = top(y) + h.rng.uniform(-.008, .008); h.box((-1.45 + h.rng.uniform(-.03, .03), y - 5 / n + .008, z - .06), (1.45 + h.rng.uniform(-.03, .03), y + 5 / n - .008, z), "boards", grain=0)
+    for k in range(10): a = -5 + k; z = max(top(a), top(a + 1)) - .01; h.stop((-1.5, a, z - .3), (1.5, a + 1, z))
+    for s in (-1, 1): h.stop((s * 1.36 - .07, -4.65, 0), (s * 1.36 + .07, 4.65, 1.15))
+
+def hokora(h):
+    """A shrine as high as a man, for whoever goes by: a wooden box with doors on a pedestal of field stones, under a roof of shingles. It looks to -y."""
+    h.weather = V((7, 2, 5))
+    for z, w, d in ((0, .72, .66), (.22, .58, .52)): h.box((-w, -d, z - (.15 if z == 0 else 0)), (w, d, z + .22), "footing", grain=0)
+    for x in (-.36, .36):
+        for y in (-.30, .30): h.beam((x, y, .44), (x, y, 1.42), .075, up=V((0, 1, 0)))
+    h.box((-.42, -.36, .50), (.42, .36, .56), "boards", grain=0); h.box((-.34, -.27, .56), (.34, .28, 1.36), "boards", grain=2)
+    if h.version < 2:
+        for x in (-.165, .165): h.box((x - .155, -.295, .62), (x + .155, -.268, 1.28), "dark_boards", grain=2); h.box((x - .10, -.302, .92), (x + .10, -.292, 1.20), "washi", grain=2)
+        h.pole([(-.40, -.40, 1.36), (-.15, -.41, 1.30), (.15, -.41, 1.30), (.40, -.40, 1.36)], [.02, .034, .034, .02], "straw", 7)
+        for x in (-.2, 0, .2): h.box((x - .035, -.415, 1.10), (x + .035, -.411, 1.29), "washi", grain=2)
+        h.turned((-.2, -.46, .44), [(.028, 0), (.032, .008), (.058, .035), (.062, .072), (.056, .072), (0, .018)], "bowl_glaze", 10)
+    for s in (-1, 1): h.beam((-.68, s * .33, 1.555), (.68, s * .33, 1.555), .84, .07, mat="shingles", up=V((0, s * .47, 1)), soft=.05)
+    h.beam((-.72, 0, 1.75), (.72, 0, 1.75), .13, .11)
+    h.stop((-.72, -.66, 0), (.72, .66, 1.8))
+
 def grave(h):
     """Where the village has buried a stranger: fresh earth heaped up, field stones round it, a post without a name, a bowl. The head is at y+."""
     n, m = (18, 12) if h.near else (8, 6)
@@ -649,6 +679,178 @@ def hitch(h):
     h.pole([(-1.05, 0, .95), (1.05, .01, .97)], [.036, .034], "old_bamboo", 8)
     for i in range(16 if h.near else 7): t = h.rng.uniform(0, 6.3); r = h.rng.uniform(.05, .28); straw_sheaf(h, (math.cos(t) * r, .34 + math.sin(t) * r * .7, .0), (math.cos(t) * (r + .26), .34 + math.sin(t) * (r + .2), h.rng.uniform(.06, .24)), .055)
     h.stop((-1.05, -.08, 0), (1.05, .08, 1.1))
+
+# ---------------------------------------------------------------- alone in the cedar forest
+PELT = [(.03, 1.0), (.13, .93), (.16, .74), (.30, .80), (.56, .92), (.60, .80), (.40, .56), (.36, .10), (.42, -.38), (.62, -.70), (.54, -.80), (.28, -.66), (.10, -.72), (.05, -1.0), (.015, -1.18)]  # half of it, from the neck to the tail
+
+def pelt(h, at, right, up, mat="fur", sag=0.0):
+    """The skin of an animal, spread flat: right and up are half its size and the way it lies."""
+    at, right, up = V(at), V(right), V(up); n = right.cross(up).normalized(); p = lambda x, y: at + right * x + up * y + n * (sag * (1 - abs(y)) * (1 - min(1, abs(x) * 1.6)))
+    line = []
+    for i in range(len(PELT) - 1):  # round, as skin is
+        a, b, c, d = (V((*PELT[max(0, min(len(PELT) - 1, i + k))], 0)) for k in (-1, 0, 1, 2)); line += [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for t in ((0, .25, .5, .75) if h.near else (0,))]
+    for (x0, y0, _), (x1, y1, _) in zip(line, line[1:] + [V((*PELT[-1], 0))]):
+        for s in (-1, 1):
+            q = [p(0, y0), p(s * x0, y0), p(s * x1, y1), p(0, y1)]
+            for way in (1, -1): h.face([v + n * way * .004 for v in q], [n * way] * 4, [((v - at).dot(right) / right.length * .9, (v - at).dot(up) / up.length * .9) for v in q], mat)
+
+def field_hearth(h, x, y, burns):
+    """A fire on the earth between field stones."""
+    for i in range(9): t = 2 * math.pi * i / 9; r = h.rng.uniform(.08, .12); h.turned((x + math.cos(t) * .42, y + math.sin(t) * .42, .05), [(r * .9, -.03), (r, .03), (r * .8, .09), (0, .125)], "footing", 7 if h.near else 5)
+    h.turned((x, y, .05), [(.37, 0), (.33, .03), (.12, .05), (0, .055)], "ash", 12)
+    for i in range(4): t = i * 1.6 + .3; h.pole([(x + math.cos(t) * .33, y + math.sin(t) * .33, .10), (x + math.cos(t) * .04, y + math.sin(t) * .04, .17)], [.036, .03], "charcoal", 6)
+    if burns: h.turned((x, y, .09), [(.14, 0), (.10, .03), (0, .055)], "ember", 8); h.fires.append((V((x, y, .30)), burns))
+    h.stop((x - .5, y - .5, 0), (x + .5, y + .5, .5))
+
+def hut(h, thatched, burns):
+    """One room under one roof, three ken by two: earth to walk on, a floor of boards to sleep on at the right. The way in is in the middle of the front."""
+    L, R, F, B = lay(3, 2); X, Y = M.XS, M.YS; top = 2.78
+    g = Gable(L - .6, R + .6, B, top + .45, .88, .70, .28) if thatched else Gable(L - .5, R + .5, B, top + .34, .56, .80, .08)
+    skeleton(h, g, top); gable_wall(h, g, top, "clay" if thatched else "dark_boards"); gable_roof(h, g, "thatch_slope" if thatched else "shingles", stones=not thatched)
+    wall = (lambda *a, window=None: clay_wall(h, *a, window, top=top)) if thatched else (lambda *a, window=None: board_wall(h, *a, .1, top, window=window))
+    wall(0, F, X[0], -1, window=(.45, 1.37, 1.25, 1.95)); wall(0, F, X[2], -1)
+    for i in range(3): wall(0, B, X[i], 1)
+    for j in range(2): wall(1, L, Y[j], -1); wall(1, R, Y[j], 1, window=(.45, 1.37, 1.30, 1.95) if j == 0 else None)
+    s = Side(h, 0, F, X[1], -1); s.slab(0, KEN, LINTEL + .08, top, "clay" if thatched else "dark_boards", skip="z"); s.rail(LINTEL + .05, .13, .13); h.stop((X[1], F - .05, LINTEL), (X[2], F + .05, top))
+    sill(h, ((L - .1, B - .1), (R + .1, B + .1)), ((L - .1, F - .1), (L + .1, B)), ((R - .1, F - .1), (R + .1, B)), ((X[2], F - .1), (R, F + .1)), ((L, F - .1), (X[1], F + .1)))
+    h.box((L, F - .1, -.1), (R, B, .05), "earth_floor", skip="z", solid=True)
+    h.box((X[2] + .1, F, FLOOR - .04), (R, B, FLOOR), "boards", grain=0, skip="z"); h.box((X[2] + .08, F, .05), (X[2] + .11, B, FLOOR), "boards", grain=1); h.beam((X[2] + .10, F + .08, FLOOR - .05), (X[2] + .10, B - .08, FLOOR - .05), .12, .11); h.stop((X[2] + .05, F, 0), (R, B, FLOOR))
+    stone(h, (X[1] + .45, F - .62, 0), (X[2] - .45, F - .20, .09)); field_hearth(h, X[1] + .55, .35, burns)
+    return L, R, F, B, X
+
+def burner_hut(h):
+    """Where the charcoal burner lives: clay walls gone dark, thatch, everything he owns in one room."""
+    h.weather = V((5, 1, 8)); L, R, F, B, X = hut(h, True, .8)
+    if h.version == 2: return
+    for i in range(4): sack(h, L + .42 + (i % 2) * .56, B - .45 - (i // 2) * .52, .05, .24, .62, "charcoal")
+    h.stop((L + .1, B - 1.3, 0), (L + 1.35, B - .1, .7)); M.futon(h, (X[2] + R) / 2 + .1, .55, (0, -1))
+    if h.near:
+        for i in range(3): straw_sheaf(h, (X[2] + .4 + i * .3, B - .22, 2.45), (X[2] + .4 + i * .3, B - .20, 1.75), .08)
+        bucket(h, (L + .45, F + .5, .05), .19, .30); basket(h, X[2] + .55, F + .42, FLOOR, .23, "radish"); h.turned((X[2] + 1.15, F + .38, FLOOR), [(.04, 0), (.05, .01), (.08, .08), (.07, .08), (0, .02)], "clay", 12)
+        h.pole([(L + .12, F + .9, .05), (L + .10, F + .75, 1.65)], [.017, .015], "timber", 6); h.box((L + .05, F + .60, 1.52), (L + .11, F + .86, 1.62), "cast_iron")  # an axe
+
+def hunter_hut(h):
+    """Of boards, roofed with shingles and stones. He is out: the fire is down, his second bow hangs on the wall."""
+    h.weather = V((1, 9, 3)); L, R, F, B, X = hut(h, False, .45)
+    if h.version == 2: return
+    # Antlers over the door.
+    for s in (-1, 1):
+        o = V((s * .05, F - .12, LINTEL - .04)); tip = [o, o + V((s * .16, -.07, .06)), o + V((s * .30, -.13, .20)), o + V((s * .31, -.15, .42))]
+        h.pole(tip, [.020, .018, .014, .005], "lime", 7)
+        for k, d in ((1, (.02, -.12, .15)), (2, (.14, -.05, .10))): h.pole([tip[k], tip[k] + V((s * d[0], d[1], d[2]))], [.013, .003], "lime", 6)
+    # Skins: one hung on the wall outside, one to sleep on, two on the wall within.
+    pelt(h, (X[2] + .92, F - .13, 1.42), (.62, 0, 0), (0, 0, .74)); pelt(h, (X[2] + 1.0, .45, FLOOR + .035), (.72, 0, 0), (0, .95, 0), sag=.02); pelt(h, (X[1] + .35, B - .10, 1.65), (.48, 0, 0), (0, 0, .60))
+    h.box((X[2] + .25, -.45, FLOOR), (R - .14, 1.42, FLOOR + .03), "straw", grain=1); h.pole([(X[2] + .55, 1.45, FLOOR + .10), (R - .35, 1.45, FLOOR + .10)], [.09, .09], "noren", 9)
+    # The bow and its arrows, snares, a work bench.
+    bow = [V((X[2] - .55 + (.12 * math.cos(t * 1.45) - .12), B - .09, 1.55 + t * .80)) for t in (-1, -.75, -.4, 0, .4, .75, 1)]; h.pole(bow, [.006, .012, .015, .017, .015, .012, .006], "bow_lacquer", 8); h.pole([bow[0], bow[-1]], [.0025, .0025], "bow_string", 4)
+    h.box((L + .12, F + .35, .72), (L + .62, B - .3, .77), "timber", grain=1); h.stop((L + .1, F + .35, 0), (L + .65, B - .3, .85))
+    for y in (F + .5, B - .45): h.box((L + .18, y - .04, .05), (L + .56, y + .04, .72), "timber", grain=2)
+    if h.near:
+        h.turned((L + .36, .3, .77), [(.05, 0), (.075, .02), (.085, .30), (.075, .30), (0, .05)], "quiver_hide", 12)
+        for i in range(7): t = i * 2.4; h.pole([(L + .36 + math.cos(t) * .015 * i ** .5, .3 + math.sin(t) * .015 * i ** .5, .83), (L + .36 + math.cos(t) * .03 * i ** .5, .3 + math.sin(t) * .03 * i ** .5, 1.42)], [.004, .004], "arrow_reed", 5)
+        pelt(h, (L + .37, -.6, .785), (.20, 0, 0), (0, .32, 0)); h.box((L + .30, -.12, .77), (L + .33, .10, .785), "hammer_iron")
+        for i in range(3): x = L + .75 + i * .22; h.pole([(x + math.cos(k * .7) * .09, B - .10, 1.62 + math.sin(k * .7) * .11) for k in range(10)], [.006] * 10, "rope", 5)
+
+def skin_frame(h):
+    """A hide laced into a frame of poles to dry, leaning on its props. Its good side looks to -y."""
+    lean = lambda x, z: V((x, z * .22, z))
+    for x in (-.88, .88): h.pole([lean(x, -.06), lean(x * .97, 2.02)], [.036, .030], "log", 7); h.pole([(x, 1.05, -.05), lean(x * .97, 1.75)], [.028, .024], "log", 6)
+    for z in (.22, 1.90): h.pole([lean(-1.02, z), lean(1.02, z + .02)], [.032, .028], "log", 7)
+    up = (lean(0, 1) - lean(0, 0)); at = lean(0, 1.09) + V((0, -.01, 0)); pelt(h, at, (1.05, 0, 0), up * .74, "raw_hide")
+    if h.version < 2:
+        for x, y in PELT[3:12:2]:
+            for s in (-1, 1): a = at + V((s * x * 1.05, 0, 0)) + up * .74 * y; h.pole([a, lean(s * .87, max(.25, min(1.88, a.z + .10 * (1 if y > 0 else -1))))], [.005, .005], "rope", 4)
+    h.stop((-1.0, -.05, 0), (1.0, 1.05, 1.9))
+
+def wood_pile(h):
+    """Logs of one length between posts, cut for the kiln. The ends look to -y."""
+    r = .075
+    for row in range(8):
+        for k in range(16 - row % 2):
+            x = -1.17 + (k + row % 2 * .5) * .156; z = .07 + row * .132; q = r * h.rng.uniform(.82, 1.05); y = h.rng.uniform(-.04, .04)
+            if h.version < 2: h.pole([(x, -.45 + y, z), (x, .45 + y, z)], [q, q], "log" if h.rng.random() < .8 else "timber", 7 if h.near else 4)
+    if h.version == 2: h.box((-1.25, -.45, 0), (1.25, .45, 1.08), "log", grain=1)
+    for x in (-1.32, 1.32):
+        for y in (-.3, .3): h.pole([(x, y, -.1), (x * 1.01, y, 1.28)], [.035, .03], "log", 6)
+    h.stop((-1.35, -.48, 0), (1.35, .48, 1.15))
+
+def kiln(h):
+    """Where wood turns to charcoal: a low dome of clay in a ring of stones, its mouth walled up but for a hole, a flue behind. The mouth looks to -y."""
+    h.weather = V((3, 3, 9)); n = 28 if h.near else 12; line = [(1.62, -.1), (1.60, .35), (1.50, .72), (1.28, 1.04), (.95, 1.26), (.50, 1.38), (0, 1.42)]
+    def p(i, k): r, z = line[i]; t = 2 * math.pi * k / n; q = V((math.cos(t) * r, math.sin(t) * r, z)); return q * (1 + uneven(q, .07) if h.near else 1)
+    for i in range(len(line) - 1):
+        for k in range(n):
+            q = [p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k)][:4 if line[i + 1][0] else 3]; (r0, z0), (r1, z1) = line[i], line[i + 1]
+            h.face(q, [V((v.x * .9, v.y * .9, .35 + v.z)) for v in q], [(math.atan2(v.y, v.x) * 1.0 if 0 < k < n - 1 else (k + (j in (1, 2))) / n * 6.28, v.z + (1.6 - math.hypot(v.x, v.y))) for j, v in enumerate(q)], "kiln_clay", [max(0, min(.5, M.noise.noise(v * 1.1 + h.weather) * .8)) for v in q])
+    for i in range(22 if h.near else 10):
+        t = 2 * math.pi * i / (22 if h.near else 10); r = h.rng.uniform(.15, .24)
+        if abs(math.atan2(math.sin(t + math.pi / 2), math.cos(t + math.pi / 2))) > .32: h.turned((math.cos(t) * 1.68, math.sin(t) * 1.68, 0), [(r * .9, -.1), (r, .06), (r * .8, .20), (r * .4, .27), (0, .28)], "footing", 7 if h.near else 5)
+    # The mouth: two stones, one over them, clay between, the glow through the hole below.
+    for s in (-1, 1): h.box((s * .46 - .13, -1.84, -.1), (s * .46 + .13, -1.30, .86), "footing", grain=2)
+    h.box((-.66, -1.86, .84), (.66, -1.26, 1.06), "footing", grain=0); h.box((-.34, -1.66, .24), (.34, -1.40, .86), "kiln_clay"); h.box((-.34, -1.60, -.05), (.34, -1.35, .24), "charcoal")
+    h.box((-.22, -1.63, .02), (.22, -1.59, .15), "ember"); h.fires.append((V((0, -1.95, .16)), .8)); h.turned((0, -2.0, 0), [(.55, -.02), (.42, .025), (0, .04)], "ash", 12)
+    h.pole([(0, 1.45, .2), (0, 1.50, 1.55)], [.21, .15], "kiln_clay", 10 if h.near else 6); h.turned((0, 1.50, 1.54), [(.15, 0), (.155, .03), (.10, .03), (.09, -.10)], "charcoal", 10)
+    for q, z0, z1 in ((1.54, 0, .80), (1.12, .80, 1.40)): h.stop((-q, -q * .8, z0), (q, q * .8, z1)); h.stop((-q * .8, -q, z0), (q * .8, q, z1))  # steps too high to climb
+    h.stop((-.62, -1.86, 0), (.62, -1.2, 1.06)); h.stop((-.2, 1.2, 0), (.2, 1.72, 1.55))
+
+def ruined_house(h):
+    """A farmhouse nobody has come back to. Over its left half the roof still holds; the right half has come down, and one looks up into the trees."""
+    L, R, F, B = lay(4, 3); X, Y = M.XS, M.YS; top = 2.9; h.weather = V((6, 6, 1)); m = X[2]; near = h.near
+    g = Gable(L - .7, m + .30, B, top + .50, .85, .75, .30); gable_roof(h, g, "thatch_slope", old=.42)
+    # What still stands: posts, plates, tie beams over the left half.
+    def post(x, y, to, dx=0.0, dy=0.0): h.beam((x, y, .02), (x + dx, y + dy, to), .16, up=V((0, 1, 0))); h.stop((min(x, x + dx * .6) - .09, min(y, y + dy * .6) - .09, 0), (max(x, x + dx * .6) + .09, max(y, y + dy * .6) + .09, to)); near and h.box((x - .15, y - .15, -.1), (x + .15, y + .15, .09), "footing", skip="z")
+    for i in range(3):
+        for y in (F, B): post(X[i], y, top)
+    for y in Y[1:3]: post(L, y, top)
+    post(m, .25, top)
+    for y in (F, B): h.beam((L - .5, y, top + .06), (m + .55, y, top + .06), .16, .20)
+    for x in X[:3]:
+        h.beam((x, F - .16, top + .02), (x, B + .16, top + .02), .16, .20); h.beam((x, 0, top + .1), (x, 0, g.under(0) - .1), .13, up=V((0, 1, 0)))
+    if near:
+        for y in (0, F * .52, B * .52): h.beam((L - .5, y, g.under(y) - .14), (m + .6 + abs(y) * .2, y, g.under(y) - .16), .13, .15)
+    h.lids.append([V(p) for p in ((L - .3, F - .3, top - .06), (L - .3, B + .3, top - .06), (m + .2, B + .3, top - .06), (m + .2, F - .3, top - .06))])
+    half = [V((0, F, top)), V((0, F, g.under(F))), V((0, 0, g.under(0))), V((0, B, g.under(B))), V((0, B, top))]
+    for off, way in ((-.035, -1), (.035, 1)): q = [v + V((L + off, 0, 0)) for v in half]; h.face(q, [(way, 0, 0)] * 5, [(v.y / 1.7, v.z / 1.7) for v in q], "clay")
+    # The right half: stumps and leaning posts, the ridge broken off and lying from the old roof down to the ground.
+    post(X[3], F, 1.1); post(R, F, 2.1, .30, -.12); post(R, Y[1], .7); post(R, B, 2.6, .12, .22); post(X[3], B, 2.75, .05, .10); h.beam((m + .3, B, top - .02), (R + .16, B + .24, 2.58), .15, .19)
+    h.beam((m + .15, .1, g.under(0) - .55), (R + .75, -.55, .12), .17, .21); h.beam((m + .5, 1.5, 2.2), (X[3] + 1.0, .7, .15), .12, .15); h.beam((X[3] - .3, F + .5, .30), (R + .9, F - .5, .12), .13, .17)
+    h.stop((X[3] + .55, -.75, 0), (R + .75, -.05, 1.0))
+    ridge, foot = V((m + .15, .1, g.under(0) - .55)), V((R + .75, -.55, .12))  # the fallen ridge stops the camera too
+    for k in range(12):
+        p, q = ridge.lerp(foot, k / 12), ridge.lerp(foot, (k + 1) / 12)
+        if q.z > .9: h.stop((p.x, min(p.y, q.y) - .12, q.z - .14), (q.x, max(p.y, q.y) + .12, p.z + .14))
+    for i, y in enumerate((-1.9, -1.1, .6, 1.6, 2.3)): h.pole([(m - .1, y * .8, g.under(y * .8) - .05), (m + .75 + .35 * (i % 3), y, g.under(y) - .5 - .25 * (i % 2))], [.05, .035], "log", 6)
+    # Thatch: hanging from the torn edge, and in heaps where it fell.
+    for i in range(30 if near else 12):
+        s = -1 if i % 2 else 1; t = (i + .5) / (30 if near else 12); q = g.at(m + .22, s, t * .96, .12); d = h.rng.uniform(.30, .75); straw_sheaf(h, q + V((-.15, 0, .05)), q + V((d, h.rng.uniform(-.15, .15), -d * h.rng.uniform(.7, 1.6))), h.rng.uniform(.10, .16))
+    def heap(x, y, a, b, high):
+        n, k = (12, 9) if near else (6, 4)
+        at = lambda i, j: V((x + (i / n * 2 - 1) * a, y + (j / k * 2 - 1) * b, -.04 + high * max(0, 1 - (i / n * 2 - 1) ** 2) ** .8 * max(0, 1 - (j / k * 2 - 1) ** 2) ** .8)) ; w = lambda i, j: at(i, j) + V((0, 0, uneven(at(i, j) * 2.2, .30) if 0 < i < n and 0 < j < k else 0))
+        for i in range(n):
+            for j in range(k): q = [w(i, j), w(i + 1, j), w(i + 1, j + 1), w(i, j + 1)]; h.face(q, [V(((v.x - x) / a * .8, (v.y - y) / b * .8, .8)) for v in q], [(v.x / 1.4, v.y / 1.4) for v in q], "thatch_slope", [min(1, max(0, .55 + M.noise.noise(v * 1.3 + h.weather))) for v in q])
+        if near:
+            for i in range(9): t = i * 2.4; c = V((x + math.cos(t) * a * .55, y + math.sin(t) * b * .55, high * .45)); straw_sheaf(h, c, c + V((math.cos(t * 1.7) * .6, math.sin(t * 1.7) * .6, -high * .2)), .11)
+        h.stop((x - a * .6, y - b * .6, 0), (x + a * .6, y + b * .6, high * .75))
+    heap(X[3] + .55, 1.35, 1.35, 1.0, .85); heap(R + .1, -1.75, .95, .8, .5)
+    # Walls: clay with its holes, some bays gone altogether.
+    clay_wall(h, 0, F, X[0], -1, (.42, 1.40, 1.32, 2.05), top=top); clay_wall(h, 0, B, X[0], 1, None, top=top); clay_wall(h, 1, L, Y[0], -1, None, top=top); clay_wall(h, 1, L, Y[2], -1, None, top=top); clay_wall(h, 0, B, X[1], 1, (.3, 1.3, 1.2, 2.1), top=top)
+    s = Side(h, 0, B, X[2], 1); s.slab(0, 1.1, .1, 1.25, "clay"); s.slab(1.1, KEN, .1, .7, "clay"); h.stop((X[2], B - .06, 0), (X[3], B + .06, 1.0)); s = Side(h, 1, R, Y[0], 1); s.slab(0, .9, .1, .9, "clay"); h.stop((R - .06, F, 0), (R + .06, F + .9, .9))
+    s = Side(h, 1, L, Y[1], -1)  # only the laths are left here
+    for i in range(1, 9): s.stile(i * KEN / 9 + h.rng.uniform(-.03, .03), .1, top if i % 3 else h.rng.uniform(1.2, 2.2), .025, .025)
+    for z in (.7, 1.4, 2.1): s.rail(z, .03, .03)
+    h.stop((L - .05, Y[1], 0), (L + .05, Y[2], top)); s = Side(h, 0, F, X[1], -1); s.slab(0, KEN, LINTEL + .12, top, "clay", skip="z"); s.rail(LINTEL + .06, .14, .14); h.stop((X[1], F - .05, LINTEL), (m, F + .05, top))
+    # The earth of the kitchen, and what remained: a floor with its boards torn up, a cold hearth, a jar, a bucket on its side.
+    h.box((L, F - .05, -.1), (m, B, .04), "earth_floor", skip="z", solid=True)
+    for i in range(9):
+        y = .15 + i * .29
+        if i in (3, 6): continue
+        x1 = m - .15 - (.9 if i in (2, 7) else 0); h.box((L + .1, y, .24), (x1, y + .27, .28), "boards", grain=0)
+    for y in (.2, 1.4, B - .2): h.beam((L + .1, y, .17), (m - .1, y, .17), .10, .12)
+    h.stop((L, .15, 0), (m - .1, B, .28)); h.beam((m - 1.2, .4, .30), (m + .5, -.75, .06), .27, .035, mat="boards")
+    if h.version < 2:
+        field_hearth(h, X[1] + .5, -1.0, 0); h.turned((L + .5, F + .6, .04), [(.16, 0), (.27, .22), (.30, .42), (.25, .62), (.20, .68), (.22, .72), (.18, .71), (0, .5)], "glaze", 16); h.stop((L + .2, F + .3, 0), (L + .8, F + .9, .75))
+        h.pole([(X[1] + 1.0, F + .55, .2), (X[1] + 1.32, F + .72, .2)], [.17, .19], "boards", 12); clay = h.rng
+        for i in range(12 if near else 4): x, y, r = clay.uniform(m, R + .6), clay.uniform(F - .5, B + .4), clay.uniform(.07, .16); h.turned((x, y, 0), [(r, -.03), (r * .9, r * .5), (0, r * .8)], "clay", 5)
 
 def school_gate(h):
     """The gate of the sword school: two heavy posts, a roof of tiles, and stones under it. The leaves are apart (school_leaf). It is passed along y."""
@@ -677,6 +879,8 @@ def school_wall(h):
     gable_roof(h, Gable(-1.5, 1.5, .14, 1.98, .55, .26, .07), "roof_tiles"); h.stop((-1.5, -.2, 0), (1.5, .2, 2.4))
 
 THINGS = {
+    "BurnerHut": (burner_hut, False, (-4, -8.5, 1.7)), "HunterHut": (hunter_hut, False, (3.6, -8, 1.7)), "RuinedHouse": (ruined_house, False, (4.5, -10, 1.8)), "Kiln": (kiln, False, (-2.6, -5, 1.7)), "WoodPile": (wood_pile, False, (-1.6, -3.2, 1.5)), "SkinFrame": (skin_frame, False, (-1.6, -3.6, 1.6)),
+    "Bridge": (bridge, False, (-6, -8, 2.2)), "Hokora": (hokora, False, (-1.8, -3.2, 1.6)),
     "CageLock": (cage_lock, False, (-.4, -.9, .45)), "TradeGoods": (trade_goods, False, (-2.2, -3.6, 1.8)), "CampFire": (camp_fire, False, (-1.6, -2.9, 1.6)), "CampBed": (camp_bed, False, (-2.4, -3.4, 1.5)), "Grave": (grave, False, (-1.9, -3.2, 1.6)), "Hitch": (hitch, False, (-1.8, 2.8, 1.4)),
     "SchoolGate": (school_gate, False, (-4, -7.5, 1.7)), "SchoolLeaf": (school_leaf, False, (-1.5, 3.6, 1.6)), "GateBar": (gate_bar, False, (-.9, -1.6, .5)), "SchoolWall": (school_wall, False, (-3, -4.5, 1.7)),
     "Cottage0": (lambda h: cottage(h, 4, True, (9, 4, 2)), True, (-5, -12, 1.7)), "Cottage1": (lambda h: cottage(h, 5, False, (2, 8, 6)), True, (6, -12, 1.7)), "Shop": (shop, False, (-4.5, -9.5, 1.7)), "Smithy": (smithy, False, (-4.5, -9.5, 1.7)), "Storehouse": (storehouse, False, (6, -9, 1.7)), "Barn": (barn, False, (-4, -9, 1.7)),
@@ -690,4 +894,4 @@ THINGS = {
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:
         build, thatched, eye = THINGS[name]; publish(name, build, thatched=thatched)
-        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "VillageGate", "SchoolGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .0 if name == "Bokken" else .9))
+        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "VillageGate", "SchoolGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .0 if name == "Bokken" else .9))

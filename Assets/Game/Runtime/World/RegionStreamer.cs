@@ -28,7 +28,7 @@ namespace Game
             bool allNearLoaded = true;
             foreach (RegionDefinition region in regions)
             {
-                float distance = Vector3.Distance(player.position, region.center);
+                float distance = region.DistanceTo(player.position);
                 bool loaded = SceneManager.GetSceneByName(region.sceneName).isLoaded;
                 if (distance < region.loadRadius && !loaded)
                 {

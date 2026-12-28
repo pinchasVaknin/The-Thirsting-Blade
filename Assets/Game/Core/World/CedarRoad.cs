@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+
+namespace Game.Core
+{
+    /// <summary>A place on the high road through the cedars, or beside it.</summary>
+    public readonly struct RoadPlace
+    {
+        public readonly string Name;
+        /// <summary>How far along the road, metres.</summary>
+        public readonly float Along;
+        /// <summary>Its middle, and how far round it the ground is level and open.</summary>
+        public readonly float X, Z, Wide;
+
+        public RoadPlace(string name, float along, float x, float z, float wide) => (Name, Along, X, Z, Wide) = (name, along, x, z, wide);
+    }
+
+    /// <summary>
+    /// The high road of the second chapter, from the hills north of the Vale to the ruined fort: where it runs and what lies on it. The land, the map and the tools all read it here.
+    /// The distances are real, because they are ridden: about five minutes at a run, half of that at a gallop.
+    /// </summary>
+    public static class CedarRoad
+    {
+        /// <summary>The land it crosses: x from -Half to Half, z from South to North, in so many pieces.</summary>
+        public const float Half = 150f, South = 100f, Piece = 300f, North = South + Pieces * Piece;
+        public const int Pieces = 4;
+
+        // The first and the last only say where the road comes from and where it would go on to.
+        private static readonly (float X, float Z)[] Bends =
+        {
+            (-30f, 92f), (-30f, 100f), (-26f, 140f), (0f, 190f), (38f, 235f), (60f, 290f), (40f, 345f), (-5f, 385f), (-45f, 430f), (-68f, 490f), (-50f, 550f), (-5f, 595f), (45f, 635f),
+            (72f, 690f), (62f, 750f), (20f, 800f), (-30f, 845f), (-62f, 900f), (-58f, 960f), (-20f, 1010f), (28f, 1050f), (50f, 1100f), (32f, 1150f), (0f, 1192f), (0f, 1200f)
+        };
+        private static readonly List<(float X, float Z)> Line = new List<(float, float)>();
+        private static readonly List<float> Far = new List<float>();
+
+        public static readonly RoadPlace TollGate, Camp, Village, Fort;
+        public static readonly IReadOnlyList<RoadPlace> Places;
+        /// <summary>Where somebody lives alone, or lived: away from the road, each in a stretch of its own.</summary>
+        public static readonly RoadPlace Burner, Ruin, Hunter;
+        public static readonly IReadOnlyList<RoadPlace> Lonely;
+
+        static CedarRoad()
+        {
+            for (int i = 1; i + 2 < Bends.Length; i++)
+            {
+                (float X, float Z) a = Bends[i - 1], b = Bends[i], c = Bends[i + 1], d = Bends[i + 2];
+                int n = Math.Max(1, (int)Math.Round(Apart(b, c)));
+                for (int k = 0; k < n; k++) Line.Add((Curve(a.X, b.X, c.X, d.X, k / (float)n), Curve(a.Z, b.Z, c.Z, d.Z, k / (float)n)));
+            }
+            Line.Add(Bends[Bends.Length - 2]);
+            Far.Add(0f);
+            for (int i = 1; i < Line.Count; i++) Far.Add(Far[i - 1] + Apart(Line[i - 1], Line[i]));
+
+            TollGate = On("TollGate", 350f, 0f, 0f, 13f);
+            Camp = On("BanditCamp", 650f, 27f, -20f, 15f);
+            Village = On("ForestVillage", 950f, 0f, 0f, 33f);
+            Fort = On("Fort", 1300f, -14f, 37f, 35f);
+            Places = new[] { TollGate, Camp, Village, Fort };
+            Burner = Beside("Burner", -8f, 232f, 10f);
+            Ruin = Beside("Ruin", 30f, 740f, 8.5f);
+            Hunter = Beside("Hunter", 78f, 1072f, 9f);
+            Lonely = new[] { Burner, Ruin, Hunter };
+        }
+
+        public static float Length => Far[Far.Count - 1];
+
+        private static RoadPlace On(string name, float along, float offX, float offZ, float wide)
+        {
+            (float x, float z) = At(along);
+            return new RoadPlace(name, along, x + offX, z + offZ, wide);
+        }
+
+        private static RoadPlace Beside(string name, float x, float z, float wide)
+        {
+            Distance(x, z, out float along);
+            return new RoadPlace(name, along, x, z, wide);
+        }
+
+        private static float Curve(float a, float b, float c, float d, float t) => .5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * t * t + (3f * b - a - 3f * c + d) * t * t * t);
+
+        private static float Apart((float X, float Z) a, (float X, float Z) b) => (float)Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
+
+        /// <summary>So many metres along the road.</summary>
+        public static (float X, float Z) At(float along)
+        {
+            along = Math.Max(0f, Math.Min(Length, along));
+            int i = Far.BinarySearch(along);
+            if (i < 0) i = ~i;
+            if (i == 0) return Line[0];
+            float t = (along - Far[i - 1]) / (Far[i] - Far[i - 1]);
+            return (Line[i - 1].X + (Line[i].X - Line[i - 1].X) * t, Line[i - 1].Z + (Line[i].Z - Line[i - 1].Z) * t);
+        }
+
+        /// <summary>How far a point is from the middle of the road, metres.</summary>
+        /// <param name="along">How far along the road the nearest point of it is.</param>
+        public static float Distance(float x, float z, out float along)
+        {
+            // The road always goes on to the north, so only what is not further north or south than the best yet can be nearer.
+            int low = 0, high = Line.Count - 1;
+            while (low < high) { int middle = (low + high) / 2; if (Line[middle].Z < z) low = middle + 1; else high = middle; }
+            float best = float.MaxValue;
+            along = 0f;
+            for (int i = low; i < Line.Count && (i == low || Line[i - 1].Z - z < best); i++) Nearer(i, x, z, ref best, ref along);
+            for (int i = low - 1; i >= 0 && z - Line[i].Z < best; i--) Nearer(i, x, z, ref best, ref along);
+            return best;
+        }
+
+        public static float Distance(float x, float z) => Distance(x, z, out _);
+
+        /// <summary>The stretch that ends at this point.</summary>
+        private static void Nearer(int i, float x, float z, ref float best, ref float along)
+        {
+            (float X, float Z) a = Line[Math.Max(0, i - 1)], b = Line[i];
+            float dx = b.X - a.X, dz = b.Z - a.Z, long_ = dx * dx + dz * dz, t = long_ <= 0f ? 0f : Math.Max(0f, Math.Min(1f, ((x - a.X) * dx + (z - a.Z) * dz) / long_));
+            float far = Apart((x, z), (a.X + dx * t, a.Z + dz * t));
+            if (far >= best) return;
+            best = far;
+            along = i == 0 ? 0f : Far[i - 1] + (Far[i] - Far[i - 1]) * t;
+        }
+    }
+}

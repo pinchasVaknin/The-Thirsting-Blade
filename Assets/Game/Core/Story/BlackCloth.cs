@@ -63,6 +63,10 @@ namespace Game.Core
         public Errand Errand { get; private set; }
         /// <summary>He has seen the tracks of the cart that lead from the clearing to the camp.</summary>
         public bool OnTheTrack { get; private set; }
+        /// <summary>He has left the Vale for the north.</summary>
+        public bool OnTheRoad { get; private set; }
+
+        public void GoesNorth() => OnTheRoad |= Scene == Scene.Morning;
         /// <summary>How much of the sword, and of Ren, belongs to what lives in it, 0..1: a step for every man it was made to drink.</summary>
         public float Corruption => Scene > Scene.Awakening ? .30f : 0f;
         /// <summary>Plants of mugwort he has.</summary>

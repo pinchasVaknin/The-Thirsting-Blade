@@ -1,0 +1,90 @@
+using System;
+using System.Collections.Generic;
+using Game.Core;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.EditorTools
+{
+    /// <summary>What stands where somebody lives alone in the cedar forest, or lived: the charcoal burner with his kiln, a house nobody came back to, the hut of a hunter who is out.</summary>
+    internal static class LonelyPlaces
+    {
+        /// <summary>A yard seen from its house: right and ahead of the middle, in metres. Ahead is where people come from.</summary>
+        private readonly struct Yard
+        {
+            public readonly Vector2 Middle;
+            public readonly float Yaw;
+
+            public Yard(RoadPlace place, float yaw) => (Middle, Yaw) = (new Vector2(place.X, place.Z), yaw);
+
+            public Vector2 At(float right, float ahead)
+            {
+                float a = Yaw * Mathf.Deg2Rad;
+                return Middle + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * right + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * ahead;
+            }
+        }
+
+        private static readonly Yard Burner = new Yard(CedarRoad.Burner, 134f), Ruin = new Yard(CedarRoad.Ruin, 65f), Hunter = new Yard(CedarRoad.Hunter, 272f);
+
+        // Prefab, right, ahead, how far it is turned from the yard, room round it.
+        private static readonly (string Thing, float Right, float Ahead, float Turned, float Room)[] AtTheBurner =
+        {
+            ("BurnerHut", 2.6f, -4.6f, -6f, 4.5f), ("Kiln", -5.2f, -1.6f, 42f, 3f), ("WoodPile", -7.4f, 3.4f, 78f, 2f), ("WoodPile", -8.6f, .6f, 72f, 2f), ("CampFire", .2f, 2.6f, 0f, 2f)
+        },
+        AtTheRuin = { ("RuinedHouse", 0f, -1.6f, 0f, 5f), ("RedMaple1", -4.4f, -5.2f, 40f, 2f), ("WoodFern0", -1.5f, -2.4f, 0f, .8f), ("WoodFern1", -3.3f, -.9f, 90f, .8f), ("WoodFern1", -2.9f, 1.9f, 200f, .8f), ("WoodFern0", .9f, 2.2f, 150f, .8f), ("WoodFern1", 4.5f, 2.0f, 30f, .8f), ("Bush", 5.2f, -2.4f, 70f, 1f) },
+        AtTheHunter = { ("HunterHut", .8f, -3.0f, 5f, 4.5f), ("SkinFrame", -5.2f, .2f, 28f, 2f), ("WoodPile", 6.2f, -.8f, -70f, 2f), ("Bench", 3.2f, .1f, 5f, 1.4f) };
+
+        /// <summary>Where no grass grows: place and how far round it. In the ruin only under what is left of the roof.</summary>
+        public static IEnumerable<Vector3> Floors()
+        {
+            Vector3 Round(Vector2 at, float far) => new Vector3(at.x, at.y, far);
+            yield return Round(Burner.At(2.6f, -4.6f), 3.7f);
+            yield return Round(Burner.At(-5.2f, -1.6f), 2.6f);
+            yield return Round(Burner.At(.2f, 2.6f), 2.6f);
+            yield return Round(Ruin.At(1.9f, -1.6f), 3.1f);
+            yield return Round(Hunter.At(.8f, -3.0f), 3.7f);
+        }
+
+        /// <param name="holds">Does this piece of the forest reach so far north?</param>
+        /// <param name="put">Prefab, x, z, yaw, room round it.</param>
+        public static void Place(Func<float, bool> holds, Func<string, float, float, float, float, GameObject> put, Func<float, float, Vector3> ground)
+        {
+            void Set(Yard yard, (string Thing, float Right, float Ahead, float Turned, float Room)[] things)
+            {
+                foreach ((string thing, float right, float ahead, float turned, float room) in things)
+                {
+                    Vector2 at = yard.At(right, ahead);
+                    put(thing, at.x, at.y, yard.Yaw + turned, room);
+                }
+            }
+            if (holds(Burner.Middle.y))
+            {
+                Set(Burner, AtTheBurner);
+                Vector2 kiln = Burner.At(-5.2f, -1.6f), flue = kiln - Direction(Burner.Yaw + 42f) * 1.5f;
+                CampSite.Smoke(ground(flue.x, flue.y) + Vector3.up * 1.6f, null);
+                Settle();
+            }
+            if (holds(Ruin.Middle.y)) Set(Ruin, AtTheRuin);
+            if (holds(Hunter.Middle.y)) Set(Hunter, AtTheHunter);
+
+            // He sits by his fire, where he sees the kiln and the path. There is room for one more.
+            void Settle()
+            {
+                Vector2 fire = Burner.At(.2f, 2.6f), his = Burner.At(1.65f, 2.2f), other = Burner.At(-1.1f, 3.35f);
+                Quaternion To(Vector2 from, Vector2 to) => Quaternion.LookRotation(new Vector3(to.x - from.x, 0f, to.y - from.y));
+                var spot = new GameObject("Fire (Rest)").AddComponent<VillageSpot>();
+                spot.transform.SetPositionAndRotation(ground(his.x, his.y), To(his, Burner.At(-.6f, 3.6f)));
+                Paths.Wire(spot, ("activity", Activity.Rest), ("softness", 0f));
+                var seat = new GameObject("Seat (Fire)").AddComponent<Seat>();
+                seat.transform.SetPositionAndRotation(ground(other.x, other.y), To(other, fire));
+                Paths.Wire(seat, ("kind", SeatKind.CrossLegged), ("softness", 0f));
+                var body = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/Burner.prefab"));
+                body.name = CedarWords.Burner;
+                body.transform.SetPositionAndRotation(spot.transform.position, spot.transform.rotation);
+                Paths.Wire(body.GetComponent<VillagerMind>(), ("personName", CedarWords.Burner), ("walkSpeed", 1f), ("day", new UnityEngine.Object[] { spot }), ("story", new UnityEngine.Object[0]));
+            }
+        }
+
+        private static Vector2 Direction(float yaw) => new Vector2(Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad));
+    }
+}

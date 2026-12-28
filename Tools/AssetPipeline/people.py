@@ -76,6 +76,14 @@ PEOPLE = {
               "mouth-angles-up": .5, "mouth-laugh-lines-in": .8, "mouth-upperlip-volume-decr": .4, "mouth-scale-horiz-decr": .2, "nose-width2-incr": .25, "chin-width-decr": .2},
         skin="old_asian_female", hair="ponytail01", brows="eyebrow006", hair_tint=(1.25, 1.22, 1.2), skin_tint=(.93, .88, .82), outfit=dict(cuff=1.02, sleeve=.56, hem=.03, flare=.55)),
 
+    # ---- the cedar forest ----
+    # The charcoal burner: sixty, lean and tough, a long bony face the smoke has darkened, grey hair cropped short.
+    "Burner": dict(
+        build=dict(age=.88, muscle=.62, weight=.36, race=dict(asian=.95, caucasian=.05, african=0.0)),
+        face={"neck-scale-vert-incr": .35, "neck-scale-horiz-incr": .25, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6, "head-rectangular": .65, "head-age-incr": .75, "l-cheek-volume-decr": .8, "r-cheek-volume-decr": .8, "l-cheek-bones-incr": .7, "r-cheek-bones-incr": .7,
+              "chin-height-incr": .35, "chin-prominent-incr": .3, "eyebrows-trans-down": .25, "eyebrows-trans-forward": .3, "l-eye-bag-incr": .7, "r-eye-bag-incr": .7, "l-eye-height2-decr": .4, "r-eye-height2-decr": .4, "nose-hump-incr": .5, "nose-scale-vert-incr": .25, "nose-width2-incr": .2, "mouth-laugh-lines-in": .7, "mouth-upperlip-volume-decr": .5, "mouth-lowerlip-volume-decr": .3},
+        skin="old_asian_male", hair="short01", brows="eyebrow012", hair_tint=(1.5, 1.45, 1.4), skin_tint=(.74, .68, .62), outfit=dict(cuff=.92, sleeve=.50, hem=.07, flare=.45)),
+
     # ---- the night at the gate ----
     # Ren at fourteen: the bones of the face he will have, still soft. Like the boy he is made of proportions; his prefab is about .88 as large.
     "YoungRen": dict(

@@ -46,6 +46,13 @@ namespace Game.EditorTools
             Place("Cage", cage, way.eulerAngles.y, 3f, "CageCart");
         }
 
+        /// <summary>The places on the road through the cedars. They belong to the scene that never unloads, because the story sends him there before their land is loaded.</summary>
+        public static void SetFar()
+        {
+            _all = new GameObject("Far places").transform;
+            foreach (Game.Core.RoadPlace place in Game.Core.CedarRoad.Places) Place(place.Name, new Vector3(place.X, CedarRegion.Land(place.X, place.Z), place.Z), 0f, place.Wide);
+        }
+
         /// <summary>The frame of it is part of the house; what moves stands here.</summary>
         private static void SetWinder(StrawMan man)
         {
@@ -93,6 +100,20 @@ namespace Game.EditorTools
                 StoryPlace plant = Place("Mugwort" + i, ground(Mugwort[i].x, Mugwort[i].y), i * 77f, 1.7f, "Mugwort");
                 Paths.Wire(plant, ("hidden", false));
             }
+
+            // The road north is closed with two hurdles while the village is afraid; on the first morning they are gone.
+            Vector2 last = Trails.North[6], first = Trails.North[5];
+            float across = Mathf.Atan2(last.x - first.x, last.y - first.y) * Mathf.Rad2Deg;
+            StoryPlace closed = Place("NorthClosed", ground(last.x, last.y), across, 3f, "BrushFence");
+            closed.transform.GetChild(0).localPosition = new Vector3(-1.32f, 0f, 0f);
+            Transform second = ((GameObject)PrefabUtility.InstantiatePrefab(Props.Load("BrushFence"), closed.transform)).transform;
+            second.localPosition = new Vector3(1.32f, 0f, .05f);
+            foreach (Transform hurdle in closed.transform) hurdle.position = ground(hurdle.position.x, hurdle.position.z);
+            var wall = new GameObject("Nobody goes round it").AddComponent<BoxCollider>();
+            wall.transform.SetParent(closed.transform);
+            wall.transform.SetPositionAndRotation(new Vector3(ValeRegion.Gap.x, 25f, ValeRegion.Gap.y), Quaternion.identity);
+            wall.size = new Vector3(ValeRegion.GapWide + 2f, 90f, .6f);
+            Place("RoadNorth", ground(ValeRegion.Gap.x, 90f), 0f, 9f);
 
             // The straw man stands on his foot in the practice house, and looks out.
             Transform hall = GameObject.Find("PracticeHouse").transform;

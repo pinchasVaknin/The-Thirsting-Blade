@@ -10,6 +10,14 @@ namespace Game
         public Vector3 center;
         public float loadRadius = 220f;
         public float unloadRadius = 280f;
+        [Tooltip("Half of how wide and how long it is; the radii are measured from its edge. Zero: from its middle.")] public Vector2 halfSize;
+
+        /// <summary>How far somebody is from it.</summary>
+        public float DistanceTo(Vector3 point)
+        {
+            Vector3 to = point - center;
+            return halfSize == Vector2.zero ? to.magnitude : new Vector2(Mathf.Max(0f, Mathf.Abs(to.x) - halfSize.x), Mathf.Max(0f, Mathf.Abs(to.z) - halfSize.y)).magnitude;
+        }
 
         [System.Serializable]
         public struct Landmark

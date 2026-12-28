@@ -41,6 +41,9 @@ namespace Game.Tests
         [TestCase("Smithy", -1.8f, -6f, -1.8f, -1f, .05f, TestName = "Smithy_ToTheAnvil")]
         [TestCase("Barn", 0f, -5f, 0f, -.3f, .05f, TestName = "Barn_ToTheStraw")]
         [TestCase("PracticeHouse", 0f, -5f, 0f, -.6f, .12f, TestName = "PracticeHouse_ToTheStrawMan")]
+        [TestCase("BurnerHut", 0f, -5f, 0f, -.8f, .05f, TestName = "BurnerHut_ThroughTheDoor")]
+        [TestCase("HunterHut", 0f, -5f, 0f, -.8f, .05f, TestName = "HunterHut_ThroughTheDoor")]
+        [TestCase("RuinedHouse", -.9f, -6f, -.9f, -1.9f, .04f, TestName = "RuinedHouse_UnderWhatIsLeftOfTheRoof")]
         [TestCase("VillageGate", 0f, -4f, 0f, 4f, 0f, TestName = "Gate_Through")]
         public void APersonWalksInto(string house, float fromX, float fromY, float toX, float toY, float floor)
         {
@@ -56,6 +59,9 @@ namespace Game.Tests
         [TestCase("Storehouse", 1.9f)]
         [TestCase("Barn", 1.9f)]
         [TestCase("PracticeHouse", 2.9f)]
+        [TestCase("BurnerHut", 1.9f)]
+        [TestCase("HunterHut", 1.9f)]
+        [TestCase("Kiln", 1.5f)]
         [TestCase("BrushFence", .2f)]
         [TestCase("Well", .6f)]
         public void WallsOfTheVillageHold(string house, float stopsBefore)

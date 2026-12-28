@@ -18,6 +18,10 @@ namespace Game.EditorTools
         private const int Resolution = 257;
         private static readonly Vector2 Clearing = new Vector2(PathX(6f), 6f);
 
+        /// <summary>Where the road north leaves through the hills, and how wide the gap in them is.</summary>
+        public static readonly Vector2 Gap = new Vector2(-30f, 92f);
+        public const float GapWide = 22f;
+
         private static readonly List<Vector3> Taken = new List<Vector3>();
         private static Terrain _terrain;
 
@@ -44,11 +48,12 @@ namespace Game.EditorTools
 
             var region = ScriptableObject.CreateInstance<RegionDefinition>();
             region.sceneName = SceneName;
+            region.unloadRadius = 1e6f; // once it is there it stays: the story and its people live in it
             Chart.Describe(region, names);
             Paths.Save(region, DefinitionPath);
         }
 
-        private static float FromPath(Vector2 p) => Mathf.Min(PathDistance(p.x, p.y), Village.StreetDistance(p.x, p.y));
+        private static float FromPath(Vector2 p) => Mathf.Min(Mathf.Min(PathDistance(p.x, p.y), Trails.Distance(Trails.North, p)), Village.StreetDistance(p.x, p.y));
 
         /// <summary>Only the map, from the region as it was built last.</summary>
         [MenuItem("Game/Redraw Map")]
@@ -81,11 +86,16 @@ namespace Game.EditorTools
         {
             float rolling = Mathf.PerlinNoise(x * .014f + 40f, z * .014f + 40f) * 5f;
             float bumps = (Mathf.PerlinNoise(x * .06f + 9f, z * .06f) - .5f) * 2.4f + (Mathf.PerlinNoise(x * .19f, z * .19f + 5f) - .5f) * .5f;
-            float open = Mathf.Min(Mathf.Min(PathDistance(x, z), Mathf.Min(Village.StreetDistance(x, z), Trails.Distance(x, z))), Mathf.Max(0f, Vector2.Distance(new Vector2(x, z), Clearing) - 8f));
+            float north = Trails.Distance(Trails.North, new Vector2(x, z));
+            float open = Mathf.Min(Mathf.Min(Mathf.Min(north, PathDistance(x, z)), Mathf.Min(Village.StreetDistance(x, z), Trails.Distance(x, z))), Mathf.Max(0f, Vector2.Distance(new Vector2(x, z), Clearing) - 8f));
             float h = 4f + rolling + bumps * Mathf.SmoothStep(.05f, 1f, open / 10f) - .12f * (1f - Mathf.SmoothStep(0f, 1f, open / 1.6f));
             float rim = Mathf.InverseLerp(66f, 100f, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)));
+            rim *= Mathf.SmoothStep(.12f, 1f, Mathf.InverseLerp(5f, 30f, north)); // the road goes through between two hills
             return h + 17f * rim * rim * (1f + .5f * Mathf.PerlinNoise(x * .04f, z * .04f + 70f));
         }
+
+        /// <summary>The height of the land, also for whoever goes on with it behind the edge.</summary>
+        internal static float Land(float x, float z) => Village.Level(Height, x, z);
 
         private static Terrain MakeTerrain()
         {
@@ -98,7 +108,7 @@ namespace Game.EditorTools
             var heights = new float[Resolution, Resolution];
             for (int j = 0; j < Resolution; j++)
             for (int i = 0; i < Resolution; i++)
-                heights[j, i] = Village.Level(Height, World(i, Resolution - 1), World(j, Resolution - 1)) / MaxHeight;
+                heights[j, i] = Land(World(i, Resolution - 1), World(j, Resolution - 1)) / MaxHeight;
             data.SetHeights(0, 0, heights);
 
             data.terrainLayers = new[] { Layer("grass", 3.1f), Layer("dirt", 2.6f), Layer("forest", 3.4f), Layer("rock", 5f) };
@@ -113,7 +123,8 @@ namespace Game.EditorTools
                 float path = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(1.1f, 2.3f, PathDistance(x, z) + ragged));
                 float worn = .75f * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(4f, 8.5f, Vector2.Distance(new Vector2(x, z), Clearing) + ragged * 2f));
                 float yard = Village.Worn(x, z, ragged);
-                float dirt = Mathf.Max(Mathf.Max(path, worn), Mathf.Max(yard, Trails.Worn(x, z, ragged)));
+                float north = .9f * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(1.3f, 2.6f, Trails.Distance(Trails.North, new Vector2(x, z)) + ragged));
+                float dirt = Mathf.Max(Mathf.Max(path, worn), Mathf.Max(Mathf.Max(yard, north), Trails.Worn(x, z, ragged)));
                 float rock = Mathf.InverseLerp(30f, 42f, data.GetSteepness(i / (a - 1f), j / (a - 1f)));
                 float forest = Mathf.Clamp01(Mathf.PerlinNoise(x * .05f + 3f, z * .05f + 8f) * 1.7f - .45f) * .85f;
                 float left = 1f - dirt;
@@ -127,18 +138,24 @@ namespace Game.EditorTools
             }
             data.SetAlphamaps(0, 0, weights);
             data.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
-            data.detailPrototypes = new[]
-            {
-                new DetailPrototype
-                {
-                    prototype = Paths.Load<GameObject>(Paths.Prefabs + "/GrassTuft.prefab"), usePrototypeMesh = true, useInstancing = true, renderMode = DetailRenderMode.VertexLit,
-                    minWidth = .9f, maxWidth = 1.5f, minHeight = .7f, maxHeight = 1.35f, noiseSpread = .3f, healthyColor = Color.white, dryColor = Color.white
-                }
-            };
+            data.detailPrototypes = new[] { Grass() };
             data.SetDetailLayer(0, 0, 0, tufts);
 
             Terrain terrain = Terrain.CreateTerrainGameObject(data).GetComponent<Terrain>();
             terrain.transform.position = new Vector3(-Half, 0f, -Half);
+            Look(terrain);
+            return terrain;
+        }
+
+        internal static DetailPrototype Grass() => new DetailPrototype
+        {
+            prototype = Paths.Load<GameObject>(Paths.Prefabs + "/GrassTuft.prefab"), usePrototypeMesh = true, useInstancing = true, renderMode = DetailRenderMode.VertexLit,
+            minWidth = .9f, maxWidth = 1.5f, minHeight = .7f, maxHeight = 1.35f, noiseSpread = .3f, healthyColor = Color.white, dryColor = Color.white
+        };
+
+        /// <summary>How every ground of the game is drawn.</summary>
+        internal static void Look(Terrain terrain)
+        {
             terrain.materialTemplate = GroundMaterial();
             terrain.heightmapPixelError = 9f;
             terrain.basemapDistance = 55f;
@@ -146,7 +163,6 @@ namespace Game.EditorTools
             terrain.detailObjectDensity = 1f;
             terrain.shadowCastingMode = ShadowCastingMode.Off;
             terrain.drawInstanced = true;
-            return terrain;
         }
 
         private static Material GroundMaterial() => Paths.Save(new Material(Shader.Find("Universal Render Pipeline/Terrain/Lit")) { enableInstancing = true }, Paths.Materials + "/ground.mat");
@@ -203,7 +219,10 @@ namespace Game.EditorTools
             {
                 float x = Random.Range(-92f, 92f), z = Random.Range(-92f, 92f);
                 if (!allowed(x, z) || !IsFree(x, z, spacing)) continue;
-                Put(prefabs[Random.Range(0, prefabs.Length)], x, z, Random.Range(0f, 360f), Random.Range(minScale, maxScale), spacing);
+                (string what, float yaw, float size) = (prefabs[Random.Range(0, prefabs.Length)], Random.Range(0f, 360f), Random.Range(minScale, maxScale));
+                // What would stand on the road north is left out only here, so that every other tree of the Vale stays where it is.
+                if (Trails.Distance(Trails.North, new Vector2(x, z)) < 1.8f + spacing * .55f) Taken.Add(new Vector3(x, z, spacing));
+                else Put(what, x, z, yaw, size, spacing);
                 count--;
             }
         }
@@ -258,9 +277,21 @@ namespace Game.EditorTools
                 var wall = walls.AddComponent<BoxCollider>();
                 bool alongX = i < 2;
                 float side = i % 2 == 0 ? 1f : -1f;
+                if (i == 0) { NorthernEdge(walls, wall); continue; }
                 wall.center = alongX ? new Vector3(0f, 25f, side * 92f) : new Vector3(side * 92f, 25f, 0f);
                 wall.size = alongX ? new Vector3(200f, 90f, 1f) : new Vector3(1f, 90f, 200f);
             }
+        }
+
+        /// <summary>The wall in the north has a gap, and from there two more lead over the hill to the next region.</summary>
+        private static void NorthernEdge(GameObject walls, BoxCollider first)
+        {
+            void Wall(BoxCollider wall, float fromX, float toX, float fromZ, float toZ) => (wall.center, wall.size) = (new Vector3((fromX + toX) * .5f, 25f, (fromZ + toZ) * .5f), new Vector3(toX - fromX, 90f, toZ - fromZ));
+            float west = Gap.x - GapWide * .5f, east = Gap.x + GapWide * .5f;
+            Wall(first, -100f, west, 91.5f, 92.5f);
+            Wall(walls.AddComponent<BoxCollider>(), east, 100f, 91.5f, 92.5f);
+            Wall(walls.AddComponent<BoxCollider>(), west - 1f, west, 92f, 101f);
+            Wall(walls.AddComponent<BoxCollider>(), east, east + 1f, 92f, 101f);
         }
 
         private static void Bake()

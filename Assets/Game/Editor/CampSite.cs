@@ -43,7 +43,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>A thin smoke over the trees: seen before the camp is.</summary>
-        private static void Smoke(Vector3 at, Transform parent)
+        internal static void Smoke(Vector3 at, Transform parent)
         {
             var system = new GameObject("Smoke").AddComponent<ParticleSystem>();
             system.transform.SetParent(parent);

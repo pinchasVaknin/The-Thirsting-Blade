@@ -19,7 +19,7 @@ namespace Game
             public string scene = "", sofar = "", known = "";
         }
 
-        private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure", "-practice", "-bandits", "-banditcheck" };
+        private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure", "-practice", "-bandits", "-banditcheck", "-forest" };
         private static readonly string[] Alone = { "-chapter", "-menucheck" };
         private static Sheet _sheet;
         private static float _hush = 1f;
@@ -30,7 +30,7 @@ namespace Game
         public static bool ToolRuns { get; } = Asked(Tools);
         /// <summary>The chapter plays itself: a key pressed by somebody at the computer must not stop it.</summary>
         public static bool PlaysItself { get; } = Asked(new[] { "-chapter", "-banditcheck" });
-        private static bool Kept { get; } = (!Asked(Tools) || Asked(new[] { "-bandits" })) && !Asked(Alone); // whoever tries a fight plays, with his own mouse
+        private static bool Kept { get; } = (!Asked(Tools) || Asked(new[] { "-bandits", "-forest" })) && !Asked(Alone); // whoever tries a fight plays, with his own mouse
         private static string Where => Path.Combine(Application.persistentDataPath, "saved.json");
 
         private static Sheet Now

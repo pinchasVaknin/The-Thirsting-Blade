@@ -20,6 +20,8 @@ namespace Game
         [SerializeField] private GameObject bowl, hammer;
 
         public static readonly List<VillagerMind> All = new List<VillagerMind>();
+        /// <summary>Whoever lives in land that is unloaded and loaded again does not begin from the beginning.</summary>
+        private static readonly HashSet<string> SaidAll = new HashSet<string>();
         private static readonly Vector3[] Corners = new Vector3[48];
 
         private VillageSpot[] _places;
@@ -134,6 +136,12 @@ namespace Game
         /// <summary>From now on they say what belongs to this scene.</summary>
         public void Speak(Scene scene)
         {
+            if (CedarWords.Knows(personName))
+            {
+                Remark = CedarWords.Remark(personName);
+                if (Talk == null && !SaidAll.Contains(personName)) Talk = CedarWords.Talk(personName);
+                return;
+            }
             Remark = BlackClothWords.Remark(scene, personName);
             Talk = BlackClothWords.Talk(scene, personName);
             _curiosity.Forget();
@@ -176,6 +184,7 @@ namespace Game
         private void OnDisable()
         {
             All.Remove(this);
+            if (Talk != null && Talk.Over && CedarWords.Knows(personName)) SaidAll.Add(personName);
             if (_talks == this) _talks = null;
         }
 

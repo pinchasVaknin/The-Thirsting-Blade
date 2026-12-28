@@ -1,5 +1,5 @@
 """Grows trees at their real size: trunk, limbs, and flat sprays of foliage (make_tree_textures.py). Each has three versions: near, middle, far.
-Usage: blender -b --factory-startup -P make_trees.py -- <Assets/Game/Art> [picture.png]"""
+Usage: blender -b --factory-startup -P make_trees.py -- <Assets/Game/Art> [picture.png] [names...]"""
 import bpy, sys, os, math, random
 from mathutils import Vector, Quaternion
 
@@ -105,18 +105,63 @@ def maple(name, seed, fork, limbs, spread, tall):
         layer(big[-1], big[-1] - big[-2] + Vector((math.cos(a), math.sin(a), 0)) * .1, .7)
     return t.export([((9, 6, 4), 2, 1, 1), ((6, 4, 3), 1, .42, 1.42), ((5, 3, 3), 1, .17, 2.05)], Vector((0, 0, fork + 1.6 * tall)))
 
-bpy.ops.wm.read_factory_settings(use_empty=True); made = [
-    pine("BlackPine0", 12, 10.0, (.10, .03, 1), .25, .075, .27, 3.1, 17),   # bent by the wind
-    pine("BlackPine1", 31, 11.8, (.02, -.04, 1), .5, .045, .40, 2.9, 17),   # tall, bare below
-    pine("BlackPine2", 44, 8.2, (-.12, .04, 1), .6, .07, .24, 3.5, 15),     # low and wide, only slightly bent: the user found a leaning one too crooked
-    maple("RedMaple0", 5, 2.0, 5, 1.0, 1.0),
-    maple("RedMaple1", 17, 1.5, 6, 1.3, .86),                               # low and spreading
-    maple("RedMaple2", 23, 2.4, 4, .8, 1.15)]                               # slender
+def cedar(name, seed, high, thick, lowest, reach, n):
+    """A Japanese cedar in a wood: a mast without limbs far up, then a narrow crown. The limbs sink a little and turn up at their ends, the foliage hangs on them in tufts."""
+    t = Tree(name, "bark_cedar", "spray_cedar", seed); r = t.rng; trunk = t.limb((0, 0, -.35), (r.uniform(-.012, .012), r.uniform(-.012, .012), 1), high, thick, .05, 16, (0, 0, .4), .006)
+    for i in range(5):  # dead stumps of limbs below the crown
+        k = 16 * r.uniform(.2, lowest); j = int(k); a = r.uniform(0, 6.28); t.limb(trunk[j].lerp(trunk[j + 1], k - j), (math.cos(a), math.sin(a), .05), thick + r.uniform(.3, .9), .035, .012, 2, (0, 0, -.1), .1, 2)
+    for i in range(n):
+        s = i / (n - 1); k = (lowest + (.97 - lowest) * s) * 16; j = int(k); start = trunk[j].lerp(trunk[min(16, j + 1)], k - j); a = i * 2.39996 + r.uniform(-.4, .4); long = (reach * (1 - s) ** .7 * min(1, .62 + s * 3) + .55) * r.uniform(.78, 1.15)
+        b = t.limb(start, (math.cos(a), math.sin(a), -.06 + .45 * s), long, .055 * (1 - .5 * s), .014, 5, (0, 0, .35), .07, 1)
+        for q in range(1, 6):
+            d = (b[q] - b[q - 1]).normalized(); out = q / 5
+            for side in (-1, 1):
+                w = Quaternion(UP, side * r.uniform(.35, 1.05)) @ d; w.z += r.uniform(-.75, .15) if side > 0 else r.uniform(-.1, .65); t.spray(b[q] + UP * r.uniform(-.12, .10), w, r.uniform(1.35, 1.85) * (1 - .25 * s), .42 + .58 * out)
+            if q > 1: t.spray(b[q], (d.x * .5 + r.uniform(-.5, .5), d.y * .5 + r.uniform(-.5, .5), -.8), r.uniform(1.0, 1.4) * (1 - .3 * s), .30 + .55 * out)  # hangs
+        t.spray(b[-1], b[-1] - b[-2], 1.4 * (1 - .2 * s), 1)
+    for i in range(7): a = i * 2.4; t.spray(trunk[-1] - UP * .16 * i, (math.cos(a) * .5, math.sin(a) * .5, .9), 1.2, 1)
+    return t.export([((10, 5, 4), 2, 1, 1), ((7, 3, 3), 1, .46, 1.38), ((5, 3, 3), 0, .20, 2.15)], Vector((0, 0, high * .62)))
+
+def fern(name, seed, count, long):
+    """A shuttlecock of fronds that rise, arch over and hang at their tips. No bark: the same two materials as a tree, one of them unused, would cost a call."""
+    rng = random.Random(seed); made = []; fronds = [(i * 2.39996 + rng.uniform(-.3, .3), long * rng.uniform(.72, 1.08), rng.uniform(.95, 1.30), rng.randrange(4)) for i in range(count)]
+    for version, (keep, steps, wide) in enumerate(((count, 5, 1), (count * 6 // 10, 2, 1.35))):
+        vs, fs, uvs, normals, shades = [], [], [], [], []
+        for a, size, rise, pick in fronds[:keep]:
+            out = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-out.y, out.x, 0)); u0, v0 = (pick % 2) * .5, .5 - (pick // 2) * .5; first = len(vs)
+            line = [Vector((0, 0, -.03)) + out * .04]; fine = 20
+            for k in range(fine): e = rise - 1.75 * (k / fine) ** 1.25; line.append(line[-1] + (out * math.cos(e) + UP * math.sin(e)) * size / fine)
+            for k in range(steps + 1):
+                t = k / steps; j = round(t * fine); p = line[j]; d = (line[min(fine, j + 1)] - line[max(0, j - 1)]).normalized(); up = side.cross(d) * -1
+                if up.z < 0: up = -up
+                for x in (-1, 0, 1): vs.append(p + side * x * size * .25 * wide + up * abs(x) * size * .045); uvs.append((u0 + .25 + x * .245, v0 + .004 + t * .485)); normals.append((up + UP * .6 + out * .2).normalized()); shades.append(.42 + .58 * min(1, t * 1.7))
+            for k in range(steps):
+                for x in range(2): i = first + k * 3 + x; fs.append((i, i + 1, i + 4, i + 3))
+        me = bpy.data.meshes.new(f"{name}_LOD{version}"); me.from_pydata(vs, [], fs); me.materials.append(material("spray_fern")); me.polygons.foreach_set("use_smooth", [True] * len(fs)); layer = me.uv_layers.new(name="UVMap"); paint = me.color_attributes.new("Shade", "BYTE_COLOR", "CORNER")
+        for l in me.loops: layer.data[l.index].uv = uvs[l.vertex_index]; s = shades[l.vertex_index]; paint.data[l.index].color_srgb = (s, s, s, 1)
+        me.normals_split_custom_set_from_vertices(normals); o = bpy.data.objects.new(me.name, me); bpy.context.collection.objects.link(o); made.append(o)
+    for o in bpy.data.objects: o.select_set(o in made)
+    bpy.context.view_layer.objects.active = made[0]
+    bpy.ops.export_scene.fbx(filepath=f"{ART}/Models/{name}.fbx", use_selection=True, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y", bake_space_transform=True, object_types={"MESH"}, bake_anim=False, colors_type="SRGB"); return made
+
+bpy.ops.wm.read_factory_settings(use_empty=True); ALL = {
+    "WoodFern0": lambda: fern("WoodFern0", 3, 13, .95),
+    "WoodFern1": lambda: fern("WoodFern1", 9, 9, .70),
+    "BlackPine0": lambda: pine("BlackPine0", 12, 10.0, (.10, .03, 1), .25, .075, .27, 3.1, 17),   # bent by the wind
+    "BlackPine1": lambda: pine("BlackPine1", 31, 11.8, (.02, -.04, 1), .5, .045, .40, 2.9, 17),   # tall, bare below
+    "BlackPine2": lambda: pine("BlackPine2", 44, 8.2, (-.12, .04, 1), .6, .07, .24, 3.5, 15),     # low and wide, only slightly bent: the user found a leaning one too crooked
+    "RedMaple0": lambda: maple("RedMaple0", 5, 2.0, 5, 1.0, 1.0),
+    "RedMaple1": lambda: maple("RedMaple1", 17, 1.5, 6, 1.3, .86),                               # low and spreading
+    "RedMaple2": lambda: maple("RedMaple2", 23, 2.4, 4, .8, 1.15),                               # slender
+    "Cedar0": lambda: cedar("Cedar0", 7, 25.0, .42, .40, 2.8, 54),
+    "Cedar1": lambda: cedar("Cedar1", 19, 20.5, .33, .34, 2.5, 50),
+    "Cedar2": lambda: cedar("Cedar2", 28, 29.0, .62, .36, 3.5, 60)}                               # old, as they stand beside a road
+made = [ALL[name]() for name in ARGS[2:] or ALL]
 if len(ARGS) > 1:  # a quick picture of all versions, to judge the shape before it goes to the game
     x = 0
     for tree in made:
         for o in tree: o.location.x = x; x += 7.5
     world = bpy.data.worlds.new("w"); bpy.context.scene.world = world; world.use_nodes = True; world.node_tree.nodes["Background"].inputs[0].default_value = (.55, .65, .8, 1)
     sun = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN")); sun.data.energy = 3.5; sun.rotation_euler = (.8, .2, .6); bpy.context.collection.objects.link(sun)
-    cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); cam.data.type = "ORTHO"; cam.data.ortho_scale = x + .5; cam.location = (x / 2 - 3.7, -40, 5.6); cam.rotation_euler = (math.radians(88), 0, 0); bpy.context.collection.objects.link(cam)
-    s = bpy.context.scene; s.camera = cam; s.render.engine = "CYCLES"; s.cycles.samples = 12; s.cycles.transparent_max_bounces = 24; s.render.resolution_x, s.render.resolution_y = 2200, 600; s.view_settings.view_transform = "Standard"; s.render.filepath = ARGS[1]; bpy.ops.render.render(write_still=True)
+    cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); cam.data.type = "ORTHO"; cam.data.ortho_scale = max(x + .5, 60 if "Cedar0" in ARGS else 0); cam.location = (x / 2 - 3.7, -40, 13 if "Cedar0" in ARGS else 5.6); cam.rotation_euler = (math.radians(88), 0, 0); bpy.context.collection.objects.link(cam)
+    s = bpy.context.scene; s.camera = cam; s.render.engine = "CYCLES"; s.cycles.samples = 12; s.cycles.transparent_max_bounces = 24; s.render.resolution_x, s.render.resolution_y = 2200, 1100 if "Cedar0" in ARGS else 600; s.view_settings.view_transform = "Standard"; s.render.filepath = ARGS[1]; bpy.ops.render.render(write_still=True)

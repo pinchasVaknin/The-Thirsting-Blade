@@ -13,6 +13,9 @@ namespace Game.EditorTools
         /// <summary>From the clearing west into the woods.</summary>
         public static readonly Vector2[] CartRoad = { new Vector2(-3f, 6f), new Vector2(-9f, 4f), new Vector2(-15f, 2.5f), new Vector2(-21.5f, -1.5f), new Vector2(-28.5f, -3.5f), new Vector2(-35f, -8.5f), new Vector2(-42.5f, -9.5f), new Vector2(-49f, -12.5f), new Vector2(-54f, -13.5f) };
 
+        /// <summary>From the last street of the village through the hills to the cedars, where <see cref="Game.Core.CedarRoad"/> goes on.</summary>
+        public static readonly Vector2[] North = { new Vector2(-45f, 45.5f), new Vector2(-47.6f, 50f), new Vector2(-48.6f, 57f), new Vector2(-47.4f, 65f), new Vector2(-43f, 73f), new Vector2(-36.5f, 80.5f), new Vector2(-31.5f, 87f), new Vector2(-30f, 93f), new Vector2(-30f, 101f) };
+
         /// <summary>How far the point is from such a line.</summary>
         public static float Distance(Vector2[] line, Vector2 p)
         {

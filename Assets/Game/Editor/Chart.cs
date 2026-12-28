@@ -187,6 +187,7 @@ namespace Game.EditorTools
             foreach (V[] street in Village.Ways) Road(Fine(street), 5.2f);
             Road(Enumerable.Range(0, 34).Select(i => { float z = Mathf.Lerp(-86f, 38f, i / 33f); return new V(ValeRegion.PathX(z), z); }), 5.6f);
             Road(Fine(Trails.CartRoad), 4.6f);
+            Road(Fine(Trails.North).Where(p => p.y < 87f), 5.0f);
             V[] trail = Fine(Trails.ToGlade).Select(w => At(w)).ToArray();
             for (int i = 0; i + 1 < trail.Length; i += 2) _brush.Stroke(trail[i], V.Lerp(trail[i], trail[i + 1], .9f), 1.3f, new Color(.55f, .20f, .12f), .9f);
             foreach (V open in new[] { Trails.Glade, Trails.Camp })

@@ -45,6 +45,7 @@ namespace Game.EditorTools
             MakeVillager("Smith", body, linen, 1.01f, 2f);
             MakeVillager("Grandmother", body, linen, .86f, 13f);
             MakeVillager("Boy", body, linen, .69f, 0f, child: true);
+            MakeVillager("Burner", body, linen, .98f, 7f);
             MakeVillager("YoungRen", body, cotton, .88f, 0f);
             MakeVillager("Shigen", body, cotton, .97f, 0f);
             AssetDatabase.SaveAssets();
@@ -284,10 +285,14 @@ namespace Game.EditorTools
             Scenery("House", .08f, .01f, MeshShape);
             Scenery("Minka", .16f, .008f, null);
             foreach (string house in new[] { "Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse" }) Scenery(house, .16f, .008f, null);
+            foreach (string house in new[] { "BurnerHut", "HunterHut", "RuinedHouse" }) Scenery(house, .16f, .014f, null);
+            foreach (string thing in new[] { "Kiln", "WoodPile", "SkinFrame" }) Scenery(thing, .073f, .015f, null);
             Scenery("Bench", .06f, .017f, null);
             foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .073f, .02f, null);
             Scenery("CageCart", .073f, .015f, null);
-            foreach (string thing in new[] { "TradeGoods", "CampFire", "CampBed", "Hitch", "Grave" }) Scenery(thing, .073f, .015f, null);
+            foreach (string thing in new[] { "TradeGoods", "CampFire", "CampBed", "Hitch", "Grave", "Bridge", "Hokora" }) Scenery(thing, .073f, .015f, null);
+            // As high as a house and more: gone where the mist of the wood (WoodMist) is thick.
+            foreach ((string cedar, float thick) in new[] { ("Cedar0", .46f), ("Cedar1", .37f), ("Cedar2", .68f) }) Scenery(cedar, .75f, .175f, root => { Trunk(root, thick, 6f); PlainShadow(root); });
             MakeHorse();
             foreach (string thing in new[] { "SchoolGate", "SchoolWall", "SchoolLeaf" }) Scenery(thing, .073f, .01f, null);
             Scenery("Mugwort", .054f, .012f, null);
@@ -297,6 +302,7 @@ namespace Game.EditorTools
             Scenery("BambooFence", 0f, .02f, root => Box(root, new Vector3(0f, .6f, 0f), new Vector3(2.6f, 1.2f, .16f)));
             Scenery("Bush", 0f, .035f, null);
             Scenery("Fern", 0f, .045f, null);
+            foreach (string fern in new[] { "WoodFern0", "WoodFern1" }) Scenery(fern, .050f, .022f, root => { foreach (Renderer r in root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; });
             Scenery("GrassTuft", 0f, 0f, null);
         }
 
@@ -353,6 +359,22 @@ namespace Game.EditorTools
             group.RecalculateBounds();
             shape?.Invoke(root);
             SavePrefab(root, model);
+        }
+
+        /// <summary>
+        /// In a wood the shadows cost more than all else in the picture: every crown is drawn once more for each part of the shadow map. So the farthest version alone casts them, whichever is seen.
+        /// </summary>
+        private static void PlainShadow(GameObject root)
+        {
+            var group = root.GetComponent<LODGroup>();
+            LOD[] versions = group.GetLODs();
+            GameObject plain = Object.Instantiate(versions[versions.Length - 1].renderers[0].gameObject, versions[0].renderers[0].transform.parent);
+            plain.name = "Shadow";
+            var shadow = plain.GetComponent<Renderer>();
+            shadow.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            foreach (LOD version in versions) version.renderers[0].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // the farthest is seen only beyond all shadows
+            for (int i = 0; i + 1 < versions.Length; i++) versions[i].renderers = new[] { versions[i].renderers[0], shadow };
+            group.SetLODs(versions);
         }
 
         private static void Trunk(GameObject root, float radius, float height)

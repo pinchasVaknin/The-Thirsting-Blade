@@ -141,6 +141,7 @@ namespace Game
             talk.Taken += Take;
             talk.NameOfSeat = seat => _story.MayRest && StoryPlace.Find("Bed").Holds(seat.transform.position) ? "E  Rest here tonight" : null;
 
+            StoryPlace.Find("NorthClosed").Show(first != Scene.Morning);
             player.MayDraw = !_story.ClothOn;
             if (_story.ClothOn) _wrapped = SwordCloth.On(_body, cloth);
             if (first == Scene.Path) { StartCoroutine(TellBeginning()); return; }
@@ -241,6 +242,7 @@ namespace Game
             if (_story.Scene == Scene.Village && _caged && !talk.Busy) _story.Walks(Distance("Ume"), Distance("Tetsuzo"));
             StoryPlace red = StoryPlace.Find("RedCloth");
             if (red.Shown != _story.RedCloth && Unseen(red.transform.position + Vector3.up * 1.5f)) red.Show(_story.RedCloth);
+            if (_story.Scene == Scene.Morning && StoryPlace.Find("RoadNorth").Holds(here)) _story.GoesNorth();
             talk.Offers = WhatIsHere(here);
             hud.Corruption = _story.Corruption;
             Tasks.Of(_story, _tasks);
@@ -394,7 +396,7 @@ namespace Game
         {
             Saved.Story = BlackCloth.Again(scene);
             Keep();
-            foreach (VillagerMind who in VillagerMind.All) { who.Speak(scene); who.Wary = scene >= Scene.After; }
+            foreach (VillagerMind who in VillagerMind.All) { who.Speak(scene); who.Wary = scene >= Scene.After && !CedarWords.Knows(who.Name); }
             switch (scene)
             {
                 case Scene.BoyGone:
@@ -440,6 +442,7 @@ namespace Game
                     ShowCamp(true);
                     FireIsOut();
                     StoryPlace.Find("Grave").Show(true);
+                    StoryPlace.Find("NorthClosed").Show(false);
                     _self.Fighter.Revive(); // a night's sleep
                     StoryPlace.Find("Stick").Show(true);
                     LowerFire(false);

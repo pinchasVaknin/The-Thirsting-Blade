@@ -416,6 +416,7 @@ namespace Game
         {
             foreach (string what in new[] { "Cage", "CageDoor", "CampThings", "Tracks", "Grave" }) Check(StoryPlace.Find(what).Shown, $"in the morning there is still: {what}");
             Check(FindFirstObjectByType<EnemyController>() == null, "the dead man is buried");
+            Check(!StoryPlace.Find("NorthClosed").Shown, "the road north is open");
             StoryPlace grave = StoryPlace.Find("Grave"), camp = StoryPlace.Find("Camp");
             _self.Motor.Teleport(StoryPlace.Find("ClearingEdge").transform.position + Vector3.up * .05f, StoryPlace.Find("ClearingEdge").transform.rotation);
             yield return new WaitForSecondsRealtime(2f);

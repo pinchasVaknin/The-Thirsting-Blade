@@ -150,6 +150,12 @@ namespace Game.Tests
             Assert.That(ToDo(story), Is.EqualTo(new[] { "Ume after", "Tetsuzo after" }));
             story.Talked("Ume"); story.Talked("Tetsuzo");
             Assert.That(ToDo(story), Is.EqualTo(new[] { "Rest" }));
+            BlackCloth morning = At(Scene.Morning);
+            Tasks.Of(morning, tasks);
+            Assert.That(tasks.Single().At, Is.EqualTo("RoadNorth"));
+            morning.GoesNorth();
+            Tasks.Of(morning, tasks);
+            Assert.That(tasks.Single().At, Is.EqualTo(CedarRoad.TollGate.Name));
         }
 
         [TestCase("Ume", "Tetsuzo")]

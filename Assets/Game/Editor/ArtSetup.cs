@@ -11,8 +11,8 @@ namespace Game.EditorTools
     internal static class ArtSetup
     {
         private const float RunOffset = -34f, DuelWalkOffset = -41f;
-        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss" };
-        private static readonly string[] Textured = { "rock", "wood", "lacquer", "plaster", "thatch", "bamboo", "shoji", "tsuka", "steel", "bark_pine", "bark_maple" };
+        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner" };
+        private static readonly string[] Textured = { "rock", "wood", "lacquer", "plaster", "thatch", "bamboo", "shoji", "tsuka", "steel", "bark_pine", "bark_maple", "bark_cedar" };
 
         public static void Apply()
         {
@@ -79,7 +79,7 @@ namespace Game.EditorTools
             Glow("lantern_glow", new Color(1f, .62f, .25f), 3.2f);
 
             // People made by Tools/AssetPipeline/make_human.py on the shared body.
-            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss" })
+            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner" })
             {
                 Lit(who + "_skin", Color.white, who + "_skin", .38f);
                 Lit(who + "_eye", Color.white, who + "_eye", .85f);
@@ -120,6 +120,7 @@ namespace Game.EditorTools
             Garments("BanditYoung", new Color(.42f, .36f, .27f), new Color(1.05f, .95f, .80f), "kimono_plain"); // hemp that has slept on the ground
             Garments("BanditOld", new Color(.52f, .50f, .46f), new Color(1.5f, 1.2f, .9f), "kimono_plain"); // grey gone brown
             Garments("BanditBoss", new Color(.17f, .13f, .13f), new Color(.62f, .52f, .52f), "kimono_plain"); // nearly black, taken from somebody richer
+            Garments("Burner", new Color(.27f, .26f, .25f), new Color(.95f, .85f, .75f), "kimono_plain"); // whatever colour it was, the smoke has taken it
             Lit("Wanderer_hat", new Color(.72f, .60f, .38f), "thatch", .1f).SetFloat("_Cull", (float)CullMode.Off);
             // Characters imported whole (Tools/AssetPipeline/import_character.py) carry one textured material.
             foreach (string path in Directory.GetFiles(Paths.Textures, "*_body.png"))
@@ -154,6 +155,8 @@ namespace Game.EditorTools
             Built("ash", null, new Color(.36f, .35f, .33f));
             Built("charcoal", null, new Color(.025f, .023f, .022f));
             Built("water", null, new Color(.03f, .045f, .045f), .9f);
+            Lit("under_ground", new Color(.055f, .048f, .035f), null, 0f).SetFloat("_Cull", (float)CullMode.Off);
+            Get("stream", "Game/Stream").SetTexture("_BumpMap", Paths.Load<Texture2D>(Paths.Textures + "/ripples_n.png"));
             // The village (make_village.py).
             Built("shingles", "shingles", new Color(1.35f, 1.4f, 1.5f));
             Built("roof_tiles", "roof_tiles", new Color(1.35f, 1.4f, 1.45f));
@@ -161,6 +164,9 @@ namespace Game.EditorTools
             Built("lime", "plaster", new Color(1.05f, 1.05f, 1.05f));
             Built("dark_boards", "boards", new Color(.95f, .95f, 1f));
             Built("straw", "thatch_slope", new Color(1.95f, 1.75f, 1.35f));
+            Built("kiln_clay", "clay", new Color(.50f, .44f, .40f)); // baked and black with smoke
+            Built("fur", "fabric", new Color(.30f, .19f, .11f)).SetFloat("_Cull", (float)CullMode.Off);
+            Built("raw_hide", "washi", new Color(.74f, .62f, .47f)).SetFloat("_Cull", (float)CullMode.Off);
             Built("rope", null, new Color(.42f, .33f, .19f));
             Built("sack", "washi", new Color(.60f, .50f, .36f));
             Built("red_cloth", "fabric", new Color(.42f, .10f, .07f));
@@ -187,6 +193,8 @@ namespace Game.EditorTools
 
             Leaf("spray_pine", new Color(.92f, 1f, .98f), "spray_pine", .10f, 9f).SetFloat("_Cutoff", .5f); // from afar the needles must not melt into leaves
             Leaf("spray_maple", Color.white, "spray_maple", .10f, 6f);
+            Leaf("spray_cedar", new Color(1.05f, 1.08f, .95f), "spray_cedar", .10f, 22f).SetFloat("_Cutoff", .42f);
+            Leaf("spray_fern", new Color(1f, 1.05f, .85f), "spray_fern", .04f, .8f);
             Leaf("bamboo_leaf", new Color(.42f, .55f, .16f), null, .22f, 9f);
             Material grass = Leaf("grass_blade", new Color(.38f, .50f, .17f), null, .05f, .4f);
             grass.SetColor("_RootColor", new Color(.10f, .14f, .04f));

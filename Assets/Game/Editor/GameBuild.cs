@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -30,14 +31,29 @@ namespace Game.EditorTools
         public static void RebuildScenes()
         {
             ValeRegion.Build();
-            MainScene.Build(ValeRegion.DefinitionPath);
+            CedarRegion.Build();
+            BuildMain();
             StudioScene.Build();
             PrologueScene.Build();
             HorseSetup.BuildStudio();
-            EditorBuildSettings.scenes = new[] { Scene(MainScene.SceneName), Scene(ValeRegion.SceneName), Scene(MotionStudio.SceneName), Scene(Prologue.SceneName), Scene(HorseStudio.SceneName) };
+            EditorBuildSettings.scenes = Scenes;
             AssetDatabase.SaveAssets();
             Debug.Log("World rebuilt");
         }
+
+        private static void BuildMain() => MainScene.Build(new[] { ValeRegion.DefinitionPath }.Concat(CedarRegion.Definitions).ToArray());
+
+        /// <summary>Only the cedar forest, when nothing else has changed.</summary>
+        [MenuItem("Game/Rebuild Forest Only")]
+        public static void RebuildForest()
+        {
+            CedarRegion.Build();
+            BuildMain();
+            EditorBuildSettings.scenes = Scenes;
+            AssetDatabase.SaveAssets();
+        }
+
+        private static EditorBuildSettingsScene[] Scenes => new[] { MainScene.SceneName, ValeRegion.SceneName, MotionStudio.SceneName, Prologue.SceneName, HorseStudio.SceneName }.Concat(CedarRegion.Scenes).Select(Scene).ToArray();
 
         [MenuItem("Game/Open Playable Scene")]
         public static void Open() => EditorSceneManager.OpenScene($"{Paths.Scenes}/{MainScene.SceneName}.unity");
@@ -53,7 +69,7 @@ namespace Game.EditorTools
         {
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { Scene(MainScene.SceneName).path, Scene(ValeRegion.SceneName).path, Scene(MotionStudio.SceneName).path, Scene(Prologue.SceneName).path, Scene(HorseStudio.SceneName).path },
+                scenes = System.Array.ConvertAll(Scenes, s => s.path),
                 locationPathName = folder + "/TheThirstingBlade.exe", options = options, target = BuildTarget.StandaloneWindows64
             });
             Debug.Log($"Build {report.summary.result}: {report.summary.totalSize / 1048576} MB in {report.summary.totalTime.TotalSeconds:0} s");

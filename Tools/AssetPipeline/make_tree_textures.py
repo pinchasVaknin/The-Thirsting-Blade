@@ -1,6 +1,6 @@
 """Draws what trees are made of: sprays of needles and maple leaves (four on a picture, each growing up from the middle of its lower edge) and bark.
 Usage: python make_tree_textures.py <Assets/Game/Art>"""
-import sys, math, random
+import os, sys, math, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -63,6 +63,38 @@ def maple_spray(rng):
         maple_leaf(d, p, a, s * rng.uniform(.085, .115), tuple(x * (.62 + .45 * near) for x in c), rng)
     return im
 
+def cedar_spray(rng):
+    """Cords, not fans: every twig is wrapped in short awls that bend towards its tip."""
+    s = CELL * FINE; im = Image.new("RGBA", (s, s), (0, 0, 0, 0)); d = ImageDraw.Draw(im); cords = []
+    main = twig(d, (s * .5, s), rng.uniform(-.06, .06), s * .80, s * .014, (78, 62, 40, 255), rng.uniform(-.2, .2), 14); cords.append((main[2:], 1.05))
+    for i in range(1, 14):
+        for side in (-1, 1):
+            p, a = main[i]; long = s * (.40 - .018 * i) * rng.uniform(.8, 1.12); cord = twig(d, p, a + side * rng.uniform(.75, 1.0), long, s * .008, (70, 72, 40, 255), -side * rng.uniform(.4, .8), 9); cords.append((cord, rng.uniform(.62, 1)))
+            if i < 9: q, b = cord[4]; cords.append((twig(d, q, b + side * .6, long * .45, s * .006, (70, 72, 40, 255), -side * .5, 5), rng.uniform(.6, .95)))
+    rng.shuffle(cords); cords.sort(key=lambda c: c[1])
+    for cord, tone in cords:
+        for (p, a), (q, _) in zip(cord, cord[1:]):
+            for k in range(5):
+                o = (p[0] + (q[0] - p[0]) * k / 5, p[1] + (q[1] - p[1]) * k / 5)
+                for side in (-1, 1):
+                    tip = along(o, a + side * rng.uniform(.35, .75), s * rng.uniform(.026, .036)); w = s * .0042; c = rng.choice([(44, 78, 42), (54, 88, 44), (38, 70, 44), (70, 98, 48)])
+                    d.polygon([(o[0] - math.cos(a) * w, o[1] - math.sin(a) * w), (o[0] + math.cos(a) * w, o[1] + math.sin(a) * w), tip], fill=shade(c, tone * rng.uniform(.85, 1.1)))
+    return im
+
+def fern_spray(rng):
+    """One frond, from the foot to the tip."""
+    s = CELL * FINE; im = Image.new("RGBA", (s, s), (0, 0, 0, 0)); d = ImageDraw.Draw(im); n = 26; tone = rng.uniform(.85, 1.1)
+    main = twig(d, (s * .5, s), 0, s * .96, s * .012, (96, 84, 44, 255), rng.uniform(-.06, .06), n)
+    for i in range(3, n):
+        t = i / n; long = s * .33 * min(1, (t - .05) * 4.2) * (1 - t) ** .62 + s * .008
+        for side in (-1, 1):
+            p, a = main[i]; b = a + side * rng.uniform(1.12, 1.24); c = shade(rng.choice([(62, 98, 40), (74, 112, 44), (54, 90, 42)]), tone * rng.uniform(.88, 1.12)); pinna = twig(d, p, b, long, s * .008, c, -side * .25, 9)
+            for k, (q, e) in enumerate(pinna[:-1]):
+                small = s * .023 * (1 - k / 10) * min(1, long / (s * .10)) + s * .002; w = s * .0105
+                for way in (-1, 1):
+                    tip = along(q, e + way * 1.05, small); d.polygon([along(q, e, -w), along(q, e, w), tip], fill=c)
+    return im
+
 def sheet(name, spray, seed):
     rng = random.Random(seed); out = Image.new("RGBA", (CELL * 2, CELL * 2))
     for k in range(4):
@@ -95,8 +127,14 @@ def bark(name, rgb, height, strength, smooth):
     n = np.dstack([-dx, dy, np.ones_like(dx)]); n /= np.linalg.norm(n, axis=2, keepdims=True); Image.fromarray(((n * .5 + .5) * 255).astype(np.uint8), "RGB").save(f"{TEX}/{name}_n.png")
 
 mix = lambda a, b, t: np.array(a) * (1 - t[..., None]) + np.array(b) * t[..., None]
-sheet("spray_pine", pine_spray, 3); sheet("spray_maple", maple_spray, 8)
+sheet("spray_pine", pine_spray, 3); sheet("spray_maple", maple_spray, 8); sheet("spray_cedar", cedar_spray, 21); sheet("spray_fern", fern_spray, 6)
 gap, each = plates(70, 2.0, 5); plate = np.clip(gap / .055, 0, 1) ** .6; grain = noise(.9, (1, 3), 11)
 bark("bark_pine", mix((.09, .065, .05), (.36, .27, .21), plate * (.55 + .45 * grain)) * (.8 + .35 * each[..., None]), plate * (.8 + .2 * each) + .25 * grain, 6, .12)
 streak = noise(1.1, (1, 6), 21); patch = noise(1.7, seed=22)
 bark("bark_maple", mix((.20, .17, .145), (.40, .36, .31), .6 * streak + .4 * patch), streak * .7 + .3 * noise(.6, seed=23), 3.5, .15)
+# Cedar: long red-brown strips that peel off upwards and downwards, grey where the weather has been at them.
+strip = np.clip(.5 + (noise(.75, (.22, 8), 31) - .5) * 1.7, 0, 1); hair = noise(.7, (.5, 9), 37); old = noise(1.6, (1, 1.6), 41)
+bark("bark_cedar", mix(mix((.13, .075, .05), (.42, .27, .18), strip * (.6 + .4 * hair)), (.40, .36, .31), np.clip(old * 1.2 - .6, 0, 1) * strip * .55), strip * .8 + .3 * hair, 5, .08)
+# The ripples of the stream: only their slopes are used.
+wave = noise(2.3, (1.6, .8), 51) * .8 + noise(1.8, (1, 1), 52) * .2
+bark("ripples", np.full((N, N, 3), .5), wave, 5, 1); os.remove(f"{TEX}/ripples.png")

@@ -107,6 +107,10 @@ namespace Game.EditorTools
             Paths.Wire(systems.AddComponent<PopWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
             Paths.Wire(systems.AddComponent<SelfPlay>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
 
+            Paths.Wire(systems.AddComponent<ForestWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
+            StoryPlaces.SetFar();
+            Paths.Wire(systems.AddComponent<WoodMist>(), ("player", player.transform));
+
             var wind = systems.AddComponent<AudioSource>();
             wind.clip = PrefabSetup.Sound("wind");
             wind.loop = true;
@@ -129,7 +133,7 @@ namespace Game.EditorTools
             sky.SetFloat("_SunSize", .045f);
             sky.SetFloat("_AtmosphereThickness", 1.25f);
             sky.SetColor("_SkyTint", new Color(.50f, .47f, .46f));
-            sky.SetColor("_GroundColor", new Color(.44f, .42f, .40f));
+            sky.SetColor("_GroundColor", new Color(.62f, .66f, .72f)); // mist: it is seen between far trees where the land ends
             sky.SetFloat("_Exposure", 1.05f);
             RenderSettings.skybox = sky;
             RenderSettings.sun = sun;
