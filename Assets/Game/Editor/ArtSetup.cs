@@ -216,7 +216,7 @@ namespace Game.EditorTools
             Get("chart", "Game/UI/Chart");
         }
 
-        private static bool OnScreen(string name) => name == "mark" || name == "book" || name.StartsWith("found_") || name == "life" || name == "life_dark" || name.StartsWith("chart");
+        private static bool OnScreen(string name) => name == "mark" || name == "aim" || name == "book" || name.StartsWith("found_") || name == "life" || name == "life_dark" || name.StartsWith("chart");
 
         private static bool IsLeaf(string name) => name.StartsWith("spray_") || name.Length > 2 && name[name.Length - 2] == '_' && "1256".IndexOf(name[name.Length - 1]) >= 0;
 

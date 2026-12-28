@@ -626,6 +626,23 @@ def camp_bed(h):
     h.box((-.98, -.42, -.03), (.98, .42, .09), "straw", grain=0); h.pole([(.72, -.30, .15), (.72, .30, .15)], [.09, .09], "noren", 9)
     h.stop((-1.0, .1, 0), (1.0, 1.0, .8))
 
+def grave(h):
+    """Where the village has buried a stranger: fresh earth heaped up, field stones round it, a post without a name, a bowl. The head is at y+."""
+    n, m = (18, 12) if h.near else (8, 6)
+    def at(i, k):
+        y = -1.12 + 2.24 * i / n; x = -.58 + 1.16 * k / m; r = min(1, math.hypot(x / .58, y / 1.12)); p = V((x, y, 0)); return V((x, y, -.07 + .40 * math.sqrt(max(0, 1 - r * r)) + uneven(p * 2.3, .10) * (1 - r * .6)))
+    for i in range(n):
+        for k in range(m):
+            c = [(i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k)]; q = [at(*p) for p in c]
+            if max(p.z for p in q) < -.045: continue
+            def up(i, k): v = (at(i, k + .5) - at(i, k - .5)).cross(at(i + .5, k) - at(i - .5, k)); return v if v.z > 0 else -v
+            order = q if (q[1] - q[0]).cross(q[2] - q[0]).z > 0 else q[::-1]; h.face(order, [up(*p) for p in (c if order is q else c[::-1])], [(p.x / 1.1, p.y / 1.1) for p in order], "earth_floor")
+    for i in range(15):
+        t = 2 * math.pi * (i + h.rng.uniform(-.15, .15)) / 15; r = h.rng.uniform(.075, .125); h.turned((math.cos(t) * .60, math.sin(t) * 1.13, 0), [(r * .9, -.06), (r, .01), (r * .8, r * .65), (r * .4, r * .95), (0, r)], "footing", 8 if h.near else 5)
+    h.beam((.012, 1.30, -.2), (-.03, 1.32, 1.02), .115, .105, up=V((0, 1, 0))); h.pole([(-.03, 1.32, 1.02), (-.032, 1.32, 1.07)], [.055, .01], "timber", 4)
+    h.box((-.17, -1.52, -.03), (.17, -1.28, .05), "footing", grain=0); h.turned((0, -1.40, .05), [(.028, 0), (.032, .008), (.058, .035), (.062, .072), (.056, .072), (.048, .032), (0, .018)], "bowl_glaze", 14 if h.near else 7)
+    h.stop((-.09, 1.24, 0), (.09, 1.40, 1.0))
+
 def hitch(h):
     """A rail between two posts, and hay before it."""
     for x in (-.85, .85): h.pole([(x, 0, -.2), (x, 0, 1.08)], [.05, .042], "timber", 8)
@@ -660,7 +677,7 @@ def school_wall(h):
     gable_roof(h, Gable(-1.5, 1.5, .14, 1.98, .55, .26, .07), "roof_tiles"); h.stop((-1.5, -.2, 0), (1.5, .2, 2.4))
 
 THINGS = {
-    "CageLock": (cage_lock, False, (-.4, -.9, .45)), "TradeGoods": (trade_goods, False, (-2.2, -3.6, 1.8)), "CampFire": (camp_fire, False, (-1.6, -2.9, 1.6)), "CampBed": (camp_bed, False, (-2.4, -3.4, 1.5)), "Hitch": (hitch, False, (-1.8, 2.8, 1.4)),
+    "CageLock": (cage_lock, False, (-.4, -.9, .45)), "TradeGoods": (trade_goods, False, (-2.2, -3.6, 1.8)), "CampFire": (camp_fire, False, (-1.6, -2.9, 1.6)), "CampBed": (camp_bed, False, (-2.4, -3.4, 1.5)), "Grave": (grave, False, (-1.9, -3.2, 1.6)), "Hitch": (hitch, False, (-1.8, 2.8, 1.4)),
     "SchoolGate": (school_gate, False, (-4, -7.5, 1.7)), "SchoolLeaf": (school_leaf, False, (-1.5, 3.6, 1.6)), "GateBar": (gate_bar, False, (-.9, -1.6, .5)), "SchoolWall": (school_wall, False, (-3, -4.5, 1.7)),
     "Cottage0": (lambda h: cottage(h, 4, True, (9, 4, 2)), True, (-5, -12, 1.7)), "Cottage1": (lambda h: cottage(h, 5, False, (2, 8, 6)), True, (6, -12, 1.7)), "Shop": (shop, False, (-4.5, -9.5, 1.7)), "Smithy": (smithy, False, (-4.5, -9.5, 1.7)), "Storehouse": (storehouse, False, (6, -9, 1.7)), "Barn": (barn, False, (-4, -9, 1.7)),
     "PracticeHouse": (practice_house, False, (-3.5, -8, 1.8)), "StrawMan": (straw_man, False, (-1.2, -2.6, 1.5)), "Bokken": (bokken, False, (-.9, -.9, .5)),

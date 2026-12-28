@@ -4,6 +4,7 @@ life_dark.png     the same sword when Mukuro has it: broken, held together by fi
 life_map.png      red: how far along the blade, 0 at the guard; green: when this place turns, 0 first; blue: how much it glows; alpha: 1 the blade, .5 the thread of breath below it
 shards_map.png    which shard of the blade this place belongs to: 6 for the first after the guard, 12, 18...; 0 none. life_shards.txt: the place of each in the picture (x y width height), and how much of the blade is left without it, in thousandths
 mark.png          an exclamation mark drawn with a brush
+aim.png           the head of an arrow, pointing down, white: the game colours it
 found_key.png, found_token.png"""
 import sys, os
 import numpy as np
@@ -111,6 +112,9 @@ def brush(size, draw_, colour, rim=(.10, .05, .03), wide=5):
 def bang(d, k):
     d.polygon([(p[0] * k, p[1] * k) for p in ((47, 10), (62, 6), (80, 13), (78, 34), (71, 60), (66, 82), (58, 83), (54, 58), (48, 32))], fill=255); d.ellipse([54 * k, 93 * k, 73 * k, 113 * k], fill=255)
 save("mark", brush(128, bang, (1.0, .70, .24)))
+def head(d, k):
+    for p in (((22, 30), (31, 22), (44, 42), (56, 72), (69, 112), (62, 119), (44, 88), (30, 58)), ((104, 20), (112, 27), (99, 56), (82, 90), (66, 119), (60, 110), (74, 76), (90, 42))): d.polygon([(x * k, y * k) for x, y in p], fill=255)
+save("aim", brush(128, head, (1.0, 1.0, 1.0)))
 def key(d, k):
     q = lambda *p: [float(v * k) for v in p]; d.ellipse(q(16, 70, 50, 104), outline=255, width=6 * k); d.line(q(45, 74, 104, 22), fill=255, width=7 * k); d.line(q(88, 36, 100, 50), fill=255, width=7 * k); d.line(q(99, 27, 113, 42), fill=255, width=7 * k); d.arc(q(-14, 82, 34, 128), 230, 60, fill=200, width=3 * k)
 save("found_key", brush(128, key, (.80, .80, .82), wide=3))

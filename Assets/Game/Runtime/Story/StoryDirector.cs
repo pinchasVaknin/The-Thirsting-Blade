@@ -414,13 +414,14 @@ namespace Game
                     Person("Sota").Send("cage", true);
                     _door.Show(true);
                     ShowCamp(true);
+                    LayJubei();
                     break;
                 case Scene.After:
                     _opening = false;
                     Person("Sota").Speaks = false;
                     Person("Sota").Runs = true;
                     Person("Sota").Send("home", !begun);
-                    if (!begun) { _door.Show(true, true); ShowCamp(true); }
+                    if (!begun) { _door.Show(true, true); ShowCamp(true); LayJubei(); }
                     Place("Ume", "hearth");
                     Place("Tetsuzo", "beside");
                     LowerFire(true);
@@ -434,8 +435,11 @@ namespace Game
                     Person("Tetsuzo").LetGo();
                     Person("Sota").Runs = false;
                     Person("Sota").Send("morning", true);
-                    _door.Show(false);
-                    ShowCamp(false);
+                    // His camp stays as it was left. Only the fire is out, and where he lay there is a grave: the village has buried him.
+                    _door.Show(true, true);
+                    ShowCamp(true);
+                    FireIsOut();
+                    StoryPlace.Find("Grave").Show(true);
                     _self.Fighter.Revive(); // a night's sleep
                     StoryPlace.Find("Stick").Show(true);
                     LowerFire(false);
@@ -463,6 +467,22 @@ namespace Game
         {
             StoryPlace.Find("CampThings").Show(shown);
             StoryPlace.Find("Tracks").Show(shown);
+        }
+
+        /// <summary>Whoever goes on from another day finds him lying where he fell.</summary>
+        private void LayJubei()
+        {
+            _jubei.gameObject.SetActive(true);
+            _jubei.Waits = true;
+            while (!_jubeiBody.Fighter.IsDead) _jubeiBody.Fighter.Pierce(1000f, BodyZone.Torso);
+        }
+
+        /// <summary>Nobody has laid wood on it in the night.</summary>
+        private static void FireIsOut()
+        {
+            Transform camp = StoryPlace.Find("CampThings").transform;
+            foreach (ParticleSystem smoke in camp.GetComponentsInChildren<ParticleSystem>(true)) smoke.gameObject.SetActive(false);
+            Dim(camp.gameObject, 0f);
         }
 
         private void OnTalked(string who)
@@ -588,16 +608,22 @@ namespace Game
         {
             if (_fireLow == low) return;
             _fireLow = low;
+            Dim(GameObject.Find("Smithy"), low ? .3f : 1f);
+        }
+
+        /// <summary>So much is left of the light of the fire in it.</summary>
+        private static void Dim(GameObject where, float left)
+        {
             var block = new MaterialPropertyBlock();
-            foreach (Renderer part in GameObject.Find("Smithy").GetComponentsInChildren<Renderer>(true))
+            foreach (Renderer part in where.GetComponentsInChildren<Renderer>(true))
             {
                 Material[] looks = part.sharedMaterials;
                 for (int i = 0; i < looks.Length; i++)
                 {
-                    if (!low) { part.SetPropertyBlock(null, i); continue; }
+                    if (left >= 1f) { part.SetPropertyBlock(null, i); continue; }
                     if (!looks[i].HasProperty("_FireColor")) continue;
-                    block.SetColor("_FireColor", looks[i].GetColor("_FireColor") * .3f);
-                    block.SetColor("_EmissionColor", looks[i].GetColor("_EmissionColor") * .3f);
+                    block.SetColor("_FireColor", looks[i].GetColor("_FireColor") * left);
+                    block.SetColor("_EmissionColor", looks[i].GetColor("_EmissionColor") * left);
                     part.SetPropertyBlock(block, i);
                 }
             }

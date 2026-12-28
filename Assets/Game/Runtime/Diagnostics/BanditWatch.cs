@@ -24,6 +24,10 @@ namespace Game
         private readonly SortedDictionary<string, int> _blows = new SortedDictionary<string, int>();
         private string _folder;
         private int _failed, _errors, _shots, _arrows, _turned, _hits, _comrades, _friendly, _kicks, _kicked, _fell;
+        private readonly List<float> _slow = new List<float>();
+        private Arrow _slowed;
+        private bool _slowedHit;
+        private float _slowest = 1f;
         private PlayerIntent _next;
         private Combatant _self;
         private CameraRig _rig;
@@ -61,7 +65,8 @@ namespace Game
             QualitySettings.vSyncCount = 0;
             ambush.Band.Ordered += order => { _orders.Add(order.ToString()); _log.AppendLine($"       {Time.time:0.0} leader: {order}"); };
             Kicker.Landed += (who, into) => { if (into == null) _kicked++; else _fell++; };
-            Arrow.Ended += (who, aside) => { _arrows++; if (who == _self) { if (aside) _turned++; else _hits++; } else if (who != null) _comrades++; };
+            Arrow.Slowed += (one, aside) => { _slow.Add(Time.time); _slowed = one; _slowedHit = false; _log.AppendLine($"       {Time.time:0.0} time runs slowly for an arrow, {aside:0} degrees aside of where he looks"); if (aside > LastMoment.Sees) Check(false, "only for an arrow he sees"); };
+            Arrow.Ended += (who, aside) => { if (who == _self) _log.AppendLine($"       {Time.time:0.0} an arrow {(aside ? "is turned aside" : "hits him")}, {Vector3.Angle(_self.transform.forward, Vector3.ProjectOnPlane(ambush.Men[2].transform.position - _self.transform.position, Vector3.up)):0} degrees aside, {(_slowed != null ? "slowly" : "no slow moment")}"); if (_slowed != null && !_slowed.Flies) { _slowedHit = who == _self && !aside; _slowed = null; } _arrows++; if (who == _self) { if (aside) _turned++; else _hits++; } else if (who != null) _comrades++; };
             Combatant.BladeContact += (from, to, outcome, point) => { string blow = $"{(from == _self ? "Ren" : "they")} {outcome}"; _blows.TryGetValue(blow, out int n); _blows[blow] = n + 1; if (from.Definition.faction == Faction.Bandit && to.Definition.faction == Faction.Bandit) _friendly++; };
             yield return Pass(2f);
             Shoot("before");
@@ -75,6 +80,12 @@ namespace Game
                 End();
                 yield break;
             }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-turning") >= 0)
+            {
+                yield return SwingsBetweenTwo();
+                End();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-arrows") >= 0)
             {
                 yield return UnderArrows();
@@ -82,12 +93,48 @@ namespace Game
                 yield break;
             }
             yield return Fight();
+            Paused();
             Check(ambush.Band.IsOver, "the band is beaten");
             Check(string.Join(" ", _orders) == "Shoots PutsBowAway Fights Out", "orders of the leader: " + string.Join(" ", _orders));
             _log.AppendLine($"       arrows {_arrows}, turned aside {_turned}, hit him {_hits}, hit comrades {_comrades}; swords in comrades {_friendly}");
             yield return Settled();
             if (!only) yield return After();
             End();
+        }
+
+        /// <summary>Two attack him while the mouse goes wildly from side to side: he must not turn with it.</summary>
+        private IEnumerator SwingsBetweenTwo()
+        {
+            for (int i = 0; i < 3; i++) ambush.Men[i].Attack(_self);
+            for (float t = 0f; t < 20f && !(ambush.Men[0].Self.DistanceTo(_self) < 3.5f && ambush.Men[1].Self.DistanceTo(_self) < 3.5f); t += Step) { _self.Fighter.Health.Restore(200f); yield return null; }
+            foreach (bool grip in new[] { false, true })
+            {
+                Combatant faces = _self.Target;
+                int turns = 0, wrong = 0;
+                float turned = 0f, spun = 0f, yaw = _self.transform.eulerAngles.y, other = 0f, own = 0f;
+                for (float t = 0f; t < 15f; t += Step)
+                {
+                    _self.Fighter.Health.Restore(200f);
+                    _self.Fighter.Stamina.Restore(200f);
+                    foreach (Bandit one in ambush.Men) one.Self.Fighter.Health.Restore(200f);
+                    _next = default;
+                    _next.Look = new Vector2(Mathf.Sin(t * 9f) * 2.4f, Mathf.Cos(t * 5f) * .5f);
+                    _next.Grip = grip && t % .5f < .3f;
+                    (own, other) = (faces != null ? _self.DistanceTo(faces) : 99f, 99f);
+                    foreach (Bandit one in ambush.Men) if (one.Self != faces && !one.Self.Fighter.IsOut) other = Mathf.Min(other, one.Self.DistanceTo(_self));
+                    yield return null;
+                    float now = _self.transform.eulerAngles.y, by = Mathf.DeltaAngle(yaw, now);
+                    (yaw, turned, spun) = (now, turned + Mathf.Abs(by), spun + by);
+                    if (_self.Target == faces) continue;
+                    turns++;
+                    if (faces != null && !faces.Fighter.IsOut && other > own - 1f) wrong++;
+                    faces = _self.Target;
+                }
+                Check(wrong == 0, $"{(grip ? "cutting" : "guarding")}, the mouse going from side to side: he turned to another {turns} times, {wrong} without that one being nearer");
+                Check(Mathf.Abs(spun) < 360f, $"in 15 s he turned {turned:0} degrees, {Mathf.Abs(spun):0} of it one way round");
+                Shoot(grip ? "two_cutting" : "two_guarding");
+            }
+            _next = default;
         }
 
         /// <summary>One is out, the leader has the bow. The sword rests in the middle, is held aside, or is carried into the way of every arrow.</summary>
@@ -109,12 +156,103 @@ namespace Game
                     Vector2 held = SwordHandAt(), wanted = k == 1 ? new Vector2(.95f, .1f) : k == 2 ? Comes(out Vector2 side) ? side : new Vector2(-.6f, .2f) : Vector2.zero;
                     if (k > 0) _next.Look = Vector2.ClampMagnitude((wanted - held) * 6f, 60f * Step);
                     if (_turned == 1) Once("arrow_aside");
+                    Marks();
                     yield return null;
                 }
                 _log.AppendLine($"       the sword {how[k]}: arrows {_arrows - arrows}, turned aside {_turned - turned}, hit him {_hits - hits}");
                 if (k == 2) Check(_turned - turned > 1, "arrows can be turned aside");
             }
+            yield return StepsAside();
+            foreach (string mark in new[] { "mark_Drawing", "mark_Half", "mark_Full" }) Check(_seen.Contains(mark), $"seen: {mark}");
+            Check(_slow.Count > 2, $"time ran slowly {_slow.Count} times for {_arrows} arrows, slowest {_slowest:0.00}");
+            Check(_slowest < LastMoment.Pace + .01f, "and it was slow");
+            Paused();
+            yield return LooksAway();
+            yield return FromTheSide();
+            Paused();
             _next = default;
+        }
+
+        /// <summary>Between two such moments there is a pause.</summary>
+        private void Paused()
+        {
+            float least = float.MaxValue;
+            for (int i = 1; i < _slow.Count; i++) least = Mathf.Min(least, _slow[i] - _slow[i - 1]);
+            Check(least >= LastMoment.Cooldown, _slow.Count < 2 ? $"time ran slowly {_slow.Count} times" : $"between two slow moments at least {least:0.0} s");
+        }
+
+        /// <summary>The mark over the bow, in every colour, and at the edge of the picture.</summary>
+        private void Marks()
+        {
+            if (Time.timeScale < _slowest && Time.timeScale > .1f) _slowest = Time.timeScale;
+            foreach (ArrowMark one in hud.Arrows)
+                if (one.Shows != Threat.None) Once((one.AtTheEdge ? "edge_" : "mark_") + one.Shows);
+            if (_slowed != null) Once("slow");
+        }
+
+        /// <summary>The slow moment is long enough: he begins to move only when it begins.</summary>
+        private IEnumerator StepsAside()
+        {
+            int moments = _slow.Count, missed = 0;
+            for (int i = 0; i < 2; i++)
+            {
+                for (float t = 0f; t < 30f && _slow.Count == moments + i; t += Step) { _self.Fighter.Health.Restore(200f); _self.Fighter.Stamina.Restore(200f); _next = default; Marks(); yield return null; }
+                if (_slow.Count == moments + i) break;
+                bool first = true;
+                for (float t = 0f; t < 1.2f; t += Step) { _next = new PlayerIntent { Move = new Vector2(1f, 0f), Dodge = first }; first = false; Marks(); yield return null; }
+                if (!_slowedHit) missed++;
+            }
+            Check(missed == 2, $"he steps aside once time runs slowly: {missed} of 2 missed him");
+        }
+
+        /// <summary>He faces somebody else, who only stands there; the arrow comes from his side.</summary>
+        private IEnumerator FromTheSide()
+        {
+            Bandit other = ambush.Men[1];
+            other.gameObject.SetActive(true);
+            other.enabled = false;
+            Vector3 to = Vector3.ProjectOnPlane(ambush.Men[2].transform.position - _self.transform.position, Vector3.up).normalized;
+            Vector3 at = _self.transform.position + Quaternion.Euler(0f, 90f, 0f) * to * 1.9f;
+            if (Physics.Raycast(at + Vector3.up * 2f, Vector3.down, out RaycastHit hit, 9f, Layers.Scenery, QueryTriggerInteraction.Ignore)) at = hit.point;
+            other.Self.Motor.Teleport(at + Vector3.up * .04f, Quaternion.LookRotation(Vector3.ProjectOnPlane(_self.transform.position - at, Vector3.up)));
+            int moments = _slow.Count;
+            float aside = 0f;
+            for (float t = 0f; t < 25f && _slow.Count == moments; t += Step)
+            {
+                _self.Fighter.Health.Restore(200f);
+                _next = default;
+                yield return null;
+                aside = Vector3.Angle(_self.transform.forward, Vector3.ProjectOnPlane(ambush.Men[2].transform.position - _self.transform.position, Vector3.up));
+            }
+            Shoot("slow_from_the_side");
+            Check(_slow.Count > moments && aside > 70f, $"time runs slowly also for an arrow from his side, {aside:0} degrees");
+            yield return Pass(1f);
+        }
+
+        /// <summary>The picture looks elsewhere: the mark goes to the edge.</summary>
+        private IEnumerator LooksAway()
+        {
+            _next = default;
+            Transform view = Camera.main.transform;
+            foreach (float yaw in new[] { 75f, -75f, 180f })
+            {
+                bool seen = false;
+                float shown = 0f; // the mark needs a moment to get there
+                for (float t = 0f; t < 9f && !seen; t += Step)
+                {
+                    _self.Fighter.Health.Restore(200f);
+                    _rig.enabled = false;
+                    Vector3 to = Vector3.ProjectOnPlane(ambush.Bow.Place - _self.transform.position, Vector3.up).normalized, looks = Quaternion.Euler(0f, yaw, 0f) * to;
+                    view.SetPositionAndRotation(_self.transform.position + Vector3.up * 1.9f - looks * 3.2f, Quaternion.LookRotation(looks + Vector3.down * .08f));
+                    bool full = false;
+                    foreach (ArrowMark one in hud.Arrows) full |= one.AtTheEdge && one.Shows == Threat.Full;
+                    seen = (shown = full ? shown + Step : 0f) > .3f;
+                    if (seen) Shoot($"edge_{yaw:0}");
+                    yield return null;
+                }
+                Check(seen, $"the mark is at the edge when the camera looks {yaw:0} degrees aside");
+            }
+            _rig.enabled = true;
         }
 
         private Vector2 SwordHandAt() { SwordHand hand = player.Hand; float a = hand.Held.Angle * Mathf.Deg2Rad; return new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * hand.Extent; }
@@ -198,6 +336,7 @@ namespace Game
                 }
                 if (ambush.Band.Leader == LeaderOrder.PutsBowAway) for (int i = 0; i < 4; i++) { yield return Side("bow_slung_" + i); yield return Pass(.35f); }
                 if (_turned > 0) Once("arrow_aside");
+                Marks();
                 foreach (Bandit one in ambush.Men)
                     if (one.Self.Fighter.IsBeaten && !one.Lies && _seen.Add("falls" + one.name)) StartCoroutine(Falls(one));
                 yield return null;

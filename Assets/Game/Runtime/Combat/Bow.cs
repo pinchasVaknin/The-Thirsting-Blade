@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 
@@ -30,6 +31,7 @@ namespace Game
 
         private enum Where { InHand, OnTheWay, OnTheBack, Lies }
 
+        private static readonly List<Bow> Bows = new List<Bow>();
         private readonly Arrow[] _shots = new Arrow[14];
         private int _next;
         private Archery _cycle;
@@ -39,13 +41,21 @@ namespace Game
         private float _sling, _bent, _bentSpeed, _given, _fell;
         private Vector3 _fallen, _quiverFallen, _from, _quiverFrom;
         private Quaternion _fallenWay, _quiverWay, _fromWay, _quiverFromWay;
-        private AudioSource _voice;
+        private AudioSource _voice, _creaks;
+        private float _drew;
+
+        public static IReadOnlyList<Bow> All => Bows;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Bows.Clear();
 
         /// <summary>He shoots at this one; null to carry it at his side.</summary>
         public Combatant Mark { get; set; }
         /// <summary>Nobody of his own stands in the way.</summary>
         public bool WayIsFree { get; set; }
         public Archery Cycle => _cycle;
+        /// <summary>How soon it shoots at its mark.</summary>
+        public Threat Threat => _where == Where.InHand && Mark != null ? ArrowWarning.Of(_cycle.Drawn) : Threat.None;
         public bool Slung => _where == Where.OnTheBack;
         public bool Lies => _where == Where.Lies && _fell >= 1f;
 
@@ -57,9 +67,15 @@ namespace Game
                 _shots[i].gameObject.SetActive(false);
             }
             nocked.gameObject.SetActive(false);
-            _voice = gameObject.AddComponent<AudioSource>();
+            // On the wood, which goes where the hand goes; this object itself stays where it was made.
+            _voice = wood.gameObject.AddComponent<AudioSource>();
             (_voice.playOnAwake, _voice.spatialBlend, _voice.minDistance, _voice.maxDistance) = (false, .85f, 5f, 60f);
+            _creaks = wood.gameObject.AddComponent<AudioSource>();
+            (_creaks.playOnAwake, _creaks.clip, _creaks.spatialBlend, _creaks.minDistance, _creaks.maxDistance, _creaks.dopplerLevel) = (false, bends, 1f, 9f, 70f, 0f);
         }
+
+        private void OnEnable() => Bows.Add(this);
+        private void OnDisable() => Bows.Remove(this);
 
         private void OnDestroy() { foreach (Arrow one in _shots) if (one != null) Destroy(one.gameObject); }
 
@@ -74,7 +90,7 @@ namespace Game
             (_sling, _bent, _bentSpeed) = (0f, 0f, 0f);
             _cycle = new Archery(arrows);
             _cycle.Looses += Loose;
-            _cycle.Bends += () => _voice.PlayOneShot(bends, .55f);
+            _cycle.Bends += () => _creaks.Play();
             foreach (Arrow one in _shots) if (one != null) { one.transform.SetParent(null); one.gameObject.SetActive(false); }
         }
 
@@ -115,7 +131,7 @@ namespace Game
             Vector3 from = nocked.position, to = Mark.transform.position + Vector3.up * Random.Range(1.10f, 1.38f);
             to += Mark.Motor.Velocity * (Vector3.Distance(from, to) / ArrowFlight.Speed * .6f) + Vector3.Cross(Vector3.up, (to - from).normalized) * Random.Range(-.09f, .09f);
             Arrow one = _shots[_next = (_next + 1) % _shots.Length];
-            one.Shoot(_archer, from, to, sticks);
+            one.Shoot(_archer, Mark, from, to, sticks);
             _voice.PlayOneShot(looses, 1f);
         }
 
@@ -146,6 +162,9 @@ namespace Game
         private void LateUpdate()
         {
             if (_body == null) return;
+            float drawn = Threat == Threat.None ? 0f : _cycle.Drawn;
+            if (drawn <= 0f && _drew > 0f) _creaks.Stop(); // let down
+            _drew = drawn;
             float dt = Time.deltaTime;
             Transform bow = wood.transform;
             if (_where == Where.Lies)

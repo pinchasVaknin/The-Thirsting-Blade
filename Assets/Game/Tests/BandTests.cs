@@ -171,42 +171,39 @@ namespace Game.Tests
         }
 
         // ------------------------------------------------ to whom he turns
-        [Test]
-        public void HeTurnsToWhoeverStrikes_AndOtherwiseStaysWithTheOneHeHas()
+        private static int Faces(Attention attention, int current, float first, float second, float seconds, bool secondShoots = false)
         {
-            var attention = new Attention();
-            int Choose(bool secondStrikes) 
+            for (float t = 0f; t < seconds; t += .02f)
             {
-                attention.Hand(.02f, 0f, false);
                 attention.Begin();
-                attention.Consider(0, 2.6f, 0f, true, false, false);
-                attention.Consider(1, 2.4f, 80f, false, secondStrikes, false);
-                return attention.Decide(0);
+                attention.Consider(0, first, current == 0, false);
+                attention.Consider(1, second, current == 1, secondShoots);
+                current = attention.Decide(.02f);
             }
-            Assert.That(Choose(false), Is.Zero);
-            Assert.That(Choose(true), Is.EqualTo(1));
+            return current;
         }
 
         [Test]
-        public void AHardPull_TurnsHimToWhoeverStandsThere_AndMovingTheGuardDoesNot()
+        public void HeStaysWithTheOneHeHas_WhenBothAreNear()
         {
-            int After(float perFrame, int frames)
-            {
-                var attention = new Attention();
-                int current = 0;
-                for (int i = 0; i < frames; i++)
-                {
-                    attention.Hand(.0166f, perFrame, false);
-                    attention.Begin();
-                    attention.Consider(0, 2.5f, current == 0 ? 0f : -70f, current == 0, false, false);
-                    attention.Consider(1, 5f, current == 0 ? 70f : 0f, current == 1, false, true);
-                    current = attention.Decide(current);
-                }
-                return current;
-            }
-            Assert.That(After(2.1f, 9), Is.EqualTo(1), "pulled to the right");
-            Assert.That(After(-2.1f, 9), Is.Zero, "nobody stands there");
-            Assert.That(After(.55f, 15), Is.Zero, "the guard carried over");
+            Assert.That(Faces(new Attention(), 0, 2.6f, 1.8f, 20f), Is.Zero);
+            Assert.That(Faces(new Attention(), 1, 1.8f, 2.6f, 20f), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void HeTurnsToWhoeverIsClearlyNearer_AfterAMoment_AndNotBack()
+        {
+            var attention = new Attention();
+            Assert.That(Faces(attention, 0, 4f, 1.8f, .3f), Is.Zero, "not at once");
+            Assert.That(Faces(attention, 0, 4f, 1.8f, .8f), Is.EqualTo(1));
+            Assert.That(Faces(attention, 1, 1.6f, 1.8f, 20f), Is.EqualTo(1), "the first comes back");
+        }
+
+        [Test]
+        public void WhoHasNobody_TurnsToTheNearest_AndABowmanCountsAsFurther()
+        {
+            Assert.That(Faces(new Attention(), -1, 3f, 2f, .02f), Is.EqualTo(1));
+            Assert.That(Faces(new Attention(), -1, 3f, 2f, .02f, true), Is.Zero);
         }
 
         // ------------------------------------------------ the bow

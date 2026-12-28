@@ -164,7 +164,7 @@ namespace Game
                 _self.Motor.Move(Vector3.zero);
             }
             if (Works) { DoWork(); return; }
-            ChooseTarget(intent.Look.x, intent.Grip);
+            ChooseTarget();
             bool converses = Partner != null && _self.Target == null;
             if (_self.Target == null && !converses) cameraRig.Turn(intent.Look);
             if (_picking.Going)
@@ -227,13 +227,10 @@ namespace Game
 
         private readonly Attention _attention = new Attention();
 
-        /// <param name="look">How far the hand moves to the right in this frame.</param>
-        private void ChooseTarget(float look, bool grip)
+        private void ChooseTarget()
         {
-            _attention.Hand(Time.unscaledDeltaTime, look, grip);
             _attention.Begin();
             var all = Combatant.All;
-            int current = -1;
             for (int i = 0; i < all.Count; i++)
             {
                 Combatant other = all[i];
@@ -241,11 +238,9 @@ namespace Game
                 float distance = _self.DistanceTo(other);
                 bool has = other == _self.Target;
                 if (distance >= (other.AtRange ? ArrowRange : DuelRange) + (has ? 1.5f : 0f)) continue;
-                if (has) current = i;
-                Vector3 to = Vector3.ProjectOnPlane(other.transform.position - transform.position, Vector3.up);
-                _attention.Consider(i, distance, Vector3.SignedAngle(transform.forward, to, Vector3.up), has, other.Fighter.State == CombatState.Windup, other.AtRange);
+                _attention.Consider(i, distance, has, other.AtRange);
             }
-            int chosen = _attention.Decide(current);
+            int chosen = _attention.Decide(Time.deltaTime);
             Combatant best = chosen >= 0 ? all[chosen] : null;
             if (best != null && _self.Target == null) _self.SwordDrawn = true;
             _self.Target = best;

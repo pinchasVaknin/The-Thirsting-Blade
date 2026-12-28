@@ -22,7 +22,7 @@ namespace Game
         [SerializeField] private Camera view;
         [SerializeField] private Material life;
         [SerializeField] private TextAsset shards;
-        [SerializeField] private Sprite way, book;
+        [SerializeField] private Sprite way, book, aim;
         [SerializeField] private Sprite[] found;
 
         private Image _wound, _fade, _mark;
@@ -36,6 +36,7 @@ namespace Game
         private LifeSword _life;
         private WayMark[] _ways;
         private WayMark _learn;
+        private ArrowMark[] _arrows;
         private FoundCard _found;
         private readonly StoryPlace[] _goals = new StoryPlace[2];
         private Image _above, _below, _skip;
@@ -79,6 +80,9 @@ namespace Game
 
         /// <summary>What he has just found.</summary>
         public void Found(params Find[] finds) => _found.Show(finds);
+
+        /// <summary>The bows that are drawn against him.</summary>
+        public System.Collections.Generic.IReadOnlyList<ArrowMark> Arrows => _arrows;
 
         /// <summary>How far the sword has him, 0..1.</summary>
         public float Corruption { get; set; }
@@ -136,6 +140,7 @@ namespace Game
             _learn.Tick(dt, Learns, view, player.transform.position, away || player.Target != null);
             _lesson.Tick(dt, away);
             if (player.Fighter == null) return;
+            Warn(dt, away || player.Fighter.IsDead);
 
             Fighter me = player.Fighter;
             _life.Tick(dt, me, Corruption, away);
@@ -147,6 +152,24 @@ namespace Game
             _wound.enabled = _pain > 0f;
             _message.text = me.IsDead ? "You have fallen" : "";
             UpdateMark(me, dt);
+        }
+
+        /// <summary>Every bow that is drawn against him has a mark of its own.</summary>
+        private void Warn(float dt, bool hidden)
+        {
+            for (int i = 0; i < Bow.All.Count && !hidden; i++)
+            {
+                Bow bow = Bow.All[i];
+                if (bow.Threat == Threat.None || bow.Mark != player) continue;
+                ArrowMark free = null;
+                foreach (ArrowMark one in _arrows)
+                {
+                    if (one.Bow == bow) { free = null; break; }
+                    if (one.Bow == null) free ??= one;
+                }
+                free?.TakeUp(bow);
+            }
+            foreach (ArrowMark one in _arrows) one.Tick(dt, view, hidden);
         }
 
         private void UpdateMark(Fighter me, float dt)
@@ -176,6 +199,7 @@ namespace Game
 
             _ways = new[] { new WayMark(transform, way), new WayMark(transform, way) };
             _learn = new WayMark(transform, book, 4.9f);
+            _arrows = new[] { new ArrowMark(transform, aim), new ArrowMark(transform, aim), new ArrowMark(transform, aim) };
             _life = new LifeSword(transform, life, shards);
             _above = BandAt(1f);
             _below = BandAt(0f);

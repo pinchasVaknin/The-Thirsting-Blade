@@ -82,6 +82,8 @@ namespace Game.EditorTools
             Place("RedCloth", ground(-6.75f, 52.75f), 180f, 4f, "RedCloth");
             Place("Token", middle, 0f, 2f, "Token");
             Place("Key", middle, 0f, 2f, "CageKey");
+            // At the edge of the camp, seen from the road; from the first morning on.
+            Place("Grave", ground(middle.x + 5.8f, middle.z - 5.2f), 312f, 3f, "Grave");
             Vector3 cage = Cage(ground, middle, out Quaternion way);
             Place("CageLock", cage + way * new Vector3(-.4825f, 1.30f, .835f), way.eulerAngles.y, 3f, "CageLock");
             Place("CageDoor", cage + way * new Vector3(.485f, .69f, .80f), way.eulerAngles.y, 3f, "CageDoor"); // a model's right is Unity's left: it closes the opening

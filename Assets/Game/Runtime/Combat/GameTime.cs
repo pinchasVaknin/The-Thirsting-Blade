@@ -35,8 +35,9 @@ namespace Game
         public static void SlowMotion(float scale, float seconds)
         {
             if (_instance == null) return;
-            _instance._slowScale = scale;
-            _instance._slowUntil = Time.unscaledTime + seconds;
+            bool slow = Time.unscaledTime < _instance._slowUntil;
+            _instance._slowScale = slow ? Mathf.Min(_instance._slowScale, scale) : scale;
+            _instance._slowUntil = Mathf.Max(_instance._slowUntil, Time.unscaledTime + seconds);
         }
 
         private void Update()

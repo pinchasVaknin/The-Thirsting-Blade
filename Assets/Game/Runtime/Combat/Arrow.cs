@@ -16,24 +16,29 @@ namespace Game
         private const int Steps = 5;
         private const float Stays = 14f, FarAway = 60f;
 
-        private Combatant _archer;
+        private static LastMoment _moment = new LastMoment();
+
+        private Combatant _archer, _mark;
         private Vector3 _speed, _spin;
         private Vector3[] _bases = new Vector3[16], _tips = new Vector3[16];
-        private bool _flies, _tumbles;
+        private bool _flies, _tumbles, _slows;
         private float _time;
         private AudioClip _sticks;
 
         /// <summary>(victim or null, turned aside) when an arrow has come to its end; for the tools.</summary>
         public static event System.Action<Combatant, bool> Ended;
 
+        /// <summary>Time runs slowly for this one, which comes from so many degrees aside of where he looks; for the tools.</summary>
+        public static event System.Action<Arrow, float> Slowed;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Ended = null;
+        private static void ResetStatics() => (Ended, Slowed, _moment) = (null, null, new LastMoment());
 
         public bool Flies => _flies;
 
-        public void Shoot(Combatant archer, Vector3 from, Vector3 at, AudioClip sticks)
+        public void Shoot(Combatant archer, Combatant mark, Vector3 from, Vector3 at, AudioClip sticks)
         {
-            (_archer, _sticks, _flies, _tumbles, _time) = (archer, sticks, true, false, 0f);
+            (_archer, _mark, _sticks, _flies, _tumbles, _slows, _time) = (archer, mark, sticks, true, false, false, 0f);
             transform.SetParent(null);
             transform.localScale = Vector3.one;
             Vector3 way = at - from;
@@ -65,10 +70,58 @@ namespace Game
             _speed += Vector3.down * (ArrowFlight.Falls * dt);
             Vector3 to = from + _speed * dt, way = _speed.normalized;
             transform.SetPositionAndRotation(to, Quaternion.LookRotation(way));
-            if (Meets(from, to, way)) return;
+            if (Meets(from, to, way)) { NoLongerSlow(); return; }
             Remember();
-            if (Physics.Linecast(from, to + way * Half, out RaycastHit wall, Layers.Scenery, QueryTriggerInteraction.Ignore)) { Stick(wall.point - way * (Half - .07f), null); return; }
+            if (Physics.Linecast(from, to + way * Half, out RaycastHit wall, Layers.Scenery, QueryTriggerInteraction.Ignore)) { NoLongerSlow(); Stick(wall.point - way * (Half - .07f), null); return; }
+            Slow(to + way * Half);
             if (_time * ArrowFlight.Speed > FarAway) { _flies = false; gameObject.SetActive(false); Ended?.Invoke(null, false); }
+        }
+
+        /// <summary>The moment before it lands on the player.</summary>
+        private void Slow(Vector3 head)
+        {
+            if (_mark == null || _mark.Definition.faction != Faction.Player || _mark.Fighter.IsDead) { NoLongerSlow(); return; }
+            float comes = Comes(head, _mark, out float passes);
+            if (!_slows)
+            {
+                Vector3 from = Vector3.ProjectOnPlane(head - _mark.transform.position, Vector3.up);
+                if (comes <= 0f || from.magnitude > LastMoment.Near || passes > LastMoment.Body || InTheWay(head, comes)) return;
+                float aside = Vector3.Angle(_mark.transform.forward, from);
+                if (!_moment.Begins(Time.time, from.magnitude, passes, aside)) return;
+                _slows = true;
+                Slowed?.Invoke(this, aside);
+            }
+            // Asked for anew in every frame, so that it ends with the arrow.
+            if (comes > 0f) GameTime.SlowMotion(LastMoment.Pace, .08f); else NoLongerSlow();
+        }
+
+        private void NoLongerSlow()
+        {
+            if (_slows) _moment.Ends(Time.time);
+            _slows = false;
+        }
+
+        /// <summary>Seconds until it is nearest to him if both go on as they do, and how near that is.</summary>
+        private float Comes(Vector3 head, Combatant one, out float passes)
+        {
+            Vector3 to = Vector3.ProjectOnPlane(one.transform.position - head, Vector3.up), speed = Vector3.ProjectOnPlane(_speed - one.Motor.Velocity, Vector3.up);
+            float comes = Vector3.Dot(to, speed) / Mathf.Max(.01f, speed.sqrMagnitude);
+            passes = (to - speed * comes).magnitude;
+            return comes;
+        }
+
+        /// <summary>A tree, a cart or somebody else will have it.</summary>
+        private bool InTheWay(Vector3 head, float comes)
+        {
+            if (Physics.Linecast(head, _mark.transform.position + Vector3.up * 1.2f, Layers.Scenery, QueryTriggerInteraction.Ignore)) return true;
+            var all = Combatant.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i] == _mark || all[i] == _archer || all[i].Fighter.IsOut) continue;
+                float before = Comes(head, all[i], out float passes);
+                if (before > 0f && before < comes && passes < LastMoment.Body) return true;
+            }
+            return false;
         }
 
         private bool Meets(Vector3 from, Vector3 to, Vector3 way)

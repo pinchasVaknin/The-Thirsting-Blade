@@ -1,56 +1,39 @@
-using System;
-
 namespace Game.Core
 {
     /// <summary>
-    /// To whom somebody turns who is attacked by several: the one near him, the one whose blade is already on its way, and rather the one he looks at already.
-    /// A hard pull of the hand to one side turns him to whoever stands there.
+    /// Whom somebody faces who is attacked by several: the one he has. He turns to another only when that one has been clearly nearer for a moment, or when the first is out.
+    /// The hand with the sword never turns him: it cuts and guards all the time, and he would spin between them.
     /// </summary>
     public sealed class Attention
     {
-        private const float Keeps = 1.5f, Threat = 2.2f, ThreatReach = 3.4f, Archer = 2.5f;
-        /// <summary>How far the hand goes to one side, in the units of the sword hand, within a moment; how far aside somebody must stand to be meant.</summary>
-        private const float Pull = 9.5f, Fades = 7f, Aside = 28f;
-        private const float HoldsTo = 1.6f; // seconds he stays with whom he chose himself
+        /// <summary>The other one has to be so much nearer, metres, for so long, seconds.</summary>
+        public const float Nearer = 1.2f, After = .5f;
+        /// <summary>Somebody with a bow, far off, matters as if he stood so much further away.</summary>
+        private const float Archer = 2.5f;
 
-        private float _pull, _chosen, _best;
-        private int _index;
+        private float _best, _has, _since;
+        private int _index, _current, _waits = -1;
 
-        /// <summary>He has just pulled hard: -1 to the left, 1 to the right, else 0.</summary>
-        public int Pulled { get; private set; }
+        public void Begin() => (_best, _index, _has, _current) = (float.MaxValue, -1, float.MaxValue, -1);
 
-        /// <summary>The hand has moved so far to the right.</summary>
-        public void Hand(float dt, float x, bool grip)
-        {
-            _chosen = Math.Max(0f, _chosen - dt);
-            Pulled = 0;
-            _pull = grip ? 0f : _pull * (float)Math.Exp(-Fades * dt) + x;
-            if (Math.Abs(_pull) < Pull) return;
-            Pulled = Math.Sign(_pull);
-            _pull = 0f;
-        }
-
-        public void Begin() => (_best, _index) = (float.MaxValue, -1);
-
-        /// <param name="aside">How far to the right of where he looks this one stands, degrees.</param>
-        /// <param name="current">He looks at this one now.</param>
-        /// <param name="threatens">This one's blade is being raised.</param>
+        /// <param name="current">He faces this one now.</param>
         /// <param name="shoots">This one stands far off with a bow.</param>
-        public void Consider(int index, float distance, float aside, bool current, bool threatens, bool shoots)
+        public void Consider(int index, float distance, bool current, bool shoots)
         {
-            float cost = distance;
-            if (threatens && distance < ThreatReach) cost -= Threat;
-            if (shoots) cost += Archer;
-            if (current) cost -= _chosen > 0f ? 20f : Keeps;
-            if (Pulled != 0) cost += current ? 0f : aside * Pulled > Aside && aside * Pulled < 170f ? -60f + Math.Abs(aside) * .1f : 0f;
-            if (cost >= _best) return;
-            (_best, _index) = (cost, index);
+            float far = distance + (shoots ? Archer : 0f);
+            if (current) (_has, _current) = (far, index);
+            else if (far < _best) (_best, _index) = (far, index);
         }
 
         /// <summary>The one he turns to, or -1.</summary>
-        public int Decide(int current)
+        public int Decide(float dt)
         {
-            if (Pulled != 0 && _index >= 0 && _index != current) _chosen = HoldsTo;
+            if (_current < 0) { (_since, _waits) = (0f, -1); return _index; }
+            if (_index < 0 || _best > _has - Nearer) { (_since, _waits) = (0f, -1); return _current; }
+            _since = _index == _waits ? _since + dt : 0f;
+            _waits = _index;
+            if (_since < After) return _current;
+            (_since, _waits) = (0f, -1);
             return _index;
         }
     }

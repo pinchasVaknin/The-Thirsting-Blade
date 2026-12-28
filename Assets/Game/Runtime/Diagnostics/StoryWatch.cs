@@ -111,6 +111,7 @@ namespace Game
             if (first <= Scene.Village) yield return TheVillage();
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-firsthalf") >= 0) { End(); yield break; }
             if (first <= Scene.BoyGone) yield return TheClearing();
+            if (first == Scene.Freeing || first == Scene.After) yield return HeLiesThere();
             if (first == Scene.Freeing) { yield return new WaitForSecondsRealtime(1f); yield return FreeSota(); }
             if (first <= Scene.After) yield return Afterwards();
             yield return new WaitForSecondsRealtime(3f);
@@ -122,6 +123,7 @@ namespace Game
             yield return Shoot("morning_sota");
             Around("stick", Person("Sota").transform, .9f, 1.3f, .9f, .35f);
             Check(Story.Scene == Scene.Morning, "the morning came");
+            yield return TheCampAfterwards();
             End();
         }
 
@@ -399,6 +401,39 @@ namespace Game
             Check(Vector3.Distance(Person("Sota").transform.position, cage.position) > 4f, "Sota runs home");
         }
 
+
+        /// <summary>The game was left after the duel and is begun again: he still lies in his camp.</summary>
+        private IEnumerator HeLiesThere()
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            var jubei = FindFirstObjectByType<EnemyController>();
+            Check(jubei != null && jubei.GetComponent<Combatant>().Fighter.IsDead, "Jubei lies dead in his camp");
+            if (jubei != null) yield return Look(jubei.transform.position, new Vector3(3.2f, 2.2f, -3.2f), "he_lies_there");
+        }
+
+        /// <summary>The camp has not vanished in the night: cart, goods and horse are there, and a grave instead of the dead man.</summary>
+        private IEnumerator TheCampAfterwards()
+        {
+            foreach (string what in new[] { "Cage", "CageDoor", "CampThings", "Tracks", "Grave" }) Check(StoryPlace.Find(what).Shown, $"in the morning there is still: {what}");
+            Check(FindFirstObjectByType<EnemyController>() == null, "the dead man is buried");
+            StoryPlace grave = StoryPlace.Find("Grave"), camp = StoryPlace.Find("Camp");
+            _self.Motor.Teleport(StoryPlace.Find("ClearingEdge").transform.position + Vector3.up * .05f, StoryPlace.Find("ClearingEdge").transform.rotation);
+            yield return new WaitForSecondsRealtime(2f);
+            yield return Look(camp.transform.position, new Vector3(9f, 3.4f, 3f), "camp_afterwards");
+            yield return Look(grave.transform.position, new Vector3(-3.2f, 1.7f, .9f), "grave");
+            yield return Look(StoryPlace.Find("Cage").transform.position, new Vector3(3.6f, 1.9f, -3f), "cart_afterwards");
+        }
+
+        private IEnumerator Look(Vector3 at, Vector3 from, string name)
+        {
+            cameraRig.enabled = false;
+            Vector3 eye = at + from;
+            Camera.main.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at + Vector3.up * .5f - eye));
+            yield return new WaitForSecondsRealtime(.4f);
+            yield return Shoot(name);
+            yield return null;
+            cameraRig.enabled = true;
+        }
 
         private IEnumerator Afterwards()
         {
