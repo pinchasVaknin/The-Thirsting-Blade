@@ -10,7 +10,7 @@ namespace Game
 {
     /// <summary>
     /// "-chapter folder": plays the first chapter from the black screen to the morning after as a player would, loses the duel once, photographs what matters and writes down
-    /// what was said and what never came. With "-scene BoyGone" it begins there, with "-firsthalf" it ends there: two halves at the same time. "FAILED 0" at the end is what counts.
+    /// what was said and what never came. With "-scene BoyGone" it begins there, with "-firsthalf" it ends there: two halves at the same time. "-prologue" plays only the night at the gate. "FAILED 0" at the end is what counts.
     /// </summary>
     public sealed class StoryWatch : MonoBehaviour, IPlayerIntentSource
     {
@@ -129,8 +129,16 @@ namespace Game
         {
             yield return new WaitForSecondsRealtime(3.2f);
             yield return Shoot("black_screen");
-            yield return new WaitForSecondsRealtime(4.5f);
+            yield return new WaitForSecondsRealtime(3f);
+            var night = FindFirstObjectByType<Prologue>();
+            Check(night != null, "the night at the gate");
+            for (int i = 0; night != null && i < 40; i++) { yield return Shoot($"prologue_{i:00}"); yield return new WaitForSecondsRealtime(1.3f); }
+            yield return new WaitForSecondsRealtime(.6f);
+            for (float t = 0f; player.StandsStill && t < 20f; t += Time.unscaledDeltaTime) yield return null;
+            Check(!player.StandsStill && FindFirstObjectByType<Prologue>() == null && RenderSettings.fogDensity < .02f, "ten years later, and it is day");
+            yield return new WaitForSecondsRealtime(2f);
             yield return Shoot("the_path");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-prologue") >= 0) { End(); yield return new WaitForSecondsRealtime(9f); }
             foreach (string place in new[] { "FirstTorii", "Bamboo", "EmptyClearing", "Village" })
             {
                 StoryPlace at = StoryPlace.Find(place);
@@ -140,6 +148,19 @@ namespace Game
                 if (place != "Village") Check(talk.Busy, "something is said at " + place);
             }
             Check(!_self.SwordDrawn && player.MayDraw == false, "the sword stays wrapped");
+        }
+
+        /// <summary>Opens the map, looks at it, closes it.</summary>
+        private IEnumerator LookAtTheMap(string name)
+        {
+            var map = FindFirstObjectByType<MapView>();
+            yield return new WaitForSecondsRealtime(.3f);
+            Check(map.Open() && GameTime.Paused, "the map opens, and the world waits");
+            yield return new WaitForSecondsRealtime(.5f);
+            yield return Shoot("map_" + name);
+            map.Close();
+            yield return new WaitForSecondsRealtime(.4f);
+            Check(!GameTime.Paused && FindFirstObjectByType<Menu>().MayPause, "the map is closed, and the game goes on");
         }
 
         /// <summary>Only the sword that wakes, without the way to it: "-scene BoyGone -waking".</summary>
@@ -198,6 +219,7 @@ namespace Game
         private IEnumerator TheVillage()
         {
             yield return Shoot("task_Ume");
+            yield return LookAtTheMap("village");
             foreach (string who in new[] { "Gohei", "Oyuki", "Jinbei", "Ume" })
             {
                 yield return Converse(who);
@@ -212,6 +234,17 @@ namespace Game
             Check(Story.Errand == Errand.Gathers, "Ume has asked for mugwort");
             yield return Converse("Sota");
             yield return Shoot("sota_runs_off");
+            _runs = true;
+            yield return Go(StoryPlace.Find("Glade").transform.position, 32f, 60f, "the way to the glade");
+            _looksAt = StoryPlace.Find("Glade").transform.position;
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shoot("mark_from_afar");
+            yield return LookAtTheMap("errand");
+            yield return Go(StoryPlace.Find("Glade").transform.position, 6f, 60f, "the glade");
+            _runs = false;
+            _looksAt = StoryPlace.Find("Glade").transform.position;
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shoot("glade");
             for (int i = 0; i < BlackCloth.Mugwort; i++)
             {
                 StoryPlace plant = null;
@@ -252,11 +285,26 @@ namespace Game
             yield return SkipTalk("Jinbei");
             _runs = true;
             Vector3 middle = StoryPlace.Find("EmptyClearing").transform.position, edge = StoryPlace.Find("ClearingEdge").transform.position;
-            yield return Go(edge, 2f, 60f, "the edge of the clearing");
+            yield return Go(middle, 3f, 90f, "the empty clearing");
+            yield return new WaitForSecondsRealtime(1f);
+            Check(Story.OnTheTrack && talk.Busy, "he finds the tracks");
+            _looksAt = new Vector3(-15f, 0f, 2.5f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shoot("tracks");
+            Snap("tracks_near", _self.transform.position + new Vector3(-4f, 1.7f, -2f), _self.transform.position + new Vector3(-9f, -.3f, -2f));
+            yield return LookAtTheMap("tracks");
+            _runs = true;
+            yield return Go(edge, 2f, 60f, "the edge of the camp");
             _runs = false;
-            _looksAt = middle;
-            yield return new WaitForSecondsRealtime(.6f);
-            yield return Shoot("clearing_from_afar");
+            Transform camp = StoryPlace.Find("Camp").transform;
+            _looksAt = camp.position;
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Shoot("camp_from_afar");
+            Snap("camp_whole", camp.position + new Vector3(11f, 4.5f, 1f), camp.position + new Vector3(-1f, .5f, 0f), 58f);
+            Snap("camp_goods", camp.position + new Vector3(2.5f, 1.7f, 1.8f), camp.position + new Vector3(1.2f, .5f, 6.6f));
+            Snap("camp_fire", camp.position + new Vector3(.4f, 1.6f, -.8f), camp.position + new Vector3(-3f, .5f, -5f), 50f);
+            Snap("camp_horse", camp.position + new Vector3(-2.6f, 1.7f, 1.4f), camp.position + new Vector3(-6.6f, .9f, -1f), 46f);
+            Snap("camp_horse_side", camp.position + new Vector3(-5.6f, 1.4f, -4.6f), camp.position + new Vector3(-6.5f, .9f, -1f), 46f);
             Around("boy_in_cage", Person("Sota").transform, 1.4f, 2.9f, .9f, .35f);
             Around("boy_in_cage_side", Person("Sota").transform, -3.2f, 1.2f, 1.1f, .3f);
             Around("cage_near", Person("Sota").transform, .3f, 1.6f, .6f, .4f);
@@ -286,7 +334,7 @@ namespace Game
             while (!_self.Fighter.IsDead && (t += Time.unscaledDeltaTime) < 70f) yield return null;
             Check(_self.Fighter.IsDead, "who does not fight falls");
             yield return new WaitForSecondsRealtime(6f);
-            Check(!_self.Fighter.IsDead && Vector3.Distance(_self.transform.position, edge) < 3f, "awake at the edge of the clearing");
+            Check(!_self.Fighter.IsDead && Vector3.Distance(_self.transform.position, edge) < 3f, "awake at the edge of the camp");
             yield return Shoot("awake_again");
             _fights = true;
             _goal = null;
@@ -310,6 +358,8 @@ namespace Game
             Snap("token_near", token.position + new Vector3(.3f, .45f, .3f), token.position);
             Around("eyes", _self.transform, .12f, .55f, 1.62f, 1.6f);
             yield return TakeToken();
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shoot("found");
             yield return FreeSota();
         }
 
@@ -322,10 +372,17 @@ namespace Game
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shoot("before_the_cage");
             player.AskToTalk();
-            yield return new WaitForSecondsRealtime(1.6f);
-            yield return Shoot("cage_open");
-            Around("cage_open_side", cage, 2.2f, 2.6f, 1.7f, 1f);
             float t = 0f;
+            for (; !player.Works && t < 1f; t += Time.deltaTime) yield return null;
+            Check(player.Works, "he opens it himself");
+            for (int i = 0; player.Works && i < 40; i++)
+            {
+                yield return Shoot($"unlocks_{i:00}");
+                if (i % 3 == 0) Around($"unlocks_side_{i:00}", cage, 1.9f, 1.7f, 1.65f, 1.2f);
+                yield return new WaitForSecondsRealtime(.22f);
+            }
+            Check(Quaternion.Angle(StoryPlace.Find("CageDoor").transform.GetChild(0).localRotation, Quaternion.identity) > 100f, "the door stands open");
+            t = 0f;
             for (int i = 0; Story.Scene == Scene.Freeing && t < 25f; i++) { yield return Shoot("cage_talk_" + i); yield return new WaitForSecondsRealtime(1.5f); t += 1.5f; }
             Check(Story.Scene == Scene.After, "Sota is free");
             for (int i = 0; i < 6; i++) { Around("sota_hops_" + i, cage, 2.6f, 3f, 1.7f, .8f); yield return new WaitForSecondsRealtime(.35f); }
@@ -338,7 +395,7 @@ namespace Game
         private IEnumerator Afterwards()
         {
             _runs = true;
-            yield return Go(StoryPlace.Find("Village").transform.position, 2f, 60f, "the village again");
+            yield return Go(StoryPlace.Find("Village").transform.position, 2f, 110f, "the village again");
             yield return Go(StoryPlace.Find("Square").transform.position, 2f, 30f, "the square");
             _runs = false;
             yield return Shoot("after_square");
@@ -388,6 +445,7 @@ namespace Game
             while ((t += Time.deltaTime) < 75f)
             {
                 float far = Vector3.Distance(who.transform.position, _self.transform.position);
+                if (player.Partner != null && player.Partner != who.transform) { Note($"{player.Partner.name} is spoken with first"); player.AskToTalk(); yield return new WaitForSecondsRealtime(1.3f); continue; } // stood nearer
                 if (far > 2.6f) { (_goal, _near, _looksAt) = (Before(who, 1.6f), .5f, null); if (Arrived) _goal = who.transform.position; _runs = who.Day.Activity == Activity.Play || far > 12f; }
                 else { _goal = null; _looksAt = who.transform.position; }
                 if (far < 3f && !remarked && talk.Busy) { remarked = true; yield return new WaitForSecondsRealtime(.7f); yield return Shoot($"{name}_{Story.Scene}_near"); }

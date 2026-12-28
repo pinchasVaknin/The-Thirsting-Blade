@@ -133,6 +133,13 @@ namespace Game.Tests
             story.Talked("Tetsuzo");
             story.Walks(50f, 50f);
             Assert.That(ToDo(story), Is.EqualTo(new[] { "Sota" }));
+            string Place() { Tasks.Of(story, tasks); return tasks.Single().At; }
+            Assert.That(Place(), Is.EqualTo("Square"), "Ume knows more");
+            story.Talked("Ume");
+            Assert.That(Place(), Is.EqualTo("EmptyClearing"));
+            Assert.That(story.FindsTracks() && !story.FindsTracks(), "found once");
+            Assert.That(Place(), Is.EqualTo("Camp"));
+            Assert.That(new BlackCloth(Scene.BoyGone, story.SoFar).OnTheTrack, "found is found");
             story.NearJubei(5f);
             Assert.That(ToDo(story), Is.EqualTo(new[] { "Jubei" }));
             story.Fight(); story.JubeiDied(); story.SwordIsQuiet();
@@ -349,6 +356,29 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheSwordHasHim_OnlySinceItWoke([Values] Scene scene)
+        {
+            Assert.That(new BlackCloth(scene).Corruption, scene > Scene.Awakening ? Is.InRange(.1f, .5f) : Is.Zero);
+        }
+
+        [Test]
+        public void TheLand_IsKnownWhereHeHasBeen_AndStaysKnown()
+        {
+            var land = new Explored(-92f, -92f, 184f);
+            Assert.That(land.Knows(0f, 0f), Is.False);
+            Assert.That(land.Sees(0f, 0f, 20f));
+            Assert.That(land.Sees(0f, 0f, 20f), Is.False, "nothing new here");
+            Assert.That(land.Knows(18f, 0f) && land.Knows(-13f, 13f) && !land.Knows(22f, 0f) && !land.Knows(16f, 16f));
+            Assert.That(land.Sees(-91f, 91f, 20f), "at the edge");
+            Assert.That(land.Knows(-300f, 0f) || land.Knows(0f, 92f), Is.False);
+            var again = new Explored(-92f, -92f, 184f, land.Kept);
+            for (int j = 0; j < Explored.Fields; j++) for (int i = 0; i < Explored.Fields; i++) Assert.That(again[i, j], Is.EqualTo(land[i, j]));
+            foreach (string broken in new[] { null, "", "???", "AAAA" }) Assert.That(new Explored(0f, 0f, 1f, broken).Knows(.5f, .5f), Is.False);
+            again.Forget();
+            Assert.That(again.Knows(0f, 0f), Is.False);
+        }
+
+        [Test]
         public void EveryWord_IsTheOneInTheStory()
         {
             string story = File.ReadAllText("Docs/Story.md");
@@ -363,7 +393,7 @@ namespace Game.Tests
                 if (talk != null) foreach (Line line in talk.Lines) Look($"**{line.Who}:** {line.Words}");
             }
             foreach (Dialogue talk in new[] { Dialogue.Of(BlackClothWords.JubeiSpeaks), Dialogue.Of(BlackClothWords.TheCageIsOpen), BlackClothWords.BringsMugwort() }) foreach (Line line in talk.Lines) Look($"**{line.Who}:** {line.Words}");
-            foreach (string words in BlackClothWords.OnThePath.Values.Concat(BlackClothWords.Dream.Split('\n')).Concat(new[] { BlackClothWords.Opening, BlackClothWords.Title, BlackClothWords.TitleBelow, BlackClothWords.Voice, BlackClothWords.AnswerToVoice, BlackClothWords.JubeiInsists })) Look(words);
+            foreach (string words in BlackClothWords.OnThePath.Values.Concat(BlackClothWords.Dream.Split('\n')).Concat(new[] { BlackClothWords.Opening, BlackClothWords.TenYearsLater, BlackClothWords.OpenTheGate, BlackClothWords.LeaveTheSword, BlackClothWords.Master, BlackClothWords.TheTracks, Find.Key.Name, Find.Key.Words, Find.Token.Name, Find.Token.Words, BlackClothWords.Title, BlackClothWords.TitleBelow, BlackClothWords.Voice, BlackClothWords.AnswerToVoice, BlackClothWords.JubeiInsists })) Look(words);
             Assert.That(missing, Is.Empty);
         }
     }

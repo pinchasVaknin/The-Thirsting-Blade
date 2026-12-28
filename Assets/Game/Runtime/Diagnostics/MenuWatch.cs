@@ -12,7 +12,7 @@ namespace Game
     /// "-menucheck folder": goes through title, settings, a new story, pause, back to the title, and photographs it. In every pause it looks at every bone of everybody:
     /// nobody may move. "FAILED 0" in menu.txt is what counts.
     /// </summary>
-    public sealed class MenuWatch : MonoBehaviour
+    public sealed class MenuWatch : MonoBehaviour, IPlayerIntentSource
     {
         [SerializeField] private PlayerController player;
         [SerializeField] private Menu menu;
@@ -21,6 +21,9 @@ namespace Game
         private static int _failed, _shots, _round;
         private static bool _listens;
         private string _folder;
+        private bool _holds;
+
+        public PlayerIntent Read() => new PlayerIntent { HoldsTalk = _holds };
 
         private void Awake()
         {
@@ -56,8 +59,24 @@ namespace Game
             yield return Do("New story");
             yield return new WaitForSecondsRealtime(3f);
             yield return Stop("opening");
+            yield return Until(() => FindFirstObjectByType<Prologue>() != null, "the night at the gate comes");
             yield return new WaitForSecondsRealtime(6f);
-            Check(!player.StandsStill, "the player can walk");
+            yield return Stop("prologue");
+            player.UseInput(this);
+            _holds = true;
+            yield return Until(() => !player.StandsStill, "who holds the key is soon through it, and can walk");
+            _holds = false;
+            Check(FindFirstObjectByType<Prologue>() == null, "nothing is left of that night");
+
+            // The map: the world waits, and escape does not open the menu over it.
+            var map = FindFirstObjectByType<MapView>();
+            yield return new WaitForSecondsRealtime(6f);
+            Check(map.Open() && GameTime.Paused && !menu.IsOpen, "the map opens");
+            yield return new WaitForSecondsRealtime(.4f);
+            yield return Shoot("map");
+            map.Close();
+            yield return new WaitForSecondsRealtime(.3f);
+            Check(!GameTime.Paused && !menu.IsOpen, "the map is closed, and the world goes on");
 
             // In the middle of the village, where everybody does something else.
             Combatant self = player.GetComponent<Combatant>();

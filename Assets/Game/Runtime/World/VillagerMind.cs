@@ -53,7 +53,28 @@ namespace Game
         public bool Held { get; set; }
         public bool Speaks { set => _body.Talks = value; }
         /// <summary>In conversation with the player: they leave their work and turn to him.</summary>
-        public bool Attends { set => _day.Attends = _body.Attends = value; }
+        public bool Attends
+        {
+            set
+            {
+                _day.Attends = _body.Attends = value;
+                if (value) _talks = this;
+                else if (_talks == this) _talks = null;
+            }
+        }
+
+        /// <summary>Who talks with the player now.</summary>
+        private static VillagerMind _talks;
+
+        /// <summary>Nobody walks through between two who talk, before the camera: they wait until it is over. Who is there already goes on, out of the picture.</summary>
+        private bool WouldDisturb()
+        {
+            if (_talks == null || _talks == this || Stranger == null) return false;
+            Vector3 one = Flat(_talks.transform.position), other = Flat(Stranger.position), along = other - one;
+            Vector3 nearest = one + along * Mathf.Clamp01(-Vector3.Dot(one, along) / Mathf.Max(.01f, along.sqrMagnitude));
+            return nearest.magnitude < 2.2f && nearest.magnitude > 1.2f && Vector3.Dot(nearest, transform.forward) > 0f;
+        }
+
         /// <summary>How far somebody turns who stays seated, degrees; the head does the rest.</summary>
         private const float TurnsSeated = 75f;
 
@@ -152,7 +173,11 @@ namespace Game
         }
 
         private void OnEnable() => All.Add(this);
-        private void OnDisable() => All.Remove(this);
+        private void OnDisable()
+        {
+            All.Remove(this);
+            if (_talks == this) _talks = null;
+        }
 
         private void Start() => Stand();
 
@@ -164,7 +189,7 @@ namespace Game
             if (dt <= 0f) return;
             float distance = Stranger == null ? 1000f : Vector3.Distance(Stranger.position, transform.position);
             _curiosity.Tick(dt, distance);
-            bool walking = _day.State == DayState.Walking, held = Held || walking && _curiosity.Stops;
+            bool walking = _day.State == DayState.Walking, held = Held || walking && (_curiosity.Stops || WouldDisturb());
             if (walking && !held) Walk(dt);
             else _motor.Move(Vector3.zero);
             if (walking && held && Stranger != null) _motor.Face(Stranger.position - transform.position);

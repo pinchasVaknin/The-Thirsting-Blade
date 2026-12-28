@@ -8,52 +8,70 @@ namespace Game.EditorTools
     /// <summary>The places and things of the first chapter that are not people: where something is said, where he wakes up, what hangs or lies there.</summary>
     internal static class StoryPlaces
     {
-        /// <summary>Where the mugwort grows: along the eastern edge of the village, behind the field.</summary>
+        /// <summary>Where the mugwort grows: in the glade at the end of the trail.</summary>
         public static readonly Vector2[] Mugwort =
         {
-            new Vector2(26.6f, 33.4f), new Vector2(29.4f, 30.6f), new Vector2(32.4f, 33.8f), new Vector2(27.4f, 26.6f), new Vector2(33.2f, 28.4f), new Vector2(36.2f, 35.4f), new Vector2(30.2f, 23.8f), new Vector2(24.8f, 21.6f)
+            new Vector2(53.2f, 9.6f), new Vector2(56.0f, 15.6f), new Vector2(59.6f, 13.4f), new Vector2(57.2f, 7.4f), new Vector2(61.4f, 9.4f), new Vector2(51.6f, 14.8f), new Vector2(59.4f, 17.6f), new Vector2(62.8f, 14.6f)
         };
 
-        /// <summary>The cart with the cage, at the edge of the clearing under the maple. Its door looks across the grass, so that who comes down the path sees the boy, and he sees the fight.</summary>
-        public static Vector3 Cage(Func<float, float, Vector3> ground, Vector3 clearing, out Quaternion way)
+        /// <summary>The cart with the cage, at the edge of the camp. Its door looks to the road, so that who comes along it sees the boy, and he sees the fight.</summary>
+        public static Vector3 Cage(Func<float, float, Vector3> ground, Vector3 camp, out Quaternion way)
         {
-            Vector3 at = ground(clearing.x + 5.6f, clearing.z + 6.2f), to = clearing + new Vector3(-1.5f, 0f, 4.6f) - at;
+            Vector3 at = ground(camp.x - 4.6f, camp.z + 4.6f), to = camp + new Vector3(3f, 0f, 1.5f) - at;
             to.y = 0f;
             way = Quaternion.LookRotation(to);
             return at;
         }
 
+        private static Transform _all;
+
+        private static StoryPlace Place(string name, Vector3 at, float yaw, float reach = 4f, string thing = null)
+        {
+            var place = new GameObject(name).AddComponent<StoryPlace>();
+            place.transform.SetParent(_all);
+            place.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+            if (thing != null) PrefabUtility.InstantiatePrefab(Props.Load(thing), place.transform);
+            Paths.Wire(place, ("called", name), ("reach", reach), ("hidden", thing != null));
+            return place;
+        }
+
+        /// <summary>The camp stands before the ways are worked out: people walk round what is in it.</summary>
+        public static void SetCamp(Func<float, float, Vector3> ground)
+        {
+            _all = new GameObject("Story").transform;
+            StoryPlace things = Place(CampSite.Things, ground(Trails.Camp.x, Trails.Camp.y), 0f), tracks = Place(CampSite.Tracks, Vector3.zero, 0f);
+            CampSite.Set(ground, things.transform, tracks.transform);
+            foreach (StoryPlace place in new[] { things, tracks }) Paths.Wire(place, ("hidden", true));
+            Vector3 cage = Cage(ground, ground(Trails.Camp.x, Trails.Camp.y), out Quaternion way);
+            Place("Cage", cage, way.eulerAngles.y, 3f, "CageCart");
+        }
+
         public static void Set(Func<float, float, Vector3> ground, Func<float, float> pathX, Vector2 clearing)
         {
-            Transform all = new GameObject("Story").transform;
-            StoryPlace Place(string name, Vector3 at, float yaw, float reach = 4f, string thing = null)
-            {
-                var place = new GameObject(name).AddComponent<StoryPlace>();
-                place.transform.SetParent(all);
-                place.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
-                if (thing != null) PrefabUtility.InstantiatePrefab(Props.Load(thing), place.transform);
-                Paths.Wire(place, ("called", name), ("reach", reach), ("hidden", thing != null));
-                return place;
-            }
             Vector3 OnPath(float z) => ground(pathX(z), z);
 
             Place("FirstTorii", OnPath(-59f), 0f, 4.5f);
             Place("Bamboo", OnPath(-36f), 0f, 5f);
             Place("EmptyClearing", ground(clearing.x, clearing.y), 0f, 6.5f);
             Place("Village", ground(-7.6f, 34.5f), 0f, 5f);
-            Vector3 edge = OnPath(clearing.y + 13.5f), middle = ground(clearing.x, clearing.y);
+            Vector3 edge = ground(-43f, -9.6f), middle = ground(Trails.Camp.x, Trails.Camp.y);
             Place("ClearingEdge", edge, Mathf.Atan2(middle.x - edge.x, middle.z - edge.z) * Mathf.Rad2Deg);
             // The title: from the last bend of the path, over the gate to the roofs of the village.
             Vector3 outlook = OnPath(19f);
             outlook = ground(outlook.x + 3.5f, 19f) + Vector3.up * 2.3f;
             Vector3 over = ground(-9f, 46f) + Vector3.up * 2.6f - outlook;
             Place("Title", outlook, 0f).transform.rotation = Quaternion.LookRotation(over) * Quaternion.Euler(0f, -9f, 0f); // the words stand on the left
+            // Where there is something to do; the mark over it goes when he is as near as the last number.
+            Place("Farmhouse", ground(15f, 47f), 0f, 9f);
+            Place("Forge", ground(-22f, 54f), 0f, 8f);
+            Place("Camp", middle, 0f, 15f);
+            Place("Glade", ground(Trails.Glade.x, Trails.Glade.y), 0f, Trails.GladeWide);
             Place("Square", ground(-9.6f, 47.4f), 0f);
             Place("RedCloth", ground(-6.75f, 52.75f), 180f, 4f, "RedCloth");
             Place("Token", middle, 0f, 2f, "Token");
             Place("Key", middle, 0f, 2f, "CageKey");
             Vector3 cage = Cage(ground, middle, out Quaternion way);
-            Place("Cage", cage, way.eulerAngles.y, 3f, "CageCart");
+            Place("CageLock", cage + way * new Vector3(-.4825f, 1.30f, .835f), way.eulerAngles.y, 3f, "CageLock");
             Place("CageDoor", cage + way * new Vector3(.485f, .69f, .80f), way.eulerAngles.y, 3f, "CageDoor"); // a model's right is Unity's left: it closes the opening
             if (Mugwort.Length != StoryPlace.Plants) throw new InvalidOperationException("Not as many places as plants of mugwort");
             for (int i = 0; i < Mugwort.Length; i++)

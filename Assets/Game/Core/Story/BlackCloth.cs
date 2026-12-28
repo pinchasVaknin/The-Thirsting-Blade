@@ -36,16 +36,18 @@ namespace Game.Core
             Scene = scene;
             RedCloth = scene > Scene.Village && scene < Scene.Awakening;
             if (scene > Scene.Awakening) (Standoff, ClothOn, HasToken) = (Standoff.Dead, false, true);
+            if (scene > Scene.BoyGone) OnTheTrack = true;
             string[] parts = (sofar ?? "").Split('|');
             if (parts.Length != 3 || !Enum.TryParse(parts[0], out Scene then) || then != scene || !int.TryParse(parts[1], out int gathered)) return;
             foreach (string who in parts[2].Split(',')) if (who.Length > 0) _talked.Add(who);
+            if (scene == Scene.BoyGone) OnTheTrack = _talked.Contains(Tracks);
             if (scene != Scene.Village) return;
             Gathered = Math.Max(0, Math.Min(Mugwort, gathered));
             RedCloth = _talked.Contains("Jinbei");
             Errand = _talked.Contains(Delivered) ? Errand.Done : !_talked.Contains("Ume") ? Errand.None : Gathered < Mugwort ? Errand.Gathers : Errand.Carries;
         }
 
-        private const string Delivered = "Ume again";
+        private const string Delivered = "Ume again", Tracks = "the tracks";
 
         /// <summary>What has been done in this scene, in one line, to go on from another day.</summary>
         public string SoFar => $"{Scene}|{Gathered}|{string.Join(",", _talked)}";
@@ -59,6 +61,10 @@ namespace Game.Core
         /// <summary>Raizo's token, and the key to the cage that hung beside it.</summary>
         public bool HasToken { get; private set; }
         public Errand Errand { get; private set; }
+        /// <summary>He has seen the tracks of the cart that lead from the clearing to the camp.</summary>
+        public bool OnTheTrack { get; private set; }
+        /// <summary>How much of the sword, and of Ren, belongs to what lives in it, 0..1: a step for every man it was made to drink.</summary>
+        public float Corruption => Scene > Scene.Awakening ? .30f : 0f;
         /// <summary>Plants of mugwort he has.</summary>
         public int Gathered { get; private set; }
 
@@ -92,6 +98,15 @@ namespace Game.Core
             if (Scene != Scene.Path || !_reached.Add(place)) return false;
             if (place == "Village") Go(Scene.Village);
             return true;
+        }
+
+        /// <summary>He stands where the cart stood.</summary>
+        /// <returns>True the first time.</returns>
+        public bool FindsTracks()
+        {
+            if (Scene != Scene.BoyGone || OnTheTrack) return false;
+            _talked.Add(Tracks);
+            return OnTheTrack = true;
         }
 
         /// <summary>The boy runs to the clearing while Ren is away for Ume: when he has told what he had to tell, or has missed his chance.</summary>

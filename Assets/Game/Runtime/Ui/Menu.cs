@@ -22,7 +22,7 @@ namespace Game
             "The blade guards wherever you hold it.\n" +
             "Hold the left button and sweep: a cut in that direction.\n" +
             "Quick click: a thrust.   Right button: pull back a cut.\n\n" +
-            "H   show or hide the help          Esc   pause";
+            "M   map          H   show or hide the help          Esc   pause";
         private const int Most = 6;
         private const float Left = 150f, High = 58f;
 

@@ -84,6 +84,69 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheLock_Opens_ThenTheDoor_AndWhatHasBegunIsFinished()
+        {
+            var work = new Unlocking();
+            string course = "";
+            work.Unlocked += () => course += "lock ";
+            work.DoorMoves += () => course += "door ";
+            work.DoorOpen += () => course += "open";
+            work.Begin();
+            work.Leave();
+            Assert.That(course, Is.Empty, "nothing had happened yet");
+            work.Begin();
+            while (work.Going) work.Tick(Dt, true);
+            Assert.That(course, Is.EqualTo("lock door open"));
+            course = "";
+            work.Begin();
+            while (work.Progress < Unlocking.Turned + .02f) work.Tick(Dt, true);
+            work.Leave();
+            Assert.That((course, work.Going), Is.EqualTo(("lock door open", false)), "the key is turned: there is no way back");
+            course = "";
+            work.Begin();
+            work.Finish();
+            Assert.That((course, work.Going), Is.EqualTo(("lock door open", false)), "not looked at");
+            float was = 0f, speed = 0f;
+            for (float t = 0f; t <= 1f; t += .005f)
+            {
+                float door = Unlocking.Door(t), now = (door - was) / .005f;
+                Assert.That(door, Is.InRange(was - .0001f, 1.0001f), "never back");
+                Assert.That(Mathf.Abs(now - speed), Is.LessThan(1.2f), $"the door leaps at {t:0.00}");
+                (was, speed) = (door, now);
+            }
+            Assert.That(was, Is.EqualTo(1f).Within(.001f));
+        }
+
+        [Test]
+        public void OpeningTheCage_IsHumanlyPossible_AndTheHandsAreWhereLockAndDoorAre()
+        {
+            GameObject person = Dressed("Player");
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                Vector3 hole = new Vector3(-.12f, 1.306f, .556f);
+                Vector3 Edge(float open) { float a = 112f * open * Mathf.Deg2Rad; return new Vector3(-1.0875f + .94f * Mathf.Cos(a), 1.13f, .615f - .94f * Mathf.Sin(a)); }
+                var report = new System.Text.StringBuilder();
+                for (int i = 0; i <= 80; i++)
+                {
+                    float t = i / 80f;
+                    animator.Update(.05f);
+                    sword.Joints.Worst = 0f;
+                    Vector3 edge = Edge(Unlocking.Door(t));
+                    sword.Show(Posture.Unlocking(t, hole, edge), Unlocking.Weight(t));
+                    if (sword.Joints.Worst > 12f) report.AppendLine($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at {t:0.00}");
+                    Vector3 Seen(HumanBodyBones bone) => person.transform.InverseTransformPoint(animator.GetBoneTransform(bone).position);
+                    float key = Vector3.Distance(Seen(HumanBodyBones.RightHand), hole), door = Vector3.Distance(Seen(HumanBodyBones.LeftHand), edge);
+                    if (t > Unlocking.In && t < Unlocking.Turned && (key < .14f || key > .24f)) report.AppendLine($"the key hand is {key:0.00} m from the lock at {t:0.00}");
+                    if (t > Unlocking.Grips && t < Unlocking.LetsGo - .02f && door > .16f) report.AppendLine($"the other hand is {door:0.00} m from the door at {t:0.00}");
+                }
+                Assert.That(report.ToString(), Is.Empty);
+            }
+            finally { Undress(person); }
+        }
+
+        [Test]
         public void BendingDown_IsHumanlyPossible_AndTheHandReachesTheGround()
         {
             GameObject person = Dressed("Player");

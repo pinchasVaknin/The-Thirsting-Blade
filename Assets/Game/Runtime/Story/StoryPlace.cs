@@ -16,6 +16,8 @@ namespace Game
         private static readonly Dictionary<string, StoryPlace> All = new Dictionary<string, StoryPlace>();
 
         public string Called => called;
+        /// <summary>How near is there, metres.</summary>
+        public float Reach => reach;
 
         public static StoryPlace Find(string name) => All.TryGetValue(name, out StoryPlace place) ? place : throw new KeyNotFoundException($"The story knows no place '{name}'");
 

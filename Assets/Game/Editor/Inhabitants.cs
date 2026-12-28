@@ -12,7 +12,7 @@ namespace Game.EditorTools
     {
         private const float Floor = .42f, Earth = .05f, Cushion = .055f, Mattress = .10f;
 
-        public static void Settle(System.Func<float, float, Vector3> ground, Vector3 clearing)
+        public static void Settle(System.Func<float, float, Vector3> ground, Vector3 camp)
         {
             Transform all = new GameObject("People").transform;
             VillageSpot Spot(string name, Activity activity, Vector3 at, Quaternion looks, float softness, QuiltCover cover = null)
@@ -89,7 +89,7 @@ namespace Game.EditorTools
                 body.transform.SetPositionAndRotation(day[0].transform.position, day[0].transform.rotation);
                 Paths.Wire(body.GetComponent<VillagerMind>(), ("personName", name), ("walkSpeed", pace), ("day", day.Cast<Object>().ToArray()), ("story", story.Cast<Object>().ToArray()));
             }
-            VillageSpot caged = Called("cage", Spot("Cage", Activity.Captive, StoryPlaces.Cage(ground, clearing, out Quaternion facing) + facing * new Vector3(0f, .665f, -.12f), facing, 0f));
+            VillageSpot caged = Called("cage", Spot("Cage", Activity.Captive, StoryPlaces.Cage(ground, camp, out Quaternion facing) + facing * new Vector3(0f, .665f, -.12f), facing, 0f));
             VillageSpot farewell = Called("farewell", Outside("Sota waits", Activity.Stand, 13.6f, 36.9f, 330f)), leaves = Called("leaves", Outside("Sota runs off", Activity.Stand, -6.9f, 25f, 180f)), away = Called("away", Outside("Sota is gone", Activity.Stand, 84f, -84f, 0f));
             VillageSpot square2 = Called("square", Outside("Ume waits", Activity.Stand, -9.6f, 47.4f, 262f)), beside = Called("beside", Inside("Smithy", Activity.Stand, -1.15f, -1.25f, new Vector2(0f, -1f), Earth));
             VillageSpot home = Called("home", Outside("Sota is back", Activity.Stand, -10.6f, 46.2f, 200f)), morning = Called("morning", Before("Cottage0 (2)", Activity.Rest, .75f, -6.6f, new Vector2(-.45f, 1f)));

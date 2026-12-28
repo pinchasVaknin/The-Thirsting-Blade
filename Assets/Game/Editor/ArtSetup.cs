@@ -11,7 +11,7 @@ namespace Game.EditorTools
     internal static class ArtSetup
     {
         private const float RunOffset = -34f, DuelWalkOffset = -41f;
-        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother" };
+        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen" };
         private static readonly string[] Textured = { "rock", "wood", "lacquer", "plaster", "thatch", "bamboo", "shoji", "tsuka", "steel", "bark_pine", "bark_maple" };
 
         public static void Apply()
@@ -33,6 +33,18 @@ namespace Game.EditorTools
                 bool leaves = IsLeaf(Path.GetFileNameWithoutExtension(path));
                 bool map = path.EndsWith("_map.png"); // numbers, not a picture
                 int size = map || path.Contains("/blade") ? 4096 : 1024; // the blade is seen from very near
+                if (OnScreen(Path.GetFileNameWithoutExtension(path)))
+                {
+                    bool sprite = !path.Contains("/life") && !path.Contains("/chart");
+                    type = sprite ? TextureImporterType.Sprite : TextureImporterType.Default;
+                    if (importer.textureType == type && importer.alphaIsTransparency && importer.wrapMode == TextureWrapMode.Clamp) continue;
+                    importer.textureType = type;
+                    if (sprite) importer.spriteImportMode = SpriteImportMode.Single;
+                    (importer.alphaIsTransparency, importer.mipmapEnabled, importer.wrapMode, importer.maxTextureSize) = (true, true, TextureWrapMode.Clamp, 2048);
+                    importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                    importer.SaveAndReimport();
+                    continue;
+                }
                 if (importer.textureType == type && importer.maxTextureSize == size && importer.mipMapsPreserveCoverage == leaves && importer.sRGBTexture == !(map || normal)) continue;
                 importer.textureType = type;
                 importer.maxTextureSize = size;
@@ -64,7 +76,7 @@ namespace Game.EditorTools
             Glow("lantern_glow", new Color(1f, .62f, .25f), 3.2f);
 
             // People made by Tools/AssetPipeline/make_human.py on the shared body.
-            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother" })
+            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen" })
             {
                 Lit(who + "_skin", Color.white, who + "_skin", .38f);
                 Lit(who + "_eye", Color.white, who + "_eye", .85f);
@@ -86,6 +98,8 @@ namespace Game.EditorTools
             Garments("Boy", new Color(.86f, .60f, .20f), new Color(1.15f, 1.35f, 1.9f), "kimono_plain"); // bright yellow over faded blue, seen from afar when he runs
             Garments("Smith", new Color(.33f, .39f, .47f), new Color(.75f, .72f, .70f), "kimono_plain"); // grey-blue under the soot
             Garments("Grandmother", new Color(.47f, .40f, .47f), new Color(1.35f, 1.3f, 1.3f), "kimono_plain"); // faded plum over grey
+            Garments("YoungRen", new Color(.52f, .60f, .74f), new Color(1.25f, 1.25f, 1.35f), "kimono_plain"); // a student: undyed grey-blue
+            Garments("Shigen", new Color(.80f, .78f, .74f), new Color(.85f, .85f, .92f), "kimono_plain"); // an old teacher in plain white
             Lit("Wanderer_hat", new Color(.72f, .60f, .38f), "thatch", .1f).SetFloat("_Cull", (float)CullMode.Off);
             // Characters imported whole (Tools/AssetPipeline/import_character.py) carry one textured material.
             foreach (string path in Directory.GetFiles(Paths.Textures, "*_body.png"))
@@ -130,6 +144,20 @@ namespace Game.EditorTools
             Built("rope", null, new Color(.42f, .33f, .19f));
             Built("sack", "washi", new Color(.60f, .50f, .36f));
             Built("red_cloth", "fabric", new Color(.42f, .10f, .07f));
+            Built("canvas", null, new Color(.40f, .36f, .28f)).SetFloat("_Cull", (float)CullMode.Off); // cloth of a trader, seen from both sides
+            Built("track", "dirt", new Color(.50f, .47f, .45f));
+            Lit("night_cloth", new Color(.105f, .105f, .125f), "fabric", .08f).SetFloat("_Cull", (float)CullMode.Off);
+            Lit("night_wrap", new Color(.075f, .075f, .090f), "fabric", .08f).SetFloat("_Cull", (float)CullMode.Off);
+            Material snow = Lit("snow_ground", new Color(.80f, .85f, .95f), null, .12f);
+            snow.SetTexture("_BumpMap", Paths.Load<Texture2D>(Paths.Textures + "/dirt_n.png"));
+            snow.SetFloat("_BumpScale", .55f);
+            snow.EnableKeyword("_NORMALMAP");
+            Lit("horse", Color.white, "horse", .32f);
+            Lit("horse_eye", new Color(.012f, .009f, .008f), null, .92f);
+            Lit("horse_hoof", new Color(.085f, .07f, .055f), null, .25f);
+            Lit("horse_cloth", new Color(.10f, .15f, .27f), "fabric", .08f).SetFloat("_Cull", (float)CullMode.Off);
+            Lit("horse_rope", new Color(.40f, .31f, .18f), null, .1f);
+            Lit("horse_hair", new Color(.020f, .017f, .016f), null, .04f).SetFloat("_Cull", (float)CullMode.Off);
             Built("leaf_green", null, new Color(.17f, .29f, .09f), .25f).SetFloat("_Cull", (float)CullMode.Off);
             Built("mugwort", null, new Color(.52f, .62f, .44f), .1f).SetFloat("_Cull", (float)CullMode.Off);
             Built("mugwort_tip", null, new Color(.86f, .74f, .46f), .1f);
@@ -149,9 +177,24 @@ namespace Game.EditorTools
             Particle("blade_trail", new Color(1.25f, 1.25f, 1.25f, 1f), true);
             Material("blade_trail").SetFloat("_Cull", (float)CullMode.Off);
             Particle("blood", new Color(.30f, .01f, .01f, .9f), false);
+            Particle("smoke", new Color(1f, 1f, 1f, 1f), false);
+            Particle("snow", new Color(.86f, .90f, 1f, .85f), false);
+            Interface();
             Particle("falling_leaf", new Color(.75f, .22f, .06f, 1f), false);
             AssetDatabase.SaveAssets();
         }
+
+        /// <summary>What is drawn on the screen, not in the world.</summary>
+        private static void Interface()
+        {
+            Material life = Get("life", "Game/UI/LifeSword");
+            life.SetTexture("_MainTex", Paths.Load<Texture2D>(Paths.Textures + "/life.png"));
+            life.SetTexture("_Dark", Paths.Load<Texture2D>(Paths.Textures + "/life_dark.png"));
+            life.SetTexture("_Map", Paths.Load<Texture2D>(Paths.Textures + "/life_map.png"));
+            Get("chart", "Game/UI/Chart");
+        }
+
+        private static bool OnScreen(string name) => name == "mark" || name.StartsWith("found_") || name == "life" || name == "life_dark" || name.StartsWith("chart");
 
         private static bool IsLeaf(string name) => name.StartsWith("spray_") || name.Length > 2 && name[name.Length - 2] == '_' && "1256".IndexOf(name[name.Length - 1]) >= 0;
 

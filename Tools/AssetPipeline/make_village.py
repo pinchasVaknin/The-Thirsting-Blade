@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_house as M
 from make_house import V, KEN, FLOOR, LINTEL, Side, clay_wall, screen, bucket, stone, uneven, publish, picture
 
-M.TILE.update(shingles=(1.5, 1.35), roof_tiles=(1.12, 1.12), lime=(2.4, 2.4), straw=(1.2, 1.2), dark_boards=(1.0, 1.7), sack=(.5, .5))
+M.TILE.update(canvas=(.7, .7), shingles=(1.5, 1.35), roof_tiles=(1.12, 1.12), lime=(2.4, 2.4), straw=(1.2, 1.2), dark_boards=(1.0, 1.7), sack=(.5, .5))
 
 # ---------------------------------------------------------------- roofs and walls
 class Gable:
@@ -433,8 +433,14 @@ def cage_door(h):
     for x in (.02, wide): h.pole([(x, 0, 0), (x, 0, top)], [.022, .021], "old_bamboo", m)
     for z in (.06, .62, top - .05): h.pole([(-.01, 0, z), (wide + .03, 0, z)], [.021, .021], "old_bamboo", m)
     for k in range(1, 6): x = wide * k / 6; h.pole([(x, 0, .01), (x, .004, top)], [.0155, .0145], "old_bamboo", m)
-    h.box((wide - .06, -.055, .55), (wide + .055, -.015, .67), "cast_iron", grain=0)
-    if h.near: h.pole([(wide - .035, -.036, .66), (wide - .035, -.036, .72), (wide + .03, -.036, .72), (wide + .03, -.036, .66)], [.008] * 4, "cast_iron", 6)
+    for x in (wide - .035, wide + .03): h.pole([(x, -.004, .655), (x, -.034, .655)], [.008, .008], "cast_iron", 6)
+
+def cage_lock(h):
+    """The iron lock of the cage, as wide as a hand. Its middle is at 0, the keyhole looks to -y, the bow stands over it."""
+    h.box((-.058, -.020, -.060), (.058, .020, .060), "cast_iron", grain=0); m = 6
+    h.pole([(-.034, 0, .055), (-.034, 0, .092), (-.018, 0, .108), (.018, 0, .108), (.034, 0, .092), (.034, 0, .055)], [.0075] * 6, "cast_iron", m)
+    for z in (-.046, .046): h.box((-.061, -.023, z - .007), (.061, .023, z + .007), "hammer_iron", grain=0)
+    h.pole([(0, -.0195, .006), (0, -.0235, .006)], [.013, .013], "hammer_iron", 10); h.pole([(0, -.022, .006), (0, -.0243, .006)], [.0055, .0055], "charcoal", 8); h.box((-.0025, -.0243, -.010), (.0025, -.0225, .006), "charcoal", grain=0)
 
 def cage_key(h):
     """An iron key as long as a hand, on a loop of rope. It lies on the ground."""
@@ -458,7 +464,93 @@ def mugwort(h):
                     h.face([o + d * long * .10, mid - g * far * fat, tip, mid + g * far * fat], [up] * 4, [(0, 0), (0, 1), (1, 1), (1, 0)], "mugwort", [.1] * 4)
         top = at(1); h.pole([at(.9), top, top + V((0, 0, .10)) + lean * .1], [.013, .017, .003], "mugwort_tip", 5 if h.near else 3)
 
+def trade_goods(h):
+    """What a trader carries: bales and chests stacked against the weather, half under a cloth, a basket, sacks, a barrel. The open side looks to -y."""
+    h.box((-1.30, -.52, .0), (1.05, .62, .07), "boards", grain=0)
+    for i in range(3): bale(h, -.88 + i * .46, .20, .07, 0, .21, .80)
+    for i in range(2): bale(h, -.65 + i * .46, .20, .45, 0, .21, .80)
+    for x0, y0, x1, y1, z0, z1 in ((.42, -.16, 1.02, .44, .07, .55), (.47, -.12, .97, .40, .56, .92)):
+        h.box((x0, y0, z0), (x1, y1, z1), "dark_boards", grain=2)
+        for x in (x0 + .05, x1 - .05): h.box((x - .022, y0 - .008, z0 + .02), (x + .022, y1 + .008, z1 + .008), "cast_iron", grain=0)
+        h.pole([((x0 + x1) / 2 - .07, y0 - .012, z0 + .26), ((x0 + x1) / 2 - .05, y0 - .035, z0 + .20), ((x0 + x1) / 2 + .05, y0 - .035, z0 + .20), ((x0 + x1) / 2 + .07, y0 - .012, z0 + .26)], [.007] * 4, "cast_iron", 5)
+    # The cloth lies over the bales and hangs down behind and at the end.
+    n, m = (14, 12) if h.near else (6, 5)
+    line = [(-.37, .60), (-.31, .77), (-.15, .885), (.20, .905), (.52, .87), (.66, .70), (.72, .40), (.76, .10)]
+    def over(i, k):
+        t = max(0, min(k / m, 1)) * (len(line) - 1); a = min(int(t), len(line) - 2); y, z = V((0, *line[a])).lerp(V((0, *line[a + 1])), t - a)[1:]; x = -1.24 + 1.52 * i / n; end = max(0, (-.98 - x) / .26)
+        return V((x + .03 * math.sin(k * 1.9), y + .018 * math.sin(i * 2.1 + k), z - .33 * end ** 1.5 + .018 * math.sin(i * 1.7) * math.sin(k * 1.3)))
+    cloth_over(h, over, n, m, lambda v: (v.x * 1.4, (v.y + v.z) * 1.4))
+    if h.version < 2:
+        for x in (-.95, -.12): h.pole([over((x + 1.24) / 1.52 * n // 1, k) + V((0, 0, .012)) for k in range(m + 1)], [.009] * (m + 1), "rope", 5)
+        sack(h, -1.58, -.22, 0, .25, .50); sack(h, -1.50, .30, 0, .23, .44); basket(h, -.15, -.85, 0, .24, "persimmon"); basket(h, .44, -.74, 0, .21, "radish")
+        for i, x in enumerate((.60, .78, .93)): h.turned((x, .12, .92), [(.035, 0), (.065, .06), (.06, .13), (.03, .17), (.037, .19), (0, .18)], "glaze" if i % 2 == 0 else "clay", 10)
+    barrel(h, 1.42, .16, 0, .27, .62)
+    h.stop((-1.85, -.50, 0), (1.70, .75, 1.1))
+
+def cloth_over(h, at, n, m, uv, up=V((0, 0, 1))):
+    """A cloth given by at(i, k), round at every corner of its net."""
+    def normal(i, k):
+        v = (at(i + .5, k) - at(i - .5, k)).cross(at(i, k + .5) - at(i, k - .5)).normalized(); return v if v.dot(up) > -.2 else -v
+    for i in range(n):
+        for k in range(m): c = [(i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)]; q = [at(*p) for p in c]; h.face(q, [normal(*p) for p in c], [uv(v) for v in q], "canvas", [0] * 4)
+
+def camp_fire(h):
+    """A fire of a few days: stones, ash, logs, a kettle on three poles, and a log to sit on."""
+    n = 11 if h.near else 7
+    for i in range(n): t = 2 * math.pi * i / n; r = h.rng.uniform(.09, .13); h.turned((math.cos(t) * .46, math.sin(t) * .46, 0), [(r * .9, -.05), (r, .02), (r * .8, .09), (r * .4, .125), (0, .13)], "footing", 7 if h.near else 5)
+    h.turned((0, 0, .0), [(.40, -.02), (.36, .025), (.15, .05), (0, .055)], "ash", 14); h.turned((0, 0, .02), [(.17, 0), (.13, .035), (.06, .06), (0, .065)], "ember", 9)
+    for i in range(5): t = i * 1.26 + .3; h.pole([(math.cos(t) * .38, math.sin(t) * .38, .05), (math.cos(t) * .05, math.sin(t) * .05, .15)], [.042, .036], "charcoal" if i % 2 else "log", 7)
+    for i in range(3): t = i * 2.094 + .5; h.pole([(math.cos(t) * .66, math.sin(t) * .66, -.03), (-math.cos(t) * .05, -math.sin(t) * .05, 1.34)], [.022, .017], "old_bamboo", 6)
+    h.pole([(0, 0, 1.24), (0, 0, .66)], [.005, .005], "cast_iron", 4); h.turned((0, 0, .36), [(.05, 0), (.13, .03), (.155, .10), (.13, .18), (.08, .205), (.02, .225), (0, .25)], "cast_iron", 14 if h.near else 8)
+    h.pole([(-.12, 0, .52), (-.09, 0, .64), (0, 0, .68), (.09, 0, .64), (.12, 0, .52)], [.006] * 5, "cast_iron", 5)
+    h.pole([(-.75, -1.25, .15), (.0, -1.32, .16), (.72, -1.22, .15)], [.16, .165, .15], "log", 10 if h.near else 6)
+    h.stop((-.5, -.5, 0), (.5, .5, 1.2)); h.stop((-.75, -1.45, 0), (.72, -1.1, .5))
+
+def camp_bed(h):
+    """Where he sleeps: a slanting cloth between two poles, straw and a mat under it. The open side looks to -y."""
+    for x in (-1.15, 1.15): h.pole([(x, -.62, -.1), (x, -.55, 1.42)], [.026, .022], "old_bamboo", 7); h.pole([(x, -.55, 1.38), (x * 1.02, -1.25, -.03)], [.006, .006], "rope", 4)
+    h.pole([(-1.35, -.55, 1.38), (1.35, -.55, 1.38)], [.022, .02], "old_bamboo", 7); n, m = (12, 9) if h.near else (5, 4)
+    at = lambda i, k: V((-1.28 + 2.56 * i / n, -.60 + 1.72 * k / m, 1.41 * (1 - k / m) - .16 * math.sin(math.pi * k / m) * (.6 + .4 * math.sin(math.pi * i / n)) + .02 * math.sin(i * 1.9 + k)))
+    cloth_over(h, at, n, m, lambda v: (v.x * 1.4, v.y * 1.4))
+    h.box((-.98, -.42, -.03), (.98, .42, .09), "straw", grain=0); h.pole([(.72, -.30, .15), (.72, .30, .15)], [.09, .09], "noren", 9)
+    h.stop((-1.0, .1, 0), (1.0, 1.0, .8))
+
+def hitch(h):
+    """A rail between two posts, and hay before it."""
+    for x in (-.85, .85): h.pole([(x, 0, -.2), (x, 0, 1.08)], [.05, .042], "timber", 8)
+    h.pole([(-1.05, 0, .95), (1.05, .01, .97)], [.036, .034], "old_bamboo", 8)
+    for i in range(16 if h.near else 7): t = h.rng.uniform(0, 6.3); r = h.rng.uniform(.05, .28); straw_sheaf(h, (math.cos(t) * r, .34 + math.sin(t) * r * .7, .0), (math.cos(t) * (r + .26), .34 + math.sin(t) * (r + .2), h.rng.uniform(.06, .24)), .055)
+    h.stop((-1.05, -.08, 0), (1.05, .08, 1.1))
+
+def school_gate(h):
+    """The gate of the sword school: two heavy posts, a roof of tiles, and stones under it. The leaves are apart (school_leaf). It is passed along y."""
+    g = Gable(-2.55, 2.55, .95, 3.05, .52, .42, .16)
+    for s in (-1, 1):
+        h.beam((s * 1.62, 0, -.1), (s * 1.62, 0, 3.05), .34, .34); h.beam((s * 1.62, .85, -.1), (s * 1.62, .85, 2.55), .20, .20); h.beam((s * 1.62, -.1, 2.15), (s * 1.62, .95, 2.15), .10, .18)
+        h.box((s * 1.62 - .30, -.30, -.12), (s * 1.62 + .30, .30, .10), "footing", grain=0); h.stop((s * 1.62 - .20, -.2, 0), (s * 1.62 + .20, .95, 3.2))
+    h.beam((-2.35, 0, 2.82), (2.35, 0, 2.82), .26, .36)
+    for x in (-1.62, 0, 1.62): h.beam((x, -.95, 3.05), (x, .95, 3.05), .16, .20); h.beam((x, 0, 3.0), (x, 0, 3.42), .14, .14)
+    gable_roof(h, g, "roof_tiles"); h.box((-1.45, -.12, -.10), (1.45, .12, .05), "timber", grain=0)
+
+def school_leaf(h):
+    """One leaf of the gate, hung at x = 0, shut along +x. The bars on its back look to +y: the inside."""
+    wide, top = 1.44, 2.58; n = 6
+    for i in range(n): h.box((wide * i / n + .004, -.035, .07), (wide * (i + 1) / n - .004, .025, top), "dark_boards", grain=2)
+    for z in (.34, 1.22, 2.30): h.box((.0, .025, z - .075), (wide, .10, z + .075), "timber", grain=0)
+    for z in (.34, 2.30): h.box((-.02, -.045, z - .05), (.62, -.033, z + .05), "cast_iron", grain=0); [h.turned((x, -.045, z), [(0, -.02), (.02, 0), (0, .02)], "cast_iron", 6) for x in (.12, .34, .54) if h.near]
+    for z in (1.10, 1.46): h.box((wide - .42, .10, z - .04), (wide - .30, .20, z + .04), "cast_iron", grain=0)
+
+def gate_bar(h): h.beam((-.95, 0, 0), (.95, 0, 0), .10, .13, soft=0)
+
+def school_wall(h):
+    """Three metres of the wall round the school: clay on a foot of stones, white above, tiles on top."""
+    h.box((-1.5, -.20, -.4), (1.5, .20, .42), "footing", grain=0); h.box((-1.5, -.14, .42), (1.5, .14, 1.95), "lime", grain=0)
+    if h.near: [h.box((-1.5, -.147, z - .02), (1.5, .147, z + .02), "timber", grain=0) for z in (.62, 1.80)]
+    gable_roof(h, Gable(-1.5, 1.5, .14, 1.98, .55, .26, .07), "roof_tiles"); h.stop((-1.5, -.2, 0), (1.5, .2, 2.4))
+
 THINGS = {
+    "CageLock": (cage_lock, False, (-.4, -.9, .45)), "TradeGoods": (trade_goods, False, (-2.2, -3.6, 1.8)), "CampFire": (camp_fire, False, (-1.6, -2.9, 1.6)), "CampBed": (camp_bed, False, (-2.4, -3.4, 1.5)), "Hitch": (hitch, False, (-1.8, 2.8, 1.4)),
+    "SchoolGate": (school_gate, False, (-4, -7.5, 1.7)), "SchoolLeaf": (school_leaf, False, (-1.5, 3.6, 1.6)), "GateBar": (gate_bar, False, (-.9, -1.6, .5)), "SchoolWall": (school_wall, False, (-3, -4.5, 1.7)),
     "Cottage0": (lambda h: cottage(h, 4, True, (9, 4, 2)), True, (-5, -12, 1.7)), "Cottage1": (lambda h: cottage(h, 5, False, (2, 8, 6)), True, (6, -12, 1.7)), "Shop": (shop, False, (-4.5, -9.5, 1.7)), "Smithy": (smithy, False, (-4.5, -9.5, 1.7)), "Storehouse": (storehouse, False, (6, -9, 1.7)), "Barn": (barn, False, (-4, -9, 1.7)),
     "Well": (well, False, (-3, -4.5, 1.7)), "VillageGate": (gate, False, (-3.5, -7, 1.7)), "BrushFence": (brush_fence, False, (-1.5, -3, 1.5)), "StrawRack": (rack, False, (-2.5, -4.5, 1.6)), "Cart": (cart, False, (-3, -3.5, 1.7)), "Crops": (crops, False, (-1.5, -3, 1.5)),
     "Stall": (stall, False, (-1.5, -3, 1.5)), "Bench": (bench, False, (-1.6, -2.6, 1.3)), "TeaBowl": (tea_bowl, False, (-.2, -.3, .2)), "Hammer": (hammer, False, (-.5, -.5, .3)),
@@ -468,4 +560,4 @@ THINGS = {
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:
         build, thatched, eye = THINGS[name]; publish(name, build, thatched=thatched)
-        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in list(THINGS)[:6] + ["VillageGate"] else .9))
+        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "VillageGate", "SchoolGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .9))

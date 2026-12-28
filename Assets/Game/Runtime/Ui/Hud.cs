@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace Game
 {
     /// <summary>
-    /// Almost nothing: a small mark where an enemy cut is about to arrive, and darkening edges as you bleed.
-    /// Everything else is read from the bodies.
+    /// Little: Ren's life and breath as a sword, what there is to do and a mark over the place, a small sign where an enemy cut is about to arrive.
+    /// How the other one is doing is read from his body.
     /// </summary>
     public sealed class Hud : MonoBehaviour
     {
@@ -16,10 +16,13 @@ namespace Game
             "Hold left button and sweep to cut in any direction     Quick click  Thrust\n" +
             "Right button  Pull back a cut\n" +
             "WASD  Move     Shift  Run     Space  Dodge\n" +
-            "E  Talk, sit down     R  Draw sword     H  Hide help     Esc  Pause";
+            "E  Talk, sit down     R  Draw sword     M  Map     H  Hide help     Esc  Pause";
 
         [SerializeField] private Combatant player;
         [SerializeField] private Camera view;
+        [SerializeField] private Material life;
+        [SerializeField] private Sprite way;
+        [SerializeField] private Sprite[] found;
 
         private Image _wound, _fade, _mark;
         private float _pain;
@@ -28,6 +31,10 @@ namespace Game
         private Text _tale, _taleBelow;
         private bool _telling;
         private TaskPanel _tasks;
+        private LifeSword _life;
+        private WayMark[] _ways;
+        private FoundCard _found;
+        private readonly StoryPlace[] _goals = new StoryPlace[2];
         private Image _above, _below, _skip;
         private float _film;
 
@@ -50,7 +57,20 @@ namespace Game
         }
 
         /// <summary>What there is to do, at the top left.</summary>
-        public void ToDo(System.Collections.Generic.List<Task> tasks) => _tasks.Set(tasks);
+        public void ToDo(System.Collections.Generic.List<Task> tasks)
+        {
+            _tasks.Set(tasks);
+            for (int i = 0; i < _goals.Length; i++) _goals[i] = i < tasks.Count ? StoryPlace.Find(tasks[i].At) : null;
+        }
+
+        /// <summary>Where it is, for the map; null for nothing.</summary>
+        public System.Collections.Generic.IReadOnlyList<StoryPlace> Goals => _goals;
+
+        /// <summary>What he has just found.</summary>
+        public void Found(params Find[] finds) => _found.Show(finds);
+
+        /// <summary>How far the sword has him, 0..1.</summary>
+        public float Corruption { get; set; }
 
         /// <summary>What the player can do here and now.</summary>
         public void Offer(string what) { if (_offer.text != what) _offer.text = what; }
@@ -75,6 +95,7 @@ namespace Game
         public bool Film { get; set; }
 
         public bool IsDark => _fade.color.a >= 1f;
+        public bool IsClear => _fade.color.a <= 0f;
 
         public void FadeIn() => _fadeGoal = 0f;
         public void FadeOut() => _fadeGoal = 1f;
@@ -97,11 +118,15 @@ namespace Game
             if (_film > 0f) _above.rectTransform.sizeDelta = _below.rectTransform.sizeDelta = new Vector2(0f, Band * Mathf.SmoothStep(0f, 1f, _film));
             _skip.enabled = Skips > .08f;
             if (_skip.enabled) _skip.rectTransform.sizeDelta = new Vector2(300f * Mathf.Clamp01(Skips), 3f);
-            _tasks.Tick(dt, Quiet || Film || GameTime.Paused || _fadeGoal > 0f || _telling || player.Target != null || _speech.text.Length > 0);
+            bool away = Quiet || Film || GameTime.Paused || _fadeGoal > 0f || _telling, busy = away || player.Target != null || _speech.text.Length > 0;
+            _tasks.Tick(dt, busy);
+            _found.Tick(dt, away);
+            for (int i = 0; i < _ways.Length; i++) _ways[i].Tick(dt, _goals[i], view, player.transform.position, away || player.Target != null);
             if (player.Fighter == null) return;
 
             Fighter me = player.Fighter;
-            _help.enabled = Saved.Help && !Quiet && !GameTime.Paused && player.Target == null && _speech.text.Length == 0; // the words of people come first
+            _life.Tick(dt, me, Corruption, away);
+            _help.enabled = Saved.Help && !Quiet && !Film && !GameTime.Paused && player.Target == null && _speech.text.Length == 0; // the words of people come first
             float hurt = 1f - me.Health.Fraction;
             if (hurt > _pain + .01f) _pain = Mathf.Min(1f, hurt + .45f);
             _pain = Mathf.MoveTowards(_pain, hurt, dt * .6f);
@@ -136,6 +161,8 @@ namespace Game
             _mark = Picture(transform, WedgeSprite(), new Vector2(34f, 11f));
             _mark.color = new Color(1f, .90f, .78f, 0f);
 
+            _ways = new[] { new WayMark(transform, way), new WayMark(transform, way) };
+            _life = new LifeSword(transform, life);
             _above = BandAt(1f);
             _below = BandAt(0f);
             _help = Label(Controls, 21, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-36f, 30f), new Vector2(1100f, 200f));
@@ -149,6 +176,7 @@ namespace Game
             _skip.rectTransform.anchorMin = _skip.rectTransform.anchorMax = new Vector2(.5f, 0f);
             _skip.rectTransform.anchoredPosition = new Vector2(0f, 22f);
             _tasks = new TaskPanel(this);
+            _found = new FoundCard(this, HazeSprite(), found);
             _fade = Picture(transform, null, Vector2.zero);
             _fade.color = Color.black;
             Fill(_fade);
@@ -216,6 +244,23 @@ namespace Game
             {
                 float u = (x + .5f) / n * 2f - 1f, v = (y + .5f) / n * 2f - 1f;
                 pixels[y * n + x] = new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.55f, 1.35f, Mathf.Sqrt(u * u + v * v))));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0f, 0f, n, n), Vector2.one * .5f);
+        }
+
+        /// <summary>Solid in the middle, nothing at the edges: a shade behind words.</summary>
+        internal static Sprite HazeSprite()
+        {
+            const int n = 32;
+            var texture = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = Mathf.Abs((x + .5f) / n * 2f - 1f), v = Mathf.Abs((y + .5f) / n * 2f - 1f);
+                pixels[y * n + x] = new Color(1f, 1f, 1f, Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(.45f, 1f, u)) * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(.45f, 1f, v)));
             }
             texture.SetPixels32(pixels);
             texture.Apply();

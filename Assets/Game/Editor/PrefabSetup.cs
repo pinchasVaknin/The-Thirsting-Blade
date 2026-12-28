@@ -40,6 +40,8 @@ namespace Game.EditorTools
             MakeVillager("Smith", body, linen, 1.01f, 2f);
             MakeVillager("Grandmother", body, linen, .86f, 13f);
             MakeVillager("Boy", body, linen, .69f, 0f, child: true);
+            MakeVillager("YoungRen", body, cotton, .88f, 0f);
+            MakeVillager("Shigen", body, cotton, .97f, 0f);
             AssetDatabase.SaveAssets();
             Props.MakeQuilt();
             MakeScenery();
@@ -231,6 +233,9 @@ namespace Game.EditorTools
             Scenery("Bench", .06f, .017f, null);
             foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .073f, .02f, null);
             Scenery("CageCart", .073f, .015f, null);
+            foreach (string thing in new[] { "TradeGoods", "CampFire", "CampBed", "Hitch" }) Scenery(thing, .073f, .015f, null);
+            MakeHorse();
+            foreach (string thing in new[] { "SchoolGate", "SchoolWall", "SchoolLeaf" }) Scenery(thing, .073f, .01f, null);
             Scenery("Mugwort", .054f, .012f, null);
             Scenery("Stall", .067f, .02f, root => { Box(root, new Vector3(.95f, .17f, 0f), new Vector3(.6f, .34f, 1f)); Box(root, new Vector3(-.98f, .2f, 0f), new Vector3(.6f, .4f, 1f)); });
             Scenery("Torii", 0f, .01f, root => { Post(root, -1.97f); Post(root, 1.97f); Box(root, new Vector3(0f, 4.1f, 0f), new Vector3(5.4f, 1.4f, .3f)); });
@@ -239,6 +244,25 @@ namespace Game.EditorTools
             Scenery("Bush", 0f, .035f, null);
             Scenery("Fern", 0f, .045f, null);
             Scenery("GrassTuft", 0f, 0f, null);
+        }
+
+        private static void MakeHorse()
+        {
+            var root = new GameObject("Horse");
+            var child = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/Horse.fbx"), root.transform);
+            PrefabUtility.UnpackPrefabInstance(child, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            if (child.TryGetComponent(out LODGroup imported)) Object.DestroyImmediate(imported);
+            Transform Bone(string name) => child.GetComponentsInChildren<Transform>().First(t => t.name == name);
+            Renderer[] skins = child.GetComponentsInChildren<Renderer>().OrderBy(r => r.name).ToArray();
+            var group = root.AddComponent<LODGroup>();
+            group.fadeMode = LODFadeMode.CrossFade;
+            group.animateCrossFading = true;
+            group.SetLODs(new[] { new LOD(.095f, new[] { skins[0] }), new LOD(.040f, new[] { skins[1] }), new LOD(.012f, new[] { skins[2] }) });
+            group.RecalculateBounds();
+            Paths.Wire(root.AddComponent<Horse>(), ("chest", Bone("Chest")), ("neck", Bone("Neck")), ("head", Bone("Head")), ("ears", new Object[] { Bone("EarL"), Bone("EarR") }),
+                ("tail", new Object[] { Bone("Tail0"), Bone("Tail1"), Bone("Tail2") }), ("skins", skins.Cast<Object>().ToArray()));
+            Box(root, new Vector3(0f, .8f, .1f), new Vector3(.6f, 1.6f, 2.2f));
+            SavePrefab(root, "Horse");
         }
 
         private static void Scenery(string model, float lodSwitch, float cull, System.Action<GameObject> shape)

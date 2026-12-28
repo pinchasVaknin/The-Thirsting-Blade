@@ -15,7 +15,7 @@ Working title. Every name here is a proposal and can change.
 
 **Before the game.** Ren was fourteen, the youngest pupil at the Stillwater School of the sword. One night the eldest student, Seiji, asked him to open the gate and wait beside it. He did not say why. Five people with covered faces went in. Ren heard shouting and ran after them. He came only for the end: Master Shigen lay dead, and the five stood round him. Ren took the master's sword and fled. They shouted after him: "Leave the sword!" He thought they were thieves.
 
-**Beginning.** Ten years later Ren still has the sword. He has never drawn it. He follows a rumour of one of the five to a small village in the Vale. At the clearing outside it a ronin tries to take the sword. Ren draws it for the first time, and kills. Something in the blade wakes up. Tetsuzo, the village smith, sends him north to Raizo, king of the bandits.
+**Beginning.** Ten years later Ren still has the sword. He has never drawn it. He follows a rumour of one of the five to a small village in the Vale. At a camp outside it a ronin tries to take the sword. Ren draws it for the first time, and kills. Something in the blade wakes up. Tetsuzo, the village smith, sends him north to Raizo, king of the bandits.
 
 **Middle.** Ren hunts the students he can name, one region after another: a bandit king, a rich merchant, a commander. Each tells him a piece of a truth he refuses to believe: the master was no longer the master. Each time he kills, Ren grows stronger, and looks less human. On the road he meets Isamu, a man whose own cursed sword has already finished with him. Beaten, Isamu becomes half a man again, begs to die, and warns Ren what revenge does.
 
@@ -161,7 +161,7 @@ The village is home. Ren comes back between chapters, and it changes with what h
 
 | Who | Where | What they became | Why they matter |
 |---|---|---|---|
-| **Jubei**, ronin | The clearing | Raizo pays him to find a sword wrapped in black cloth | The first man Ren kills |
+| **Jubei**, ronin | A trader's camp in the Vale | Raizo pays him to find a sword wrapped in black cloth | The first man Ren kills |
 | **Daikichi**, bandit | The cedar forest | Sota's father, ashamed to go home | Kill him and Ren must face Gohei |
 | **Raizo**, second student | The cedar forest | King of the bandits. Robs the rich, shelters villages Lord Kuga gave up | Loud, warm, strong. Heavy cuts, little guard |
 | **Osen**, third student | The harbour | The richest merchant on the coast. Buys everyone who asks questions | Never where the blade expects her. Feints |
@@ -391,15 +391,34 @@ He wins. The face stays. The hand that holds the sword is his. He cannot live am
 
 **Place:** the Vale as it is. **Time:** one late afternoon, the light the game already has. **Length:** 10 to 15 minutes.
 
-**One change to what exists:** the ronin is not in the clearing when Ren first comes through. He has watched the road for days, but he sleeps and eats at a camp in the woods. The red cloth on Jinbei's stall calls him back.
+**Where Jubei is:** he travels as a trader with a cart, goods and a lame horse, so that nobody asks why he stays. By day he watched the road from the clearing. He sleeps and eats at a camp in the woods, a good walk to the west, where an old cart road ends. When Ren first comes through, he is away. The red cloth on Jinbei's stall calls him back. Sota has made friends with him and runs to tell him about the man with the wrapped sword. So Jubei keeps the boy and waits: he does not run from Ren, he wants him to come.
 
 Lines are short because they stay on screen only as long as they take to read. All conversations are fixed: the player goes on with E and never picks an answer.
 
-### Scene 1: The path
+### Before scene 1: The gate
 Black screen.
 
 > *Ten years ago I opened a gate.*
 
+A winter night at the Stillwater School. Snow lies in the yard and goes on falling. Ren, fourteen, stands at the gate. Behind him somebody speaks whom we do not see:
+
+> **???:** Open the gate. Then wait here.
+
+He lifts the bar and draws the gate open. Five people with covered faces come in out of the dark, one after the other, and pass him without a word. One of them is broad, one is a woman. He waits. From the yard comes the sound of steel, and somebody shouts. He runs.
+
+> **Ren:** Master?
+
+He comes only for the end. Master Shigen lies in the snow, and the five stand round him. His face is the face of an old man asleep. The sword lies beside him, whole and beautiful. Nobody moves. Ren takes it and runs, out through the gate and into the woods.
+
+> **???:** Leave the sword!
+
+Black screen.
+
+> *Ten years later*
+
+*Nothing here may give away what the five know. The player sees what Ren saw, and believes what Ren believes. Hold E to skip it.*
+
+### Scene 1: The path
 The picture comes up on the forest path, between the lanterns. The sword on Ren's hip is wrapped in black cloth. No goal on screen: there is only one path.
 
 - **First torii.** Ren: "They say Raizo's men use this road. One name out of four."
@@ -480,9 +499,9 @@ Ren needs a bed for the night. He can talk to everybody in any order. **When he 
 > **Ume:** I knew this path when it was only a deer track. People come over it hurt, and stay. It is that kind of valley.
 > **Ume:** But if you want to owe me nothing, bring me mugwort. Five plants. My back is older than this house.
 > **Ren:** Where does it grow?
-> **Ume:** At the edge of the trees, east beyond the field. Crush a leaf. If it smells bitter, that is it.
+> **Ume:** In a glade in the woods. Past the field, then along the path east. Crush a leaf. If it smells bitter, that is it.
 
-*The errand. Ren gathers five plants at the eastern edge of the village. Sota runs up to him on the way there. Afterwards the boy runs off through the gate, to tell the man at the clearing, and nobody sees him again.*
+*The errand. The glade lies far out, at the end of a path through the woods. Ren gathers five plants there. Sota runs up to him on the way there. Afterwards the boy runs off through the gate, to tell the man at the clearing, and nobody sees him again.*
 
 Ume, when Ren brings the mugwort
 > **Ren:** Five. They smell bitter.
@@ -524,22 +543,28 @@ Lines of the others now, if asked:
 > **Jinbei:** The clearing? Nobody told him to go there. Nobody told me the boy would go there.
 > **Tetsuzo:** Bring him back. And keep the cloth on it, if you can.
 
+In the clearing there is nobody. Wheel tracks lead from it to the west.
+
+> **Ren:** Wheel tracks. A heavy cart. And small feet beside it, running.
+
 ### Scene 4: Jubei
-The clearing, under the red maple. Jubei stands in the middle. At the edge stands a cart with a bamboo cage on it, and Sota sits in the cage, very still. He sees everything that happens now.
+The camp at the end of the cart road: a fire, bales and chests under a cloth, a horse that rests one leg. Jubei stands in the middle. At the edge stands his cart with a bamboo cage on it, and Sota sits in the cage, very still. He sees everything that happens now.
 
 > **Jubei:** The boy is not hurt. I do not hurt children.
+> **Jubei:** He came to tell me about you. So I knew you would come after him.
 > **Jubei:** He stays in there until I have the sword.
 > **Jubei:** Black cloth. Long hilt. Eleven days I have watched this road for you.
+> **Jubei:** A trader with a lame horse. Nobody asks such a man what he is waiting for.
 > **Jubei:** Put it on the grass and walk on. I will say you never came.
 > **Ren:** Who pays you?
 > **Jubei:** Raizo. He pays well, and he is afraid of it. I never saw him afraid of anything else.
 > **Jubei:** I have a bad shoulder and a warm bed waiting. Do not make me do this.
 
-Ren can walk away. Jubei follows him no further than the edge of the clearing and repeats: "On the grass. Then walk." But if Ren goes back to the village with the sword, this man will come there for it. The story goes on only when Ren faces him here.
+Ren can walk away. Jubei follows him no further than the edge of the camp and repeats: "On the grass. Then walk." But if Ren goes back to the village with the sword, this man will come there for it. The story goes on only when Ren faces him here.
 
 When Ren comes close, Jubei draws. **The black cloth falls from the sword, and Ren draws it for the first time in his life.**
 
-**The duel.** The ronin as he fights now, a little more patient: it is the player's first. If Ren falls, he wakes at the edge of the clearing.
+**The duel.** The ronin as he fights now, a little more patient: it is the player's first. If Ren falls, he wakes at the edge of the camp.
 
 **Jubei always dies.** Ren does not yet know that a man can be spared, and later he will remember it.
 
@@ -551,7 +576,12 @@ After the last cut the sound goes away. **The sword wakes:** the blood drips fro
 
 Nobody. When he looks again, the crack is thin and dark. He puts the sword away quickly. The leaves go on falling. On Jubei's body there is a wooden token burned with a wheel, and the key to the cage.
 
-Ren opens the cage.
+What Ren sees when he takes them (their names and a line each, on the screen for a moment):
+
+- **Key to the cage.** Iron, on a loop of rope. It hung on Jubei's belt.
+- **Wooden token.** A wheel is burned into it, like a mark of ownership. Tetsuzo may know whose.
+
+Ren takes both. The key turns in the lock, the lock falls into the grass, and he draws the door open with his other hand.
 
 > **Ren:** Sota. Go home.
 > **Sota:** But...
@@ -618,9 +648,13 @@ Morning. Sota sits outside with a stick across his knees, wrapped in a black rag
 | Ronin appears only in scene 4, talks first, stays dead (today he comes back to life when the player goes far away) | SMALL |
 | Sota sits in the cage and runs home when it is opened; Ume waits in the square | SMALL |
 | What to do next, at the top left of the screen | SMALL |
-| Mugwort at the edge of the trees, to be gathered | SMALL |
+| Mugwort in a glade in the woods, to be gathered | SMALL |
 | Cart with a bamboo cage, its door, a key | SMALL |
-| After a defeat, wake at the clearing and not at the start of the path | SMALL |
+| The night at the gate: school in the snow, young Ren, the master, five covered faces | SMALL |
+| Camp of a trader: goods, fire, horse, a cart road through the woods | SMALL |
+| Map that opens as Ren explores; a mark where the next task is | SMALL |
+| Life and stamina as a sword, which turns as Mukuro turns | SMALL |
+| After a defeat, wake at the camp and not at the start of the path | SMALL |
 | Black cloth on the sword, which falls | SMALL |
 | The sword wakes: a crack with red light, blood that runs into it (stage 1 of the sword) | SMALL |
 | The voice, a red ring in Ren's eyes | SMALL |

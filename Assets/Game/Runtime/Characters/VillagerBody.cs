@@ -51,6 +51,10 @@ namespace Game
         public Activity Activity { get; set; }
         /// <summary>0 on the feet, 1 all the way down at the activity.</summary>
         public float Down { get; set; }
+        /// <summary>The story lets him do something with his body, instead of an activity, as far as <see cref="Given"/> says.</summary>
+        public Posture? Does { get; set; }
+        /// <summary>How much of standing at ease is gone for it, 0..1.</summary>
+        public float Given { get; set; }
         /// <summary>How thick a cushion or mattress lies there, metres.</summary>
         public float Softness { get; set; }
         /// <summary>Somebody the head follows; null looks ahead.</summary>
@@ -166,7 +170,7 @@ namespace Game
                 _skirt.enabled = !_hidden;
                 _skirt.Coarse = _far > 9f;
             }
-            return seen && posed;
+            return posed; // whoever goes out of sight is posed once more, or the standing pose of the Animator would be what is kept
         }
 
         private static bool Behind(Vector3 eye, Vector3 place) => Physics.Linecast(eye, place, Layers.Scenery, QueryTriggerInteraction.Ignore);
@@ -204,13 +208,14 @@ namespace Game
         {
             Quaternion facing = transform.rotation;
             Posture seat = Posture.At(Activity, Down, _time, _talks, out float seated, _attends).Raised(Softness);
+            if (Does.HasValue) (seat, seated) = (Does.Value, Given);
             _legs.Seat = seat;
             _legs.Seated = seated;
             if (_skirt != null)
             {
                 bool sleeps = Activity == Activity.Sleep;
                 _skirt.Lap = sleeps || Activity == Activity.Rest || Activity == Activity.Captive ? Lap.CrossLegged : Lap.Kneeling;
-                _skirt.Seated = Activity == Activity.Field || Activity == Activity.Forge ? 0f : sleeps ? seated * Mathf.InverseLerp(.62f, .46f, Down) : seated;
+                _skirt.Seated = Does.HasValue || Activity == Activity.Field || Activity == Activity.Forge ? 0f : sleeps ? seated * Mathf.InverseLerp(.62f, .46f, Down) : seated;
                 _skirt.Quilt = sleeps ? Quilt : null;
                 _skirt.Resting = sleeps && Down >= 1f;
                 _skirt.Raised = Softness / animator.transform.lossyScale.y;

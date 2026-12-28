@@ -125,6 +125,45 @@ namespace Game
             return p;
         }
 
+        /// <summary>
+        /// Opens the lock of the cage and draws the door open: the course of <see cref="Game.Core.Unlocking"/>. The right hand has the key, the left one takes the door.
+        /// </summary>
+        /// <param name="hole">The keyhole, seen from him.</param>
+        /// <param name="edge">Where the left hand takes the door, seen from him; it moves with the door.</param>
+        public static Posture Unlocking(float progress, Vector3 hole, Vector3 edge)
+        {
+            Posture p = Upright;
+            p.LeftCurl = .3f;
+            float shown = Rises(progress, 0f, Core.Unlocking.Shows), near = Rises(progress, Core.Unlocking.Shows, Core.Unlocking.In - .06f), into = Rises(progress, Core.Unlocking.In - .06f, Core.Unlocking.In), turned = Core.Unlocking.Key(progress);
+            float off = Rises(progress, Core.Unlocking.Turned + .02f, Core.Unlocking.Turned + .12f), takes = Between(progress, Core.Unlocking.Turned + .02f, Core.Unlocking.Grips, Core.Unlocking.LetsGo - .01f, Core.Unlocking.LetsGo + .10f), draws = Rises(progress, Core.Unlocking.Pulls, Core.Unlocking.LetsGo);
+            Vector3 fold = new Vector3(-.01f, 1.17f, .185f), light = new Vector3(.10f, 1.22f, .32f), wrist = hole + new Vector3(.055f, -.035f, -.185f);
+            Vector3 right = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(fold, light, shown), wrist + new Vector3(.015f, 0f, -.055f), near), wrist, into);
+            Vector3 elbow = new Vector3(.75f, -.65f, -.35f);
+            p.RightHand = Limb.Lerp(Hand(right.x, right.y, right.z, elbow, Mathf.Lerp(-35f, 38f, turned)), Hand(.24f, .86f, .12f, new Vector3(.7f, 0f, -.8f)), off);
+            p.RightCurl = Mathf.Lerp(.85f, .3f, Rises(progress, Core.Unlocking.Turned, Core.Unlocking.Turned + .04f));
+            p.LeftHand = Limb.Lerp(p.LeftHand, Hand(edge.x - .02f, edge.y - .02f, edge.z - .085f, new Vector3(-.7f, -.6f, -.4f), -12f), takes);
+            p.LeftCurl = Mathf.Lerp(.3f, .8f, takes * Rises(progress, Core.Unlocking.Grips - .04f, Core.Unlocking.Grips));
+            float bent = near * (1f - off);
+            p.ChestPitch += 9f * bent - 3f * draws * takes;
+            p.HeadPitch = Mathf.Lerp(26f, 8f, off);
+            p.HipsPitch += 3f * bent;
+            p.Hips += new Vector3(-.015f * takes, 0f, -.035f * draws * takes);
+            return p;
+        }
+
+        private static float Rises(float t, float from, float to) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, t));
+
+        /// <summary>Stands before a gate, both hands under its bar, and lifts it: 0 the bar lies, 1 it is off.</summary>
+        public static Posture LiftsABar(float up)
+        {
+            Posture p = Upright;
+            (p.ChestPitch, p.HeadPitch, p.LeftCurl, p.RightCurl) = (Mathf.Lerp(12f, 2f, up), Mathf.Lerp(14f, 2f, up), .75f, .75f);
+            float y = Mathf.Lerp(1.37f, 1.62f, up), z = Mathf.Lerp(.40f, .34f, up);
+            p.LeftHand = Hand(-.27f, y, z, new Vector3(-.7f, -.8f, -.2f), 60f);
+            p.RightHand = Hand(.27f, y, z, new Vector3(.7f, -.8f, -.2f), 60f);
+            return p;
+        }
+
         /// <summary>At the anvil: the left hand holds the hot steel, the right one the hammer.</summary>
         public static readonly Posture AtTheAnvil = new Posture
         {

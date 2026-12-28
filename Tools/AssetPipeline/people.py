@@ -75,4 +75,19 @@ PEOPLE = {
         face={"neck-scale-vert-incr": .4, "neck-scale-horiz-incr": .6, "neck-scale-depth-incr": .3, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6, "head-round": .5, "hip-scale-horiz-decr": 1.0, "measure-hips-circ-decr": .8, "head-age-incr": .9, "l-eye-bag-incr": .7, "r-eye-bag-incr": .7, "l-eye-height2-decr": .35, "r-eye-height2-decr": .35, "eyebrows-angle-up": .5,
               "mouth-angles-up": .5, "mouth-laugh-lines-in": .8, "mouth-upperlip-volume-decr": .4, "mouth-scale-horiz-decr": .2, "nose-width2-incr": .25, "chin-width-decr": .2},
         skin="old_asian_female", hair="ponytail01", brows="eyebrow006", hair_tint=(1.25, 1.22, 1.2), skin_tint=(.93, .88, .82), outfit=dict(cuff=1.02, sleeve=.56, hem=.03, flare=.55)),
+
+    # ---- the night at the gate ----
+    # Ren at fourteen: the bones of the face he will have, still soft. Like the boy he is made of proportions; his prefab is about .88 as large.
+    "YoungRen": dict(
+        build=dict(age=.31, muscle=.50, weight=.44, height=.46, race=dict(asian=.8, caucasian=.2, african=0.0)), flesh=.35,
+        face={"head-scale-horiz-incr": .28, "head-scale-vert-incr": .16, "head-scale-depth-incr": .28, "head-trans-up": .3, "neck-scale-vert-incr": .3, "head-square": .1, "chin-width-incr": .1, "eyebrows-trans-down": .15, "eyebrows-angle-down": .2, "nose-hump-incr": .1, "nose-scale-vert-incr": .05,
+              "l-cheek-bones-incr": .25, "r-cheek-bones-incr": .25, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6, "l-eye-scale-incr": .2, "r-eye-scale-incr": .2},
+        skin="young_asian_male", hair="ponytail01", brows="eyebrow001", skin_tint=(.96, .90, .85), outfit=dict(cuff=1.02, sleeve=.48, hem=.03, flare=.80)),
+
+    # Master Shigen: old and lean, white hair tied back, a face at rest. Nothing on him says what he was.
+    "Shigen": dict(
+        build=dict(age=.95, muscle=.62, weight=.38, race=dict(asian=.95, caucasian=.05, african=0.0)),
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-rectangular": .5, "head-age-incr": .7, "l-cheek-volume-decr": .6, "r-cheek-volume-decr": .6, "l-cheek-bones-incr": .7, "r-cheek-bones-incr": .7, "nose-hump-incr": .4, "nose-scale-vert-incr": .3,
+              "chin-prominent-incr": .3, "forehead-scale-vert-incr": .3, "l-eye-height2-decr": .4, "r-eye-height2-decr": .4, "eyebrows-angle-up": .2, "mouth-upperlip-volume-decr": .5, "mouth-lowerlip-volume-decr": .4},
+        skin="old_asian_male", hair="ponytail01", brows="eyebrow009", hair_tint=(2.7, 2.65, 2.6), skin_tint=(.95, .93, .90), outfit=dict(cuff=1.08, sleeve=.60, hem=.015, flare=.95)),
 }

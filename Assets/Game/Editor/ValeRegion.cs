@@ -33,14 +33,17 @@ namespace Game.EditorTools
             PlaceNature();
             PlaceRonin();
             Fence();
+            StoryPlaces.SetCamp(OnGround);
             Bake();
-            Inhabitants.Settle(OnGround, OnGround(Clearing.x, Clearing.y));
+            Inhabitants.Settle(OnGround, OnGround(Trails.Camp.x, Trails.Camp.y));
             StoryPlaces.Set(OnGround, PathX, Clearing);
+            Chart.Draw(_terrain, p => Mathf.Min(PathDistance(p.x, p.y), Village.StreetDistance(p.x, p.y)));
             string path = $"{Paths.Scenes}/{SceneName}.unity";
             EditorSceneManager.SaveScene(scene, path);
 
             var region = ScriptableObject.CreateInstance<RegionDefinition>();
             region.sceneName = SceneName;
+            Chart.Describe(region, Clearing, PathX);
             Paths.Save(region, DefinitionPath);
         }
 
@@ -62,7 +65,7 @@ namespace Game.EditorTools
         {
             float rolling = Mathf.PerlinNoise(x * .014f + 40f, z * .014f + 40f) * 5f;
             float bumps = (Mathf.PerlinNoise(x * .06f + 9f, z * .06f) - .5f) * 2.4f + (Mathf.PerlinNoise(x * .19f, z * .19f + 5f) - .5f) * .5f;
-            float open = Mathf.Min(Mathf.Min(PathDistance(x, z), Village.StreetDistance(x, z)), Mathf.Max(0f, Vector2.Distance(new Vector2(x, z), Clearing) - 8f));
+            float open = Mathf.Min(Mathf.Min(PathDistance(x, z), Mathf.Min(Village.StreetDistance(x, z), Trails.Distance(x, z))), Mathf.Max(0f, Vector2.Distance(new Vector2(x, z), Clearing) - 8f));
             float h = 4f + rolling + bumps * Mathf.SmoothStep(.05f, 1f, open / 10f) - .12f * (1f - Mathf.SmoothStep(0f, 1f, open / 1.6f));
             float rim = Mathf.InverseLerp(66f, 100f, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)));
             return h + 17f * rim * rim * (1f + .5f * Mathf.PerlinNoise(x * .04f, z * .04f + 70f));
@@ -94,7 +97,7 @@ namespace Game.EditorTools
                 float path = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(1.1f, 2.3f, PathDistance(x, z) + ragged));
                 float worn = .75f * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(4f, 8.5f, Vector2.Distance(new Vector2(x, z), Clearing) + ragged * 2f));
                 float yard = Village.Worn(x, z, ragged);
-                float dirt = Mathf.Max(path, worn, yard);
+                float dirt = Mathf.Max(Mathf.Max(path, worn), Mathf.Max(yard, Trails.Worn(x, z, ragged)));
                 float rock = Mathf.InverseLerp(30f, 42f, data.GetSteepness(i / (a - 1f), j / (a - 1f)));
                 float forest = Mathf.Clamp01(Mathf.PerlinNoise(x * .05f + 3f, z * .05f + 8f) * 1.7f - .45f) * .85f;
                 float left = 1f - dirt;
@@ -165,8 +168,8 @@ namespace Game.EditorTools
 
         private static void PlaceNature()
         {
-            Scatter(new[] { "Bamboo0", "Bamboo1" }, 95, 1.5f, .8f, 1.25f, (x, z) => { float d = PathDistance(x, z); return z > -52f && z < -8f && d > 3.4f && d < 17f; });
-            Scatter(PrefabSetup.Maples, 26, 4.5f, .85f, 1.25f, (x, z) => PathDistance(x, z) > 5.5f && z > -5f && Vector2.Distance(new Vector2(x, z), Clearing) < 48f && Open(x, z, 2f));
+            Scatter(new[] { "Bamboo0", "Bamboo1" }, 95, 1.5f, .8f, 1.25f, (x, z) => { float d = PathDistance(x, z); return z > -52f && z < -8f && d > 3.4f && d < 17f && Trails.IsOutside(x, z, 2f); });
+            Scatter(PrefabSetup.Maples, 26, 4.5f, .85f, 1.25f, (x, z) => PathDistance(x, z) > 5.5f && z > -5f && (Vector2.Distance(new Vector2(x, z), Clearing) < 48f || Vector2.Distance(new Vector2(x, z), Trails.Glade) < 17f) && Open(x, z, 2f));
             Scatter(PrefabSetup.Pines, 330, 3.6f, .85f, 1.3f, (x, z) => PathDistance(x, z) > 6f && Open(x, z, 4f));
             Scatter(new[] { "Rock0", "Rock1", "Rock2" }, 34, 2.4f, .35f, 1.4f, (x, z) => PathDistance(x, z) > 3.2f && Open(x, z, 1f));
             Scatter(new[] { "Fern", "Bush", "Fern" }, 170, 1.4f, .5f, .95f, (x, z) => PathDistance(x, z) > 2.7f && Open(x, z, 0f) && Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < 72f);
@@ -175,7 +178,7 @@ namespace Game.EditorTools
         private static bool Open(float x, float z, float margin)
         {
             var p = new Vector2(x, z);
-            return Vector2.Distance(p, Clearing) > 9.5f + margin && Village.IsOutside(x, z, margin);
+            return Vector2.Distance(p, Clearing) > 9.5f + margin && Village.IsOutside(x, z, margin) && Trails.IsOutside(x, z, margin);
         }
 
         private static void Scatter(string[] prefabs, int count, float spacing, float minScale, float maxScale, System.Func<float, float, bool> allowed)
@@ -217,9 +220,9 @@ namespace Game.EditorTools
         private static void PlaceRonin()
         {
             var ronin = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>(Paths.Prefabs + "/Ronin.prefab"));
-            ronin.transform.SetPositionAndRotation(OnGround(Clearing.x, Clearing.y) + Vector3.up * .05f, Quaternion.Euler(0f, 160f, 0f));
+            ronin.transform.SetPositionAndRotation(OnGround(Trails.Camp.x + 1f, Trails.Camp.y) + Vector3.up * .05f, Quaternion.Euler(0f, 80f, 0f));
             var stops = new Object[3];
-            Vector2[] at = { Clearing, Clearing + new Vector2(-3f, 5f), Clearing + new Vector2(3.5f, 3f) };
+            Vector2[] at = { Trails.Camp + new Vector2(1f, 0f), Trails.Camp + new Vector2(-1.5f, 2.5f), Trails.Camp + new Vector2(3.5f, 2.5f) };
             for (int i = 0; i < stops.Length; i++)
             {
                 Transform stop = new GameObject("Ronin stop " + i).transform;

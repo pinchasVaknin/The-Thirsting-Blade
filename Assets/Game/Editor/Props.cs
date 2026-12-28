@@ -44,7 +44,7 @@ namespace Game.EditorTools
 
         public static void MakePrefabs()
         {
-            foreach (string name in new[] { "TeaBowl", "Hammer", "Token", "RedCloth", "WrappedStick", "CageDoor", "CageKey" })
+            foreach (string name in new[] { "TeaBowl", "Hammer", "Token", "RedCloth", "WrappedStick", "CageDoor", "CageKey", "CageLock", "GateBar" })
             {
                 var root = new GameObject(name);
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/{name}.fbx"), root.transform);

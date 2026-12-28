@@ -12,6 +12,10 @@ namespace Game.Core
         public const string Dream = "A gate. A boy's hands on the bar. Somebody says: wait here.\nI waited.";
         public const string Title = "THE BLACK CLOTH", TitleBelow = "End of the first chapter";
         public const string Voice = "At last.", AnswerToVoice = "... Who is there?";
+        public const string TenYearsLater = "Ten years later";
+        /// <summary>The night at the gate, before everything: whose voice it is Ren knows, the player does not yet.</summary>
+        public const string OpenTheGate = "Open the gate. Then wait here.", LeaveTheSword = "Leave the sword!", Master = "Master?";
+        public const string TheTracks = "Wheel tracks. A heavy cart. And small feet beside it, running.";
         public const string JubeiInsists = "On the grass. Then walk.";
 
         /// <summary>What Ren says to himself where the path passes something.</summary>
@@ -81,7 +85,7 @@ Ren: Have you always lived here?
 Ume: I knew this path when it was only a deer track. People come over it hurt, and stay. It is that kind of valley.
 Ume: But if you want to owe me nothing, bring me mugwort. Five plants. My back is older than this house.
 Ren: Where does it grow?
-Ume: At the edge of the trees, east beyond the field. Crush a leaf. If it smells bitter, that is it.",
+Ume: In a glade in the woods. Past the field, then along the path east. Crush a leaf. If it smells bitter, that is it.",
             ["Tetsuzo"] = @"Ren: The grandmother says you could mend a scabbard.
 Tetsuzo: Hoes and sickles, mostly. Nobody here needs a sword. I hope it stays that way.
 Tetsuzo: Put it down there. No. Leave the cloth on.
@@ -151,8 +155,10 @@ Tetsuzo: I have mended your scabbard. I do not like to see my work wasted.",
 
         /// <summary>Scene 4: what is said between the two men.</summary>
         public const string JubeiSpeaks = @"Jubei: The boy is not hurt. I do not hurt children.
+Jubei: He came to tell me about you. So I knew you would come after him.
 Jubei: He stays in there until I have the sword.
 Jubei: Black cloth. Long hilt. Eleven days I have watched this road for you.
+Jubei: A trader with a lame horse. Nobody asks such a man what he is waiting for.
 Jubei: Put it on the grass and walk on. I will say you never came.
 Ren: Who pays you?
 Jubei: Raizo. He pays well, and he is afraid of it. I never saw him afraid of anything else.

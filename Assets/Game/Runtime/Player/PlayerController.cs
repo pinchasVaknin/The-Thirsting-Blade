@@ -74,6 +74,38 @@ namespace Game
             return true;
         }
 
+        /// <summary>He does something with his hands at a place: opens a lock, bars a gate.</summary>
+        public bool Works => _work != null && _work.Going;
+        private Handwork _work;
+        private Vector3 _stand, _toward;
+        private System.Func<Posture> _pose;
+        private System.Func<float> _given;
+
+        /// <param name="stand">Where he stands while he does it.</param>
+        /// <param name="toward">Where he looks.</param>
+        /// <param name="pose">Asked every frame: how he holds himself.</param>
+        /// <param name="given">Asked every frame: how much of standing at ease is gone.</param>
+        public bool Work(Handwork work, Vector3 stand, Vector3 toward, System.Func<Posture> pose, System.Func<float> given)
+        {
+            if (Works || _picking.Going || _sitting.Going || _self.Target != null || !_self.Fighter.CanAct) return false;
+            (_work, _stand, _toward, _pose, _given) = (work, stand, Vector3.ProjectOnPlane(toward, Vector3.up), pose, given);
+            _self.SwordDrawn = false;
+            _work.Begin();
+            return true;
+        }
+
+        private void DoWork()
+        {
+            Vector3 to = _stand - transform.position;
+            to.y = 0f;
+            bool begun = _work.Progress > 0f, there = to.magnitude < .035f;
+            _self.Motor.Move(begun || there ? Vector3.zero : Vector3.ClampMagnitude(to * 4f, 1.3f));
+            _self.Motor.Face(!begun && to.magnitude > .5f ? to : _toward);
+            _work.Tick(Time.deltaTime, there && Vector3.Angle(transform.forward, _toward) < 3f && _body.Sheathed && _self.Motor.Velocity.magnitude < .1f);
+            _body.Bends = _work.Going ? _pose() : (Posture?)null;
+            _body.Seated = _work.Going ? _given() : 0f;
+        }
+
         public void UseInput(IPlayerIntentSource source) => _input = source;
 
         private void Awake()
@@ -90,7 +122,8 @@ namespace Game
             HoldsTalk = intent.HoldsTalk;
             Fighter fighter = _self.Fighter;
             if (fighter.IsDead) { _sitting.Rise(true); Sit(); }
-            if (GameTime.Paused || fighter.IsDead || StandsStill && !_sitting.Going) { _self.Motor.Move(Vector3.zero); return; }
+            if (!Works && _work != null) { _work = null; _body.Bends = null; _body.Seated = 0f; } // left out from outside
+            if (GameTime.Paused || fighter.IsDead || StandsStill && !_sitting.Going && !Works) { _self.Motor.Move(Vector3.zero); return; }
 
             if (cameraRig.InSnapshot)
             {
@@ -99,6 +132,7 @@ namespace Game
                 return;
             }
 
+            if (Works) { DoWork(); return; }
             ChooseTarget();
             bool converses = Partner != null && _self.Target == null;
             if (_self.Target == null && !converses) cameraRig.Turn(intent.Look);
