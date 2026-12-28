@@ -93,24 +93,55 @@ namespace Game.Tests
         }
 
         [Test]
-        public void AConversation_SaysEverything_ThenGoodbye_AndCanStartAgain()
+        public void WhomTheStorySends_GoesThere_AndStaysUntilLetGo()
         {
-            var talk = new Conversation("Hello", new[] { "One", "Two" }, "Bye");
-            Assert.That(new[] { talk.Next(), talk.Next() }, Is.EqualTo(new[] { "One", "Two" }));
-            Assert.That(talk.Going);
-            Assert.That(talk.Next(), Is.EqualTo("Bye"));
-            Assert.That(talk.Going, Is.False);
-            Assert.That(talk.Next(), Is.EqualTo("One"));
+            var day = new VillagerDay(Places(Activity.Rest, Activity.Field, Activity.Stand), 1, 0, 2);
+            var seen = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < 6000; i++) { day.Tick(.1f, true, false); seen.Add(day.Index); }
+            Assert.That(seen, Is.EquivalentTo(new[] { 0, 1 }), "nobody goes to a place of the story by himself");
+            day.Send(2);
+            Run(day, 30f);
+            Assert.That(day.Index, Is.EqualTo(2));
+            Run(day, 900f);
+            Assert.That(day.Index, Is.EqualTo(2));
+            day.LetGo();
+            Run(day, 60f);
+            Assert.That(day.Index, Is.LessThan(2));
         }
 
         [Test]
-        public void WhoWalksAway_HearsTheNextThingLater()
+        public void WhoIsPutSomewhere_IsThereAtOnce_AndLeavesTheOldPlaceFree()
         {
-            var talk = new Conversation("Hello", new[] { "One", "Two" }, "Bye");
-            talk.Next();
-            talk.BreakOff();
-            Assert.That(talk.Going, Is.False);
-            Assert.That(talk.Next(), Is.EqualTo("Two"));
+            Place[] places = Places(Activity.Tea, Activity.Stand);
+            var day = new VillagerDay(places, 1, 0, 1);
+            day.PutAt(1);
+            Assert.That((day.Index, day.State, day.Settled), Is.EqualTo((1, DayState.Busy, 1f)));
+            Assert.That(places[0].IsFreeFor(this));
+        }
+
+        [Test]
+        public void ARemark_WaitsUntilTheOthersAreSilent_ButNotForWhoHasGone()
+        {
+            var mind = new Curiosity();
+            mind.Tick(.1f, 2f);
+            mind.Tick(.1f, 2f);
+            Assert.That(mind.WantsToRemark);
+            mind.HasRemarked();
+            mind.Tick(.1f, 2f);
+            Assert.That(mind.WantsToRemark, Is.False);
+            mind.Tick(.1f, 20f);
+            mind.Tick(.1f, 2f);
+            Assert.That(mind.WantsToRemark);
+            mind.Tick(.1f, 9f);
+            Assert.That(mind.WantsToRemark, Is.False);
+        }
+
+        [Test]
+        public void TheWary_StopFurtherAway()
+        {
+            var mind = new Curiosity { Wary = true };
+            mind.Tick(.1f, 4f);
+            Assert.That(mind.JustMet);
         }
     }
 }

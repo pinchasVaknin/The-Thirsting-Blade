@@ -132,6 +132,7 @@ namespace Game
                     return p;
                 }
                 case Activity.Rest: return Speaking(CrossLegged, time, talks);
+                case Activity.Perch: return Speaking(OnABench, time, talks);
                 case Activity.Sell: return Speaking(Kneeling, time, talks);
                 case Activity.Tea: return MakingTea(time, talks);
                 case Activity.Field: return Weeding(time);

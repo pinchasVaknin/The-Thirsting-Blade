@@ -13,17 +13,16 @@ namespace Game
         private const float Near = .5f, There = .05f;
 
         [SerializeField] private string personName = "Villager";
-        [SerializeField] private string greeting = "";
-        [SerializeField, TextArea] private string[] lines = new string[0];
-        [SerializeField] private string farewell = "";
         [SerializeField] private float walkSpeed = 1.1f;
         [SerializeField, Tooltip("How a child gets from one game to the next.")] private float playSpeed = 3.1f;
         [SerializeField] private VillageSpot[] day = new VillageSpot[0];
+        [SerializeField, Tooltip("Places where only the story sends them.")] private VillageSpot[] story = new VillageSpot[0];
         [SerializeField] private GameObject bowl, hammer;
 
         public static readonly List<VillagerMind> All = new List<VillagerMind>();
         private static readonly Vector3[] Corners = new Vector3[48];
 
+        private VillageSpot[] _places;
         private VillagerBody _body;
         private CharacterMotor _motor;
         private VillagerDay _day;
@@ -36,13 +35,25 @@ namespace Game
 
         public string Name => personName;
         public string Offer { get; private set; }
-        public Conversation Talk { get; private set; }
+        /// <summary>Said to whoever comes near; may be empty.</summary>
+        public string Remark { get; set; } = "";
+        /// <summary>What there is to talk about in this scene; null for nothing.</summary>
+        public Dialogue Talk { get; set; }
+        public bool HasMuchToSay => Talk != null && !Talk.Over;
+        /// <summary>They begin to speak themselves as soon as the player is near.</summary>
+        public bool Calls { get; set; }
+        /// <summary>In a hurry: they run.</summary>
+        public bool Runs { get; set; }
+        public bool Wary { get => _curiosity.Wary; set { _curiosity.Wary = value; _curiosity.Forget(); } }
+        /// <summary>How near the player must be to be spoken to.</summary>
+        public float Hears => Wary ? Curiosity.StepsBack + .3f : Dialogue.Hears;
         public VillagerDay Day => _day;
-        public VillageSpot Spot => day[_day.Index];
+        public VillageSpot Spot => _places[_day.Index];
         /// <summary>The director of conversations keeps them here while there is something to say.</summary>
         public bool Held { get; set; }
         public bool Speaks { set => _body.Talks = value; }
-        public bool JustMet => _curiosity.JustMet;
+        public bool WantsToRemark => _curiosity.WantsToRemark;
+        public void HasRemarked() => _curiosity.HasRemarked();
         public bool CanTalk => isActiveAndEnabled && !(_day.Activity == Activity.Sleep && _day.State != DayState.Walking);
         public Vector3 Head => transform.position + Vector3.up * (_day.Settled > .5f && _day.Activity != Activity.Field && _day.Activity != Activity.Forge ? 1.05f : 1.65f);
 
@@ -61,17 +72,61 @@ namespace Game
             _motor = GetComponent<CharacterMotor>();
             _path = new NavMeshPath();
             Offer = $"E  Talk to {personName}";
-            Talk = new Conversation(greeting, lines, farewell);
-            _day = new VillagerDay(System.Array.ConvertAll(day, spot => spot.Place), personName.Length * 7 + day.Length + (int)(walkSpeed * 100f));
+            _places = new VillageSpot[day.Length + story.Length];
+            day.CopyTo(_places, 0);
+            story.CopyTo(_places, day.Length);
+            _day = new VillagerDay(System.Array.ConvertAll(_places, spot => spot.Place), personName.Length * 7 + day.Length + (int)(walkSpeed * 100f), 0, day.Length);
+            Speak(Scene.Village);
             _was = _day.State;
             if (bowl != null) (_body.Bowl = Instantiate(bowl, transform).transform).gameObject.SetActive(false);
             if (hammer != null) (_body.Hammer = Instantiate(hammer, transform).transform).gameObject.SetActive(false);
         }
 
+        /// <summary>From now on they say what belongs to this scene.</summary>
+        public void Speak(Scene scene)
+        {
+            Remark = BlackClothWords.Remark(scene, personName);
+            Talk = BlackClothWords.Talk(scene, personName);
+            _curiosity.Forget();
+        }
+
+        /// <summary>The story sends them to a place, where they stay.</summary>
+        /// <param name="there">They are there at once: only while nobody looks.</param>
+        public void Send(string place, bool there = false)
+        {
+            int at = System.Array.FindIndex(_places, spot => spot.Called == place);
+            if (at < 0) throw new System.ArgumentException($"{personName} knows no place '{place}'");
+            if (!there) { _day.Send(at); return; }
+            if (_day.Activity == Activity.Sleep) Spot.Cover(0f);
+            _day.PutAt(at);
+            _was = _day.State;
+            Stand();
+        }
+
+        public void LetGo() => _day.LetGo();
+
+        private bool InTheAir => _day.Activity == Activity.Perch && _day.State != DayState.Walking;
+
+        private void Stand()
+        {
+            _motor.Teleport(Spot.transform.position + Vector3.up * (InTheAir ? 0f : .03f), Spot.transform.rotation);
+            _motor.SetSolid(!InTheAir);
+        }
+
+        /// <summary>From a high seat down to the ground before it, in one hop.</summary>
+        private void SlideOff(float left)
+        {
+            Transform seat = Spot.transform;
+            Vector3 from = seat.position, ahead = from + seat.forward * 1.5f;
+            if (NavMesh.SamplePosition(ahead, out NavMeshHit ground, 2.5f, NavMesh.AllAreas)) ahead = ground.position;
+            float gone = Mathf.SmoothStep(0f, 1f, 1f - left);
+            _motor.Teleport(Vector3.Lerp(from, ahead, gone) + Vector3.up * (.5f * gone * (1f - gone) + .03f * gone), seat.rotation);
+        }
+
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
 
-        private void Start() => _motor.Teleport(Spot.transform.position + Vector3.up * .03f, Spot.transform.rotation);
+        private void Start() => Stand();
 
         public void Bow() => _body.Bow();
 
@@ -87,9 +142,10 @@ namespace Game
             if (walking && held && Stranger != null) _motor.Face(Stranger.position - transform.position);
 
             _day.Tick(dt, walking && HasArrived(), held);
+            if (InTheAir && _day.State == DayState.Rising) SlideOff(_day.Settled);
             if (_day.State != _was)
             {
-                if (_day.State == DayState.Walking) SetOut();
+                if (_day.State == DayState.Walking) { _motor.SetSolid(true); SetOut(); }
                 if (_day.State == DayState.Settling) Visits++;
                 _was = _day.State;
             }
@@ -136,7 +192,7 @@ namespace Game
 
         private void Walk(float dt)
         {
-            float pace = _day.Activity == Activity.Play ? playSpeed : walkSpeed;
+            float pace = Runs || _day.Activity == Activity.Play ? playSpeed : walkSpeed;
             Vector3 home = Flat(Spot.transform.position);
             if (_corner >= _corners - 1 && home.magnitude < Near)
             {

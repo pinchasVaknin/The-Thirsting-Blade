@@ -19,7 +19,7 @@ def plan(bays):
 class Build:
     """A heap of faces that share nothing: every corner has its own normal, place on the picture and moss."""
     def __init__(self, version): 
-        self.version, self.faces, self.solid, self.rng = version, [], [], random.Random(7)
+        self.version, self.faces, self.solid, self.lids, self.rng = version, [], [], [], random.Random(7)
         self.shift, self.fires, self.weather = V(), [], V((3, 1, 5))  # shift moves whatever is built next; fires: (place, strength); weather: another place in it, another pattern of moss
     near = property(lambda self: self.version == 0)
 
@@ -49,6 +49,10 @@ class Build:
                 uv = (lambda p, i=i, j=j: ((p[i] - lo[i]) / d[i], (p[j] - lo[j]) / d[j])) if whole else (lambda p, i=i, j=j: (p[i] / su + ou, p[j] / sv + ov))
                 self.sheet(o, a, b, n, uv, mat)
         if solid: self.stop(lo, hi)
+
+    def lid(self, z):
+        """Stops the camera, and nothing else, below the timbers of the roof: from up among them the people in the house are not to be seen. Its one side looks down."""
+        self.lids.append([V(p) for p in ((LEFT - .3, FRONT - .3, z), (LEFT - .3, BACK + .3, z), (RIGHT + .3, BACK + .3, z), (RIGHT + .3, FRONT - .3, z))])
 
     def stop(self, lo, hi): self.solid.append((V(lo) + self.shift, V(hi) + self.shift))
 
@@ -139,6 +143,7 @@ def frame(h, stands, great):
             if h.near: h.box((x - w * .85, y - w * .85, -.1), (x + w * .85, y + w * .85, .11), "footing", skip="z")
     for y in (FRONT, BACK): h.beam((LEFT - .3, y, TOP + .08), (RIGHT + .3, y, TOP + .08), .17, .22)
     for x in (LEFT, RIGHT): h.beam((x, FRONT - .3, TOP + .05), (x, BACK + .3, TOP + .05), .17, .2)
+    h.lid(TOP - .08)
     if not h.near: return
     for i in range(1, len(XS) - 1):  # crooked logs across the house, then the slanting legs that carry the roof
         x = XS[i]; rise = h.rng.uniform(.10, .2); h.pole([(x, FRONT - .1, TOP + .1), (x + .04, -1.2, TOP + .1 + rise), (x - .03, .9, TOP + .1 + rise), (x, BACK + .1, TOP + .1)], [.13, .15, .145, .12], n=9)
@@ -307,7 +312,7 @@ def rooms(h):
         if j != 1:
             for k in range(2): screen(h, 1, XS[4], y + k * .91, 1, .91, .02 if k else -.02, lattice=False)
     h.box((XS[4] - .07, FRONT, FLOOR - .05), (XS[4] + .07, BACK, FLOOR + .02), "timber", grain=1)
-    h.box((XS[4], FRONT, 3.0), (RIGHT, BACK, 3.03), "boards", grain=1, skip="xXyY")
+    h.box((XS[4], FRONT, 3.0), (RIGHT, BACK, 3.03), "boards", grain=1, skip="xXyY"); h.stop((XS[4], FRONT, 3.0), (RIGHT, BACK, 3.03))
     if not h.near: return
     for i in range(7): x = XS[4] + .3 + i * .5; h.beam((x, FRONT + .1, 2.985), (x, BACK - .1, 2.985), .035, .035)
     hearth(h); stove(h, -3.4); jar(h)
@@ -450,11 +455,17 @@ def solid(name, h, thatched=True):
     vs, fs = [], []
     for lo, hi in h.solid:
         k = len(vs); vs += [V((x, y, z)) for z in (lo.z, hi.z) for y in (lo.y, hi.y) for x in (lo.x, hi.x)]; fs += [tuple(k + i for i in f) for f in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5))]
+    for lid in h.lids: k = len(vs); vs += lid; fs.append((k, k + 1, k + 2, k + 3))
     if not thatched: return stopper(name, vs, fs)
-    n = (1, 1, 1); rows = [ring(EAVE_Y, EAVE, n, .13, .5), ring(EAVE_Y, EAVE, n), ring(*slope(GABLE), n)]; k = len(vs); c = len(rows[0])
-    for r in rows: vs += [p for p, _ in r]
-    fs += [(k + i * c + j, k + i * c + (j + 1) % c, k + (i + 1) * c + (j + 1) % c, k + (i + 1) * c + j) for i in range(2) for j in range(c)]; vs += [V((s * (EAVE_X - 2.68), 0, RIDGE)) for s in (-1, 1)]; e = len(vs)
-    fs += [(k + 2 * c + j, k + 2 * c + (j + 1) % c, e - 1 if vs[k + 2 * c + j].x + vs[k + 2 * c + (j + 1) % c].x > 0 else e - 2) for j in range(c)]
+    # The roof has an outer and an inner skin: a thing that stops is felt only from the side it looks to.
+    n = (1, 1, 4); far = EAVE_X - 2.68
+    for way, rows, top in ((1, [ring(EAVE_Y, EAVE, n, .13, .5), ring(EAVE_Y, EAVE, n), ring(*slope(GABLE), n)], RIDGE), (-1, [ring(EAVE_Y, EAVE, n, .13, .5)] + [ring(*slope(t), n, .34, .38) for t in (.03, .3, GABLE)], RIDGE - .5)):
+        points = [[p for p, _ in r] for r in rows]; ends = [V((s * far, 0, top)) for s in (-1, 1)]; c = len(points[0])
+        skin = [(low[j], low[(j + 1) % c], high[(j + 1) % c], high[j]) for low, high in zip(points, points[1:]) for j in range(c)]
+        skin += [(p, q, ends[p.x + q.x > .001]) for p, q in ((points[-1][j], points[-1][(j + 1) % c]) for j in range(c))] + [(points[-1][j], ends[1 - k], ends[k]) for j, k in ((1, 0), (c // 2, 0))]
+        for f in skin:
+            k = len(vs); vs += f; mid = sum(f, V()) / len(f); looks = (f[1] - f[0]).cross(f[-1] - f[0]); out = mid - V((max(-far, min(far, mid.x)), 0, EAVE - 1)); order = range(k, k + len(f))
+            fs.append(tuple(order) if looks.dot(out) * way > 0 else tuple(reversed(order)))
     return stopper(name, vs, fs)
 
 def stopper(name, vs, fs):

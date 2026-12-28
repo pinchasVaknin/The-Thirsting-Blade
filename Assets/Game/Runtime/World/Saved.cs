@@ -1,0 +1,79 @@
+using System;
+using System.IO;
+using Game.Core;
+using UnityEngine;
+
+namespace Game
+{
+    /// <summary>
+    /// What stays when the game is closed: how the player likes it, and the scene where the story goes on. One small file beside the game's own log.
+    /// The tools that measure and photograph read and write nothing, so that they are always alike and never touch the player's game.
+    /// </summary>
+    public static class Saved
+    {
+        [Serializable]
+        private sealed class Sheet
+        {
+            public float sound = 1f, mouse = 1f;
+            public bool help = true, window;
+            public string scene = "";
+        }
+
+        private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure" };
+        private static readonly string[] Alone = { "-chapter", "-menucheck" };
+        private static Sheet _sheet;
+        private static float _hush = 1f;
+
+        private static bool Asked(string[] names) => Array.Exists(Environment.GetCommandLineArgs(), a => Array.IndexOf(names, a) >= 0);
+
+        /// <summary>A tool runs that wants the world without a story.</summary>
+        public static bool ToolRuns { get; } = Asked(Tools);
+        private static bool Kept { get; } = !Asked(Tools) && !Asked(Alone);
+        private static string Where => Path.Combine(Application.persistentDataPath, "saved.json");
+
+        private static Sheet Now
+        {
+            get
+            {
+                if (_sheet != null) return _sheet;
+                _sheet = new Sheet();
+                if (!Kept || !File.Exists(Where)) return _sheet;
+                try { JsonUtility.FromJsonOverwrite(File.ReadAllText(Where), _sheet); }
+                catch (Exception e) { Debug.LogWarning($"What was saved cannot be read, the game starts afresh: {e.Message}"); _sheet = new Sheet(); }
+                return _sheet;
+            }
+        }
+
+        /// <summary>How loud everything is, 0..1.</summary>
+        public static float Sound { get => Now.sound; set { Now.sound = Mathf.Clamp01(value); Hush = _hush; } }
+        /// <summary>How far the view and the sword go with the mouse; 1 is the usual.</summary>
+        public static float Mouse { get => Now.mouse; set => Now.mouse = Mathf.Clamp(value, .3f, 2.5f); }
+        public static bool Help { get => Now.help; set => Now.help = value; }
+        public static bool Window { get => Now.window; set => Now.window = value; }
+
+        /// <summary>The story lets the world fall silent: 0 nothing is heard, 1 everything, as loud as the player likes it.</summary>
+        public static float Hush { set { _hush = value; AudioListener.volume = value * Now.sound; } }
+
+        /// <summary>Where the story goes on; null when there is nothing to go on with.</summary>
+        public static Scene? Story
+        {
+            get => Enum.TryParse(Now.scene, out Scene scene) ? scene : (Scene?)null;
+            set => Now.scene = value?.ToString() ?? "";
+        }
+
+        public static void Keep()
+        {
+            if (!Kept) return;
+            try { File.WriteAllText(Where, JsonUtility.ToJson(Now, true)); }
+            catch (IOException e) { Debug.LogWarning($"Cannot save: {e.Message}"); }
+        }
+
+        /// <summary>The window or the whole screen, as the player likes it.</summary>
+        public static void ShowScreen()
+        {
+            if (!Kept) return;
+            if (Window) Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+            else Screen.SetResolution(Display.main.systemWidth, Display.main.systemHeight, FullScreenMode.FullScreenWindow);
+        }
+    }
+}

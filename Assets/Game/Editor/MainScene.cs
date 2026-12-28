@@ -17,7 +17,7 @@ namespace Game.EditorTools
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // Opening a scene unloads unused assets, so regions are loaded only now.
             Object[] regions = System.Array.ConvertAll(regionPaths, path => (Object)Paths.Load<RegionDefinition>(path));
-            MakeLight();
+            Light sun = MakeLight();
 
             var player = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>(Paths.Prefabs + "/Player.prefab"));
             player.transform.position = ValeRegion.PlayerStart;
@@ -76,8 +76,17 @@ namespace Game.EditorTools
             Paths.Wire(streamer, ("regions", regions), ("player", player.transform));
             var hud = new GameObject("Hud").AddComponent<Hud>();
             Paths.Wire(hud, ("player", combatant), ("view", view));
-            Paths.Wire(systems.AddComponent<TalkDirector>(), ("player", player.GetComponent<PlayerController>()), ("hud", hud));
-            Paths.Wire(systems.AddComponent<GameSession>(), ("streamer", streamer), ("player", combatant), ("hud", hud));
+            var menu = new GameObject("Menu").AddComponent<Menu>();
+            var talk = systems.AddComponent<TalkDirector>();
+            Paths.Wire(talk, ("player", player.GetComponent<PlayerController>()), ("hud", hud));
+            var session = systems.AddComponent<GameSession>();
+            Paths.Wire(session, ("streamer", streamer), ("player", combatant), ("hud", hud));
+            var story = systems.AddComponent<StoryDirector>();
+            Paths.Wire(story, ("player", player.GetComponent<PlayerController>()), ("session", session), ("hud", hud), ("talk", talk), ("cameraRig", rig), ("menu", menu), ("sun", sun),
+                ("cloth", ArtSetup.Material("black_rag")), ("crack", ArtSetup.Material("crack")), ("redEyes", Paths.Load<Texture2D>(Paths.Textures + "/Samurai_eye_red.png")),
+                ("heartbeat", PrefabSetup.Sound("heartbeat")), ("wakes", PrefabSetup.Sound("sword_wakes")));
+            Paths.Wire(systems.AddComponent<StoryWatch>(), ("player", player.GetComponent<PlayerController>()), ("cameraRig", rig), ("story", story), ("talk", talk));
+            Paths.Wire(systems.AddComponent<MenuWatch>(), ("player", player.GetComponent<PlayerController>()), ("menu", menu));
             Paths.Wire(systems.AddComponent<PeopleWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
             Paths.Wire(systems.AddComponent<PopWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
             Paths.Wire(systems.AddComponent<SelfPlay>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
@@ -90,7 +99,7 @@ namespace Game.EditorTools
             EditorSceneManager.SaveScene(scene, $"{Paths.Scenes}/{SceneName}.unity");
         }
 
-        private static void MakeLight()
+        private static Light MakeLight()
         {
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
@@ -117,6 +126,7 @@ namespace Game.EditorTools
             RenderSettings.fogColor = new Color(.66f, .69f, .72f);
             RenderSettings.fogDensity = .0085f;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            return sun;
         }
 
         private static Volume MakeVolume(string name, float priority, float weight, System.Action<VolumeProfile> fill)

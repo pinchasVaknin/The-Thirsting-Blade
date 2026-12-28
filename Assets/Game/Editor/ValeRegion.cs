@@ -34,7 +34,8 @@ namespace Game.EditorTools
             PlaceRonin();
             Fence();
             Bake();
-            Inhabitants.Settle(OnGround);
+            Inhabitants.Settle(OnGround, OnGround(Clearing.x, Clearing.y));
+            StoryPlaces.Set(OnGround, PathX, Clearing);
             string path = $"{Paths.Scenes}/{SceneName}.unity";
             EditorSceneManager.SaveScene(scene, path);
 
@@ -225,6 +226,7 @@ namespace Game.EditorTools
                 stops[i] = stop;
             }
             Paths.Wire(ronin.GetComponent<EnemyController>(), ("route", stops));
+            Paths.Wire(ronin.GetComponent<Combatant>(), ("definition", Paths.Load<CharacterDefinition>(Paths.Data + "/Jubei.asset")));
         }
 
         /// <summary>Invisible walls on the ridge, until neighbouring regions exist.</summary>

@@ -31,6 +31,28 @@ namespace Game
 
         public Awareness Awareness => _awareness;
 
+        /// <summary>The story speaks for him: he stands before the player and does not fight until <see cref="Challenge"/>.</summary>
+        public bool Waits { get; set; }
+        /// <summary>Killed once, he stays dead.</summary>
+        public bool StaysDead { get; set; }
+        /// <summary>Cut at while he waits.</summary>
+        public event Action Attacked;
+
+        /// <summary>The fight is broken off.</summary>
+        public void StandDown()
+        {
+            Waits = true;
+            _awareness.Forget();
+        }
+
+        public void Challenge()
+        {
+            Waits = false;
+            if (_player == null) FindPlayer();
+            _awareness.Provoke();
+        }
+
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => DuelStarted = null;
 
@@ -43,7 +65,7 @@ namespace Game
             _home = transform.position;
             _homeRotation = transform.rotation;
             _awareness.Changed += OnAwarenessChanged;
-            _self.Fighter.StrikeReceived += (outcome, contact) => _awareness.Provoke();
+            _self.Fighter.StrikeReceived += (outcome, contact) => { if (Waits) Attacked?.Invoke(); else _awareness.Provoke(); };
         }
 
         private void Update()
@@ -51,6 +73,7 @@ namespace Game
             if (_player == null && !FindPlayer()) return;
             float distance = _self.DistanceTo(_player);
             if (_self.Fighter.IsDead) { if (distance > ReturnDistance) ResetToHome(); return; }
+            if (Waits) { StandBefore(distance); return; }
 
             if (_player.Fighter.IsDead) _awareness.Forget();
             else _awareness.Tick(Time.deltaTime, distance, CanSeePlayer());
@@ -66,12 +89,27 @@ namespace Game
         /// <summary>Alive, calm and back at its post.</summary>
         public void ResetToHome()
         {
+            if (StaysDead && _self.Fighter.IsDead) return;
             _self.Motor.SetSolid(true);
             _self.Motor.Teleport(_home, _homeRotation);
             _self.Fighter.Revive();
             _self.SwordDrawn = false;
             _awareness.Forget();
             GetComponent<SwordAnimator>().Recover();
+        }
+
+        /// <summary>Faces the player and goes a few steps after him, but never leaves his ground.</summary>
+        private void StandBefore(float distance)
+        {
+            const float room = 4.6f, ground = 4.2f, follows = 18f;
+            _self.Fighter.LowerGuard();
+            _self.SwordDrawn = false;
+            Vector3 to = _player.transform.position - transform.position, home = _home - transform.position;
+            to.y = home.y = 0f;
+            Vector3 way = distance > follows ? home : distance > room && (home.magnitude < ground || Vector3.Dot(home, to) > 0f) ? to : Vector3.zero;
+            if (way.magnitude < .5f) way = Vector3.zero;
+            _self.Motor.Move(way.normalized * (_self.Definition.walkSpeed * .7f));
+            _self.Motor.Face(distance > follows && way != Vector3.zero ? way : to);
         }
 
         private void Patrol()

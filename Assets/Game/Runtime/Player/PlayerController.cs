@@ -43,6 +43,15 @@ namespace Game
 
         public void GetUp() => _sitting.Rise();
 
+        /// <summary>False while the sword is wrapped up: it stays where it is, whatever the hand does.</summary>
+        public bool MayDraw { get; set; } = true;
+        /// <summary>The sword stays in the hand although nobody is there to fight.</summary>
+        public bool KeepsSword { get; set; }
+        /// <summary>The story holds him where he is.</summary>
+        public bool StandsStill { get; set; }
+        /// <summary>The seat he sits on, or null.</summary>
+        public Seat SeatTaken => _sitting.Seated ? _seat : null;
+
         public void UseInput(IPlayerIntentSource source) => _input = source;
 
         private void Awake()
@@ -56,7 +65,7 @@ namespace Game
             PlayerIntent intent = _input.Read();
             Fighter fighter = _self.Fighter;
             if (fighter.IsDead) { _sitting.Rise(true); Sit(); }
-            if (GameTime.Paused || fighter.IsDead) { _self.Motor.Move(Vector3.zero); return; }
+            if (GameTime.Paused || fighter.IsDead || StandsStill && !_sitting.Going) { _self.Motor.Move(Vector3.zero); return; }
 
             if (cameraRig.InSnapshot)
             {
@@ -71,7 +80,7 @@ namespace Game
             if (_sitting.Going)
             {
                 bool danger = _self.Target != null || !fighter.CanAct;
-                if (danger || intent.Move.sqrMagnitude > .1f && (_sitting.Down <= 0f || _sitting.Seated) || intent.Dodge || intent.ToggleSword || intent.Grip || intent.Thrust) _sitting.Rise(danger);
+                if (!StandsStill && (danger || intent.Move.sqrMagnitude > .1f && (_sitting.Down <= 0f || _sitting.Seated) || intent.Dodge || intent.ToggleSword || intent.Grip || intent.Thrust)) _sitting.Rise(danger);
                 Sit();
                 if (_sitting.Going) return;
             }
@@ -114,7 +123,8 @@ namespace Game
 
         private void HandleSword(in PlayerIntent intent, Fighter fighter)
         {
-            _sinceDuel = _self.Target != null || intent.Grip ? 0f : _sinceDuel + Time.deltaTime;
+            if (!MayDraw) { _self.SwordDrawn = false; fighter.LowerGuard(); return; }
+            _sinceDuel = KeepsSword || _self.Target != null || intent.Grip ? 0f : _sinceDuel + Time.deltaTime;
             if (intent.ToggleSword && _self.Target == null && fighter.CanAct) { _self.SwordDrawn = !_self.SwordDrawn; _sinceDuel = 0f; }
             if (_sinceDuel > SheatheDelay) _self.SwordDrawn = false;
 

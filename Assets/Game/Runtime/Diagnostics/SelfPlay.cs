@@ -33,7 +33,7 @@ namespace Game
         private readonly StringBuilder _log = new StringBuilder(), _story = new StringBuilder();
         private string _folder;
         private Combatant _self;
-        private DuelBrain _brain;
+        private DuelBot _bot;
         private int _errors;
         private int _shotFrame = -10;
 
@@ -49,7 +49,7 @@ namespace Game
             _touring = Array.IndexOf(args, "-village") >= 0;
             _visiting = _touring || Array.IndexOf(args, "-visit") >= 0;
             _self = player.GetComponent<Combatant>();
-            _brain = new DuelBrain(new DuelStyle { GuardSkill = .8f }, 5);
+            _bot = new DuelBot(player, 5);
             Application.logMessageReceived += (message, stack, type) =>
             {
                 if (type == LogType.Log || type == LogType.Warning) return;
@@ -87,14 +87,7 @@ namespace Game
                 intent.Run = to.magnitude > 18f;
                 return intent;
             }
-            DuelIntent duel = _brain.Tick(Time.deltaTime, _self.Fighter, _self.Target.Fighter, _self.DistanceTo(_self.Target));
-            intent.Move = new Vector2(duel.Sidestep, duel.Advance);
-            intent.Thrust = duel.Strike.HasValue && duel.Strike.Value.IsThrust;
-            if (duel.Strike.HasValue && !intent.Thrust) { _sweep = duel.Strike.Value; _sweepLeft = .11f; }
-            intent.Grip = _sweepLeft > 0f;
-            intent.Look = intent.Grip ? -Point(_sweep) * (55f * Time.unscaledDeltaTime) : duel.Guard.HasValue ? CarryTo(duel.Guard.Value) : Vector2.zero;
-            _sweepLeft -= Time.unscaledDeltaTime;
-            return intent;
+            return _bot.Fight();
         }
 
         // Places in the farmhouse: x along its front, y into it, as in make_house.py.
@@ -179,18 +172,6 @@ namespace Game
             intent.Move = new Vector2(Mathf.Sin(turn * Mathf.Deg2Rad), Mathf.Cos(turn * Mathf.Deg2Rad));
             intent.Run = _touring && to.magnitude > 4f && Mathf.Abs(turn) < 40f;
             return intent;
-        }
-
-        private BladeLine _sweep;
-        private float _sweepLeft;
-
-        private static Vector2 Point(BladeLine line) => new Vector2(Mathf.Sin(line.Angle * Mathf.Deg2Rad), Mathf.Cos(line.Angle * Mathf.Deg2Rad));
-
-        /// <summary>Mouse movement that brings the blade to a side at the speed of a quick human hand.</summary>
-        private Vector2 CarryTo(BladeLine side)
-        {
-            SwordHand hand = player.Hand;
-            return Vector2.ClampMagnitude((Point(side) * .9f - Point(hand.Held) * hand.Extent) * 6f, 60f * Time.unscaledDeltaTime);
         }
 
         private IEnumerator Run()

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Game.Core
 {
     /// <summary>What somebody does at a place in the village.</summary>
-    public enum Activity { Stand, Sell, Tea, Field, Rest, Sleep, Forge, Play }
+    public enum Activity { Stand, Sell, Tea, Field, Rest, Sleep, Forge, Play, Perch }
 
     public enum DayState { Walking, Settling, Busy, Rising }
 
@@ -36,13 +36,17 @@ namespace Game.Core
     {
         private readonly IReadOnlyList<Place> _places;
         private readonly Random _random;
+        private readonly int _round;
         private float _left;
+        private int _kept = -1;
 
         /// <param name="first">The place where the day begins; whoever starts there is already busy.</param>
-        public VillagerDay(IReadOnlyList<Place> places, int seed, int first = 0)
+        /// <param name="round">So many of the places are visited every day; the rest only by whoever is sent there. Negative: all of them.</param>
+        public VillagerDay(IReadOnlyList<Place> places, int seed, int first = 0, int round = -1)
         {
             if (places == null || places.Count == 0) throw new ArgumentException("A day needs a place", nameof(places));
             _places = places;
+            _round = round < 0 ? places.Count : round;
             _random = new Random(seed);
             Index = first % places.Count;
             for (int i = 0; i < places.Count && !places[Index].Take(this); i++) Index = (Index + 1) % places.Count;
@@ -59,7 +63,7 @@ namespace Game.Core
 
         /// <summary>Seconds it takes to get down to an activity, or up from it.</summary>
         public static float SettleTime(Activity activity) =>
-            activity switch { Activity.Stand => .3f, Activity.Play => .2f, Activity.Field => 1.3f, Activity.Forge => .9f, Activity.Sleep => 5f, _ => 2.2f };
+            activity switch { Activity.Stand => .3f, Activity.Play => .2f, Activity.Field => 1.3f, Activity.Forge => .9f, Activity.Perch => 1.1f, Activity.Sleep => 5f, _ => 2.2f };
 
         /// <param name="arrived">Stands at the place, turned the right way.</param>
         /// <param name="held">Somebody talks to them: nothing goes on until that is over.</param>
@@ -77,7 +81,8 @@ namespace Game.Core
                     _left = Length(Activity);
                     break;
                 case DayState.Busy:
-                    if (held) break;
+                    if (held || Index == _kept) break;
+                    if (_kept >= 0) { if (_places[_kept].Take(this)) { _next = _kept; State = DayState.Rising; } break; }
                     _left -= dt;
                     if (_left > 0f) break;
                     int next = Next();
@@ -96,7 +101,7 @@ namespace Game.Core
         /// <summary>The way is barred: try another place.</summary>
         public void GiveUp()
         {
-            if (State != DayState.Walking) return;
+            if (State != DayState.Walking || _kept >= 0) return;
             int next = Next();
             if (next == Index) return;
             _places[next].Take(this);
@@ -104,6 +109,29 @@ namespace Game.Core
         }
 
         private int _next;
+
+        /// <summary>The story needs them at a place: they go there and stay until <see cref="LetGo"/>.</summary>
+        public void Send(int place)
+        {
+            _kept = place;
+            if (State == DayState.Walking && Index != place && _places[place].Take(this)) SetOut(place);
+        }
+
+        /// <summary>As <see cref="Send"/>, but they are there already: a scene begins while nobody looks.</summary>
+        public void PutAt(int place)
+        {
+            _kept = place;
+            if (_places[Index] != _places[place]) _places[Index].Leave(this);
+            if (State == DayState.Rising && _places[_next] != _places[place]) _places[_next].Leave(this);
+            _places[place].Take(this);
+            Index = place;
+            State = DayState.Busy;
+            Settled = 1f;
+            _left = Length(Activity);
+        }
+
+        /// <summary>The day goes on as every day.</summary>
+        public void LetGo() => _kept = -1;
 
         private void SetOut(int place)
         {
@@ -117,7 +145,7 @@ namespace Game.Core
             for (int i = 1; i < _places.Count; i++)
             {
                 int at = (Index + i) % _places.Count;
-                if (_places[at] != _places[Index] && _places[at].IsFreeFor(this)) return at;
+                if (at < _round && _places[at] != _places[Index] && _places[at].IsFreeFor(this)) return at;
             }
             return Index;
         }
@@ -138,62 +166,34 @@ namespace Game.Core
     /// </summary>
     public sealed class Curiosity
     {
-        public const float Sees = 6.5f, StopsAt = 2.6f, Forgets = 10f, StopsFor = 2.5f;
+        public const float Sees = 6.5f, StopsAt = 2.6f, StepsBack = 4.2f, Forgets = 10f, StopsFor = 2.5f;
         private bool _greeted;
         private float _stopped;
 
+        /// <summary>They have heard what the stranger did: they stop a step further away.</summary>
+        public bool Wary { get; set; }
         public bool Looks { get; private set; }
         public bool Stops => _stopped > 0f;
         /// <summary>True in the one moment when the stranger has come near.</summary>
         public bool JustMet { get; private set; }
+        /// <summary>Has something to say in passing and has not said it yet: somebody else may be speaking just now. Over when the stranger has gone on.</summary>
+        public bool WantsToRemark { get; private set; }
+
+        public void HasRemarked() => WantsToRemark = false;
 
         public void Tick(float dt, float distance)
         {
             JustMet = false;
             _stopped = Math.Max(0f, _stopped - dt);
             Looks = distance < (Looks ? Sees + 1f : Sees);
+            if (!Looks) WantsToRemark = false;
             if (distance > Forgets) _greeted = false;
-            if (_greeted || distance > StopsAt) return;
-            _greeted = JustMet = true;
+            if (_greeted || distance > (Wary ? StepsBack : StopsAt)) return;
+            _greeted = JustMet = WantsToRemark = true;
             _stopped = StopsFor;
         }
-    }
 
-    /// <summary>What somebody has to say: a greeting for everyone who comes near, then one thing after another to whoever asks, and a farewell.</summary>
-    public sealed class Conversation
-    {
-        public const float Hears = 3.4f;
-        private readonly string[] _lines;
-        private int _next;
-
-        public Conversation(string greeting, string[] lines, string farewell)
-        {
-            Greeting = greeting ?? "";
-            Farewell = farewell ?? "";
-            _lines = lines ?? Array.Empty<string>();
-        }
-
-        public string Greeting { get; }
-        public string Farewell { get; }
-        public bool Going { get; private set; }
-
-        /// <summary>The next thing said. After the last one comes the farewell, and with it the end; asked again, it starts over.</summary>
-        public string Next()
-        {
-            if (_next >= _lines.Length)
-            {
-                _next = 0;
-                Going = false;
-                return Farewell;
-            }
-            Going = true;
-            return _lines[_next++];
-        }
-
-        /// <summary>The stranger walked away. What was said is remembered: next time it goes on from there.</summary>
-        public void BreakOff() => Going = false;
-
-        /// <summary>Seconds a line stays to be read.</summary>
-        public static float ReadingTime(string line) => 1.6f + line.Length * .055f;
+        /// <summary>A new scene: they have something new to say to him.</summary>
+        public void Forget() => _greeted = false;
     }
 }

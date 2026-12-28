@@ -149,7 +149,16 @@ namespace Game
             _twist.Apply();
         }
 
+        private Stillness _pause;
+
         private void LateUpdate()
+        {
+            if (_pause.Holds(animator)) return;
+            Live();
+            _pause.Posed(animator);
+        }
+
+        private void Live()
         {
             Fighter fighter = _combatant.Fighter;
             float dt = Time.deltaTime;

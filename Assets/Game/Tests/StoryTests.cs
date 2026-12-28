@@ -1,0 +1,243 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Game.Core;
+using NUnit.Framework;
+
+namespace Game.Tests
+{
+    /// <summary>The first chapter goes on when it should, only then, and in the words of Docs/Story.md.</summary>
+    public sealed class StoryTests
+    {
+        private static readonly string[] People = { "Jinbei", "Gohei", "Oyuki", "Sota", "Ume", "Tetsuzo" };
+
+        private static BlackCloth At(Scene scene) => new BlackCloth(scene);
+
+        private static BlackCloth AtTheClearing()
+        {
+            BlackCloth story = At(Scene.BoyGone);
+            story.NearJubei(BlackCloth.JubeiSpeaks - .1f);
+            return story;
+        }
+
+        [Test]
+        public void EveryPlaceOnTheWay_IsSpokenOfOnce()
+        {
+            BlackCloth story = At(Scene.Path);
+            Assert.That(story.Reaches("Bamboo"));
+            Assert.That(story.Reaches("Bamboo"), Is.False);
+            Assert.That(story.Reaches("Village"));
+            Assert.That(story.Scene, Is.EqualTo(Scene.Village));
+            Assert.That(story.Reaches("FirstTorii"), Is.False, "he does not think of it on the way back");
+        }
+
+        [TestCase("Ume", "Tetsuzo")]
+        [TestCase("Tetsuzo", "Ume")]
+        public void TheBoyIsGone_AfterUmeAndTetsuzo_OutOfTheirSight(string first, string second)
+        {
+            BlackCloth story = At(Scene.Village);
+            foreach (string who in new[] { "Jinbei", "Gohei", "Oyuki", "Sota", first }) story.Talked(who);
+            story.Walks(50f, 50f);
+            Assert.That(story.Scene, Is.EqualTo(Scene.Village));
+            Assert.That(story.BoyMayGo, Is.False);
+            story.Talked(second);
+            Assert.That(story.BoyMayGo);
+            story.Walks(2f, 50f);
+            Assert.That(story.Scene, Is.EqualTo(Scene.Village), "she cannot vanish before his eyes");
+            story.Walks(30f, 30f);
+            Assert.That(story.Scene, Is.EqualTo(Scene.BoyGone));
+            Assert.That(story.HasTalkedWith("Ume"), Is.False, "she has something new to say");
+        }
+
+        [Test]
+        public void TheRedCloth_HangsFromTheTalkWithJinbei_UntilJubeiIsDead()
+        {
+            BlackCloth story = At(Scene.Village);
+            story.Talked("Gohei");
+            Assert.That(story.RedCloth, Is.False);
+            foreach (string who in new[] { "Jinbei", "Ume", "Tetsuzo" }) story.Talked(who);
+            story.Walks(30f, 30f);
+            Assert.That(story.RedCloth);
+            story.NearJubei(5f);
+            story.Fight();
+            Assert.That(story.RedCloth);
+            story.JubeiDied();
+            Assert.That(story.RedCloth, Is.False);
+        }
+
+        [Test]
+        public void Jubei_SpeaksFirst_AndFightsOnlyWhoComesClose()
+        {
+            BlackCloth story = AtTheClearing();
+            Assert.That((story.Scene, story.Standoff), Is.EqualTo((Scene.Clearing, Standoff.Speaks)));
+            story.NearJubei(1f);
+            Assert.That(story.Standoff, Is.EqualTo(Standoff.Speaks), "not before he has spoken");
+            story.JubeiHasSpoken();
+            story.NearJubei(6f);
+            Assert.That(story.Standoff, Is.EqualTo(Standoff.Waits));
+            Assert.That(story.ClothOn);
+            story.NearJubei(BlackCloth.JubeiDraws - .1f);
+            Assert.That(story.Standoff, Is.EqualTo(Standoff.Fights));
+            Assert.That(story.ClothOn, Is.False);
+        }
+
+        [Test]
+        public void WhoWalksAway_IsToldOnceMore_EachTime()
+        {
+            BlackCloth story = AtTheClearing();
+            story.JubeiHasSpoken();
+            Assert.That(story.NearJubei(12f));
+            Assert.That(story.NearJubei(13f), Is.False);
+            Assert.That(story.NearJubei(6f), Is.False);
+            Assert.That(story.NearJubei(12f));
+        }
+
+        [Test]
+        public void ACutBeforeTheTalkIsOver_IsAnAnswerToo()
+        {
+            BlackCloth story = AtTheClearing();
+            story.Fight();
+            Assert.That(story.Standoff, Is.EqualTo(Standoff.Fights));
+            story.JubeiHasSpoken();
+            Assert.That(story.Standoff, Is.EqualTo(Standoff.Fights));
+        }
+
+        [Test]
+        public void WhoFalls_FindsHimWaiting_AndTheClothStaysOff()
+        {
+            BlackCloth story = AtTheClearing();
+            story.Fight();
+            story.FightBrokenOff();
+            Assert.That((story.Standoff, story.ClothOn), Is.EqualTo((Standoff.Waits, false)));
+            Assert.That(story.NearJubei(13f), Is.False, "he has just woken up there and turned no back on anybody");
+            story.NearJubei(2f);
+            Assert.That(story.Standoff, Is.EqualTo(Standoff.Fights));
+        }
+
+        [Test]
+        public void JubeiDiesOnce_AndStaysDead()
+        {
+            BlackCloth story = AtTheClearing();
+            story.Fight();
+            var scenes = new List<Scene>();
+            story.Began += scenes.Add;
+            story.JubeiDied();
+            story.JubeiDied();
+            story.FightBrokenOff();
+            story.Fight();
+            Assert.That(story.Standoff, Is.EqualTo(Standoff.Dead));
+            story.SwordIsQuiet();
+            Assert.That(scenes, Is.EqualTo(new[] { Scene.Awakening, Scene.After }));
+        }
+
+        [Test]
+        public void TheToken_IsTaken_OrGoesWithHim()
+        {
+            BlackCloth story = AtTheClearing();
+            story.Fight();
+            story.JubeiDied();
+            story.SwordIsQuiet();
+            story.FromToken(3f);
+            Assert.That(story.HasToken, Is.False);
+            story.FromToken(20f);
+            Assert.That(story.HasToken);
+        }
+
+        [Test]
+        public void HeRests_OnlyAfterUmeAndTetsuzo()
+        {
+            BlackCloth story = At(Scene.After);
+            story.Talked("Ume");
+            story.LiesDown();
+            Assert.That(story.Scene, Is.EqualTo(Scene.After));
+            story.Talked("Tetsuzo");
+            story.LiesDown();
+            Assert.That(story.Scene, Is.EqualTo(Scene.Night));
+            story.WakesUp();
+            Assert.That(story.Scene, Is.EqualTo(Scene.Morning));
+        }
+
+        [Test]
+        public void WhoeverLeavesInTheMiddle_BeginsAgainWhereItMakesSense()
+        {
+            foreach (Scene scene in System.Enum.GetValues(typeof(Scene)))
+            {
+                Scene again = BlackCloth.Again(scene);
+                Assert.That(again, Is.LessThanOrEqualTo(scene));
+                Assert.That(new[] { Scene.Clearing, Scene.Awakening, Scene.Night }, Has.No.Member(again));
+                Assert.That(BlackCloth.Again(again), Is.EqualTo(again));
+            }
+            Assert.That(At(Scene.BoyGone).RedCloth);
+            Assert.That(At(Scene.After).RedCloth, Is.False);
+        }
+
+        [Test]
+        public void AMenu_GoesRound_TurnsValues_AndComesBackToWhereItWas()
+        {
+            var menu = new Choices();
+            int done = 0, value = 5;
+            menu.Lay("One", new Choice("A", () => done++), new Choice("B", () => value.ToString(), by => value += by), new Choice("C", () => menu.Lay("Two", new Choice("Back", () => menu.Back()))));
+            menu.Do();
+            menu.Turn(1);
+            Assert.That((done, value), Is.EqualTo((1, 5)), "what is only done cannot be turned");
+            menu.Step(1);
+            menu.Turn(-1);
+            Assert.That(value, Is.EqualTo(4));
+            menu.Step(-2);
+            Assert.That(menu.Chosen, Is.EqualTo(2));
+            menu.Do();
+            Assert.That(menu.Title, Is.EqualTo("Two"));
+            menu.Do();
+            Assert.That((menu.Title, menu.Chosen), Is.EqualTo(("One", 2)));
+            Assert.That(menu.Back(), Is.False);
+            menu.Close();
+            Assert.That(menu.Open, Is.False);
+        }
+
+        [Test]
+        public void ADialogue_BrokenOff_GoesOnWhereItWasNotHeard()
+        {
+            Dialogue talk = Dialogue.Of("Ume: One\nRen: Two\nUme: Three");
+            Assert.That(talk.Next().Words, Is.EqualTo("One"));
+            Assert.That(talk.Next().Who, Is.EqualTo("Ren"));
+            talk.BreakOff(heard: false);
+            Assert.That(talk.Going, Is.False);
+            Assert.That(talk.Next().Words, Is.EqualTo("Two"));
+            talk.BreakOff();
+            Assert.That(talk.Next().Words, Is.EqualTo("Three"));
+            Assert.That(talk.Over);
+        }
+
+        [Test]
+        public void WhoeverTheChapterNeeds_HasSomethingToSay()
+        {
+            foreach (string who in People)
+            {
+                Assert.That(BlackClothWords.Remark(Scene.Village, who), Is.Not.Empty, who);
+                Assert.That(BlackClothWords.Talk(Scene.Village, who), Is.Not.Null, who);
+            }
+            foreach (Scene scene in new[] { Scene.BoyGone, Scene.After }) Assert.That(BlackClothWords.Talk(scene, "Ume"), Is.Not.Null);
+            Assert.That(BlackClothWords.Talk(Scene.After, "Tetsuzo"), Is.Not.Null);
+            Assert.That(BlackClothWords.Talk(Scene.After, "Jinbei"), Is.Null);
+        }
+
+        [Test]
+        public void EveryWord_IsTheOneInTheStory()
+        {
+            string story = File.ReadAllText("Docs/Story.md");
+            story = story.Substring(story.IndexOf("## 7. Chapter 1", System.StringComparison.Ordinal));
+            var missing = new List<string>();
+            void Look(string words) { if (!story.Contains(words)) missing.Add(words); }
+            foreach (Scene scene in System.Enum.GetValues(typeof(Scene)))
+            foreach (string who in People)
+            {
+                Look(BlackClothWords.Remark(scene, who));
+                Dialogue talk = BlackClothWords.Talk(scene, who);
+                if (talk != null) foreach (Line line in talk.Lines) Look($"**{line.Who}:** {line.Words}");
+            }
+            foreach (string script in new[] { BlackClothWords.JubeiAndTheBoy, BlackClothWords.JubeiAlone }) foreach (Line line in Dialogue.Of(script).Lines) Look($"**{line.Who}:** {line.Words}");
+            foreach (string words in BlackClothWords.OnThePath.Values.Concat(BlackClothWords.Dream.Split('\n')).Concat(new[] { BlackClothWords.Opening, BlackClothWords.Title, BlackClothWords.TitleBelow, BlackClothWords.Voice, BlackClothWords.AnswerToVoice, BlackClothWords.JubeiInsists })) Look(words);
+            Assert.That(missing, Is.Empty);
+        }
+    }
+}

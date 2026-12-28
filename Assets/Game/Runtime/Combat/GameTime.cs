@@ -10,6 +10,15 @@ namespace Game
 
         public static bool Paused { get; set; }
 
+        /// <summary>Real seconds, whatever slow motion does, but none while the game is paused.</summary>
+        public static float Step => Paused ? 0f : Time.unscaledDeltaTime;
+
+        /// <summary>Waits so many real seconds; a pause does not count.</summary>
+        public static System.Collections.IEnumerator Wait(float seconds)
+        {
+            while ((seconds -= Step) > 0f) yield return null;
+        }
+
         private void Awake() => _instance = this;
 
         private void OnDestroy()
@@ -32,9 +41,16 @@ namespace Game
 
         private void Update()
         {
+            if (Paused)
+            {
+                Time.timeScale = 0f;
+                _stopUntil += Time.unscaledDeltaTime;
+                _slowUntil += Time.unscaledDeltaTime;
+                return;
+            }
             float now = Time.unscaledTime, scale = now < _slowUntil ? _slowScale : 1f;
             if (now < _stopUntil) scale = Mathf.Min(scale, .04f);
-            Time.timeScale = Paused ? 0f : scale;
+            Time.timeScale = scale;
         }
     }
 }

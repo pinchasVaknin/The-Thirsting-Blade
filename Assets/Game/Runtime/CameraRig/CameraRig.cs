@@ -68,10 +68,39 @@ namespace Game
             _snapLength = seconds;
         }
 
-        public void EndSnapshot() => _snapLength = 0f;
+        /// <summary>Rests on a thing for a while, very near. It cannot be skipped.</summary>
+        /// <param name="along">Where on it to look, in its own space.</param>
+        /// <param name="from">The way from there to the camera, in the world.</param>
+        public void Dwell(Transform thing, Vector3 along, Vector3 from, float seconds)
+        {
+            (_snapA, _snapB, _along, _from, _snapTime, _snapLength) = (thing, null, along, from, 0f, seconds);
+        }
+
+        private Vector3 _along, _from;
+
+        public void EndSnapshot() { if (_snapB != null) _snapLength = 0f; }
+
+        private Transform _outlook;
+
+        /// <summary>Stands at a place and looks over the land, breathing a little; null goes back to the player.</summary>
+        public void Overlook(Transform place) => _outlook = place;
+
+        private void Behold()
+        {
+            float t = Time.unscaledTime;
+            view.transform.SetPositionAndRotation(_outlook.position + _outlook.right * (.35f * Mathf.Sin(t * .11f)) + Vector3.up * (.06f * Mathf.Sin(t * .23f)), _outlook.rotation * Quaternion.Euler(.3f * Mathf.Sin(t * .17f), 1.1f * Mathf.Sin(t * .09f), 0f));
+            view.fieldOfView = 46f;
+        }
+
+        /// <summary>Looks that way at once: after everything was dark.</summary>
+        public void LookAlong(float yaw, float pitch = 10f)
+        {
+            (Yaw, _pitch, _pivot) = (yaw, pitch, player.transform.position);
+        }
 
         private void LateUpdate()
         {
+            if (GameTime.Paused) return;
             if (!player.isActiveAndEnabled) { _placed = false; return; }
             float dt = Time.unscaledDeltaTime;
             if (!_placed)
@@ -84,12 +113,13 @@ namespace Game
             _trauma = Mathf.Max(0f, _trauma - dt * 1.9f);
             _pushIn = Mathf.Max(0f, _pushIn - dt * 1.1f);
 
-            if (InSnapshot && (_snapTime += dt) >= _snapLength) EndSnapshot();
-            snapshotLook.weight = Mathf.MoveTowards(snapshotLook.weight, InSnapshot ? 1f : 0f, dt * 5f);
+            if (InSnapshot && (_snapTime += dt) >= _snapLength) _snapLength = 0f;
+            snapshotLook.weight = Mathf.MoveTowards(snapshotLook.weight, InSnapshot && _snapB != null ? 1f : 0f, dt * 5f);
             // The first use of a look makes the graphics card stop and prepare it. That happens here, while the screen is still dark.
             if (_rehearse > 0) snapshotLook.weight = --_rehearse > 0 ? 1f : 0f;
             Follow(dt);
             if (InSnapshot) FrameSnapshot();
+            if (_outlook != null) Behold();
             Shake();
         }
 
@@ -111,20 +141,28 @@ namespace Game
             f.distance *= 1f - .12f * close;
             Quaternion rotation = Quaternion.Euler(_pitch, Yaw, 0f);
             Vector3 anchor = _pivot + Vector3.up * f.height;
-            Vector3 shoulder = anchor + rotation * Vector3.right * f.side;
-            Vector3 back = rotation * Vector3.back;
-
-            float free = f.distance;
-            if (Physics.SphereCast(anchor, .22f, (shoulder + back * f.distance - anchor).normalized, out RaycastHit hit, f.distance, Layers.Scenery, QueryTriggerInteraction.Ignore)) free = Mathf.Max(.6f, hit.distance);
+            float free = Room(anchor, rotation, f.side, f.distance);
             // Pull in at once so walls never cut the view, ease back out.
             _reach = free < _reach ? free : Mathf.Lerp(_reach, free, Ease(4f, dt));
-            view.transform.SetPositionAndRotation(Vector3.Lerp(anchor, shoulder, _reach / f.distance) + back * _reach, rotation);
+            view.transform.SetPositionAndRotation(Place(anchor, rotation, f.side, f.distance, _reach), rotation);
             view.fieldOfView = f.fieldOfView;
         }
+
+        /// <summary>How far back the camera may go before a wall or a roof comes between it and the player.</summary>
+        public static float Room(Vector3 anchor, Quaternion rotation, float side, float distance)
+        {
+            Vector3 way = (rotation * new Vector3(side, 0f, -distance)).normalized;
+            return Physics.SphereCast(anchor, .22f, way, out RaycastHit hit, distance, Layers.Scenery, QueryTriggerInteraction.Ignore) ? Mathf.Max(.6f, hit.distance) : distance;
+        }
+
+        /// <summary>Where the camera is when it is so far back.</summary>
+        public static Vector3 Place(Vector3 anchor, Quaternion rotation, float side, float distance, float reach) =>
+            anchor + rotation * new Vector3(side * reach / distance, 0f, -reach);
 
         private void FrameSnapshot()
         {
             float t = _snapTime / _snapLength;
+            if (_snapB == null) { FrameThing(t); return; }
             Vector3 a = _snapA.position, b = _snapB.position, line = b - a;
             line.y = 0f;
             Vector3 side = Vector3.Cross(Vector3.up, line.normalized);
@@ -134,6 +172,14 @@ namespace Game
             if (Physics.Raycast(position + Vector3.up * 3f, Vector3.down, out RaycastHit ground, 6f, Layers.Scenery)) position.y = Mathf.Max(position.y, ground.point.y + .35f);
             view.transform.SetPositionAndRotation(position, Quaternion.LookRotation(focus - position));
             view.fieldOfView = 38f;
+        }
+
+        private void FrameThing(float t)
+        {
+            // Comes slowly nearer while it goes along the steel.
+            Vector3 focus = _snapA.TransformPoint(Vector3.Lerp(_along * .8f, _along * 1.25f, Mathf.SmoothStep(0f, 1f, t))), eye = focus + _from * Mathf.Lerp(1.12f, .82f, Mathf.SmoothStep(0f, 1f, t));
+            view.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(focus - eye));
+            view.fieldOfView = 40f;
         }
 
         private void Shake()

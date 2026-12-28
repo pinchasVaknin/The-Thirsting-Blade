@@ -91,7 +91,16 @@ namespace Game
             _lids = new Eyelids(_skins, lid, name.GetHashCode());
         }
 
+        private Stillness _pause;
+
         private void LateUpdate()
+        {
+            if (_pause.Holds(animator)) return;
+            Live();
+            _pause.Posed(animator);
+        }
+
+        private void Live()
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
@@ -197,7 +206,7 @@ namespace Game
             if (_skirt != null)
             {
                 bool sleeps = Activity == Activity.Sleep;
-                _skirt.Lap = sleeps || Activity == Activity.Rest ? Lap.CrossLegged : Lap.Kneeling;
+                _skirt.Lap = sleeps || Activity == Activity.Rest ? Lap.CrossLegged : Activity == Activity.Perch ? Lap.OnABench : Lap.Kneeling;
                 _skirt.Seated = Activity == Activity.Field || Activity == Activity.Forge ? 0f : sleeps ? seated * Mathf.InverseLerp(.62f, .46f, Down) : seated;
                 _skirt.Quilt = sleeps ? Quilt : null;
                 _skirt.Resting = sleeps && Down >= 1f;

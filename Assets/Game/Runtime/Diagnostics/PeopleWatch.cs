@@ -182,7 +182,7 @@ namespace Game
             player.AskToTalk();
             yield return new WaitForSeconds(1f);
             yield return Shoot("talk_line");
-            _story.AppendLine($"talk goes on: {seller.Talk.Going}");
+            _story.AppendLine($"talk goes on: {seller.Talk != null && seller.Talk.Going}");
         }
 
         private void Put(Vector3 at) => Put(at, at + Vector3.forward);

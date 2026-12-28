@@ -10,10 +10,13 @@ namespace Game
         [SerializeField, Tooltip("How thick a cushion or mattress lies there, metres.")] private float softness;
         [SerializeField, Tooltip("A blanket that is pulled up over whoever sleeps here.")] private QuiltCover cover;
 
+        [SerializeField, Tooltip("What the story calls this place, if it sends anybody here.")] private string called = "";
+
         private Place _place;
 
         public Place Place => _place ??= new Place(activity);
         public float Softness => softness;
+        public string Called => called;
 
         public QuiltCover Quilt => cover;
 

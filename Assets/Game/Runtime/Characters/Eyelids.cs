@@ -9,6 +9,7 @@ namespace Game
         private readonly Renderer _eyes;
         private readonly int _slot;
         private readonly MaterialPropertyBlock _closed;
+        private MaterialPropertyBlock _open;
         private readonly Blinking _blinking;
         private bool _shut;
 
@@ -38,7 +39,15 @@ namespace Game
         {
             if (_eyes == null || _shut == shut) return;
             _shut = shut;
-            _eyes.SetPropertyBlock(shut ? _closed : null, _slot);
+            _eyes.SetPropertyBlock(shut ? _closed : _open, _slot);
+        }
+
+        /// <summary>Other eyes from now on; null gives back their own.</summary>
+        public void Wear(Texture2D eyes)
+        {
+            _open = null;
+            if (eyes != null) (_open = new MaterialPropertyBlock()).SetTexture("_BaseMap", eyes);
+            if (_eyes != null && !_shut) _eyes.SetPropertyBlock(_open, _slot);
         }
     }
 }

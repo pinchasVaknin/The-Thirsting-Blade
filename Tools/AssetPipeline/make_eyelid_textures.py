@@ -1,5 +1,6 @@
 """Draws what the eye looks like when the lid is over it, one picture per person: their own skin from above the eye, with the lashes along the lower edge.
-The models have no lids that move; Eyelids.cs changes the picture on the ball of the eye. Run after make_human.py: python make_eyelid_textures.py"""
+The models have no lids that move; Eyelids.cs changes the picture on the ball of the eye. Run after make_human.py: python make_eyelid_textures.py
+Also the eye of whoever has heard the sword: a red ring round the iris (<Name>_eye_red.png)."""
 import glob, os
 import numpy as np
 from PIL import Image, ImageFilter
@@ -25,3 +26,12 @@ for path in sorted(glob.glob(os.path.join(ROOT, "*_skin.png"))):
     name = os.path.basename(path).replace("_skin", "_lid")
     Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.8)).save(os.path.join(ROOT, name))
     print(name, colour)
+
+RED = ("Samurai",)
+for who in RED:
+    eye = Image.open(os.path.join(ROOT, who + "_eye.png")); alpha = eye.convert("RGBA").getchannel("A").resize((SIZE, SIZE)); picture = np.asarray(eye.convert("RGB").resize((SIZE, SIZE)), dtype=np.float32)
+    for a, b in EYES:
+        r = np.hypot(x - a, y - b); round_ = np.arctan2(y - b, x - a)
+        ring = np.exp(-((r - 51 - 1.6 * np.sin(round_ * 23) * np.sin(round_ * 7)) / 5.5) ** 2) + .35 * np.exp(-((r - 40) / 12) ** 2)
+        picture = picture * (1 - np.clip(ring, 0, 1)[..., None]) + np.array([255, 34, 12]) * np.clip(ring, 0, 1)[..., None]
+    out = Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8)); out.putalpha(alpha); out.save(os.path.join(ROOT, who + "_eye_red.png")); print(who + "_eye_red.png")

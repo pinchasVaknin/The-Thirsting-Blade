@@ -12,6 +12,7 @@ namespace Game
         public PlayerIntent Read()
         {
             var intent = new PlayerIntent();
+            if (_deaf && (_deaf = AnythingHeld())) return intent;
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
             Gamepad pad = Gamepad.current;
@@ -27,7 +28,7 @@ namespace Game
             }
             if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
             {
-                intent.Look = mouse.delta.ReadValue() * MouseScale;
+                intent.Look = mouse.delta.ReadValue() * (MouseScale * Saved.Mouse);
                 intent.Grip = mouse.leftButton.isPressed;
                 intent.Feint = mouse.rightButton.wasPressedThisFrame;
                 intent.Thrust |= mouse.middleButton.wasPressedThisFrame;
@@ -48,6 +49,20 @@ namespace Game
             }
             intent.Move = Vector2.ClampMagnitude(intent.Move, 1f);
             return intent;
+        }
+
+        private static bool _deaf;
+
+        /// <summary>The click or key that closed a menu is no cut and no dodge: nothing is heard until it is let go.</summary>
+        public static void WaitForRelease() => _deaf = true;
+
+        private static bool AnythingHeld()
+        {
+            Keyboard keys = Keyboard.current;
+            Mouse mouse = Mouse.current;
+            Gamepad pad = Gamepad.current;
+            return mouse != null && (mouse.leftButton.isPressed || mouse.rightButton.isPressed) || pad != null && (pad.buttonSouth.isPressed || pad.buttonEast.isPressed)
+                || keys != null && (keys.spaceKey.isPressed || keys.enterKey.isPressed || keys.escapeKey.isPressed);
         }
 
         private static float Axis(bool negative, bool positive) => (positive ? 1f : 0f) - (negative ? 1f : 0f);

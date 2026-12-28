@@ -85,3 +85,6 @@ def drum(k, pitch): return np.sin(2 * np.pi * (pitch * k + 1.6 * (1 - np.exp(-k 
 k = t(1.1); wav("opened", drum(k, 58) + .10 * band(1.1, 90, 500) / .3 * np.exp(-k * 16))
 k = t(1.0); wav("decisive", .8 * drum(k, 74) + .5 * band(1.0, 900, 5000) * np.exp(-((k - .04) / .05) ** 2) * 4)
 print("textures and audio done")
+# The sword wakes: one heavy beat of a heart, felt more than heard, and the breath under its voice.
+k = t(1.6); wav("heartbeat", drum(k, 44) + .75 * np.where(k > .27, drum(np.maximum(0, k - .27), 39), 0))
+k = t(3.0); wav("sword_wakes", band(3.0, 60, 260) * np.sin(np.pi * k / 3) ** 2 + .35 * band(3.0, 1800, 4200) * np.sin(np.pi * k / 3) ** 6 * (.6 + .4 * np.sin(2 * np.pi * 5 * k)))

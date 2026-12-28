@@ -58,6 +58,7 @@ namespace Game.EditorTools
                         property.arraySize = list.Length;
                         for (int i = 0; i < list.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = list[i];
                         break;
+                    case bool yes: property.boolValue = yes; break;
                     case float number: property.floatValue = number; break;
                     case string text: property.stringValue = text; break;
                     case System.Enum choice: property.enumValueIndex = System.Convert.ToInt32(choice); break;

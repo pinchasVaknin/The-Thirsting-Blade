@@ -22,10 +22,11 @@ namespace Game
         [SerializeField] private Camera view;
 
         private Image _wound, _fade, _mark;
-        private bool _wantsHelp = true;
         private float _pain;
         private Text _help, _message, _speaker, _speech, _offer;
         private float _fadeGoal = 1f;
+        private Text _tale, _taleBelow;
+        private bool _telling;
 
         private void Awake()
         {
@@ -48,29 +49,47 @@ namespace Game
         /// <summary>What the player can do here and now.</summary>
         public void Offer(string what) { if (_offer.text != what) _offer.text = what; }
 
+        /// <summary>Words on the black screen, and smaller ones below; empty takes them away.</summary>
+        public void Tell(string words, string below = "", bool upright = false)
+        {
+            _telling = words.Length > 0;
+            if (!_telling) return; // they fade
+            _tale.text = words;
+            _tale.fontStyle = upright ? FontStyle.Normal : FontStyle.Italic;
+            _taleBelow.text = below;
+        }
+
+        /// <summary>A moment without help on the screen.</summary>
+        public bool Quiet { get; set; }
+
+        public bool IsDark => _fade.color.a >= 1f;
+
         public void FadeIn() => _fadeGoal = 0f;
         public void FadeOut() => _fadeGoal = 1f;
 
         private void Update()
         {
             Keyboard keys = Keyboard.current;
-            if (keys != null && keys.hKey.wasPressedThisFrame) _wantsHelp = !_wantsHelp;
-            if (keys != null && keys.escapeKey.wasPressedThisFrame) SetPaused(!GameTime.Paused);
-            if (GameTime.Paused && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) SetPaused(false);
+            if (keys != null && keys.hKey.wasPressedThisFrame) Saved.Help = !Saved.Help;
 
-            float dt = Time.unscaledDeltaTime;
+            float dt = GameTime.Step;
             Color fade = _fade.color;
             fade.a = Mathf.MoveTowards(fade.a, _fadeGoal, dt * 1.2f);
             _fade.color = fade;
+            _fade.enabled = fade.a > 0f;
+            Color tale = _tale.color;
+            tale.a = Mathf.MoveTowards(tale.a, _telling ? .92f : 0f, dt * .9f);
+            _tale.color = _taleBelow.color = tale;
             if (player.Fighter == null) return;
 
             Fighter me = player.Fighter;
-            _help.enabled = _wantsHelp && player.Target == null && _speech.text.Length == 0; // the words of people come first
+            _help.enabled = Saved.Help && !Quiet && !GameTime.Paused && player.Target == null && _speech.text.Length == 0; // the words of people come first
             float hurt = 1f - me.Health.Fraction;
             if (hurt > _pain + .01f) _pain = Mathf.Min(1f, hurt + .45f);
             _pain = Mathf.MoveTowards(_pain, hurt, dt * .6f);
             _wound.color = new Color(.22f, .01f, .01f, _pain * .85f);
-            _message.text = GameTime.Paused ? "Paused. Click to continue" : me.IsDead ? "You have fallen" : "";
+            _wound.enabled = _pain > 0f;
+            _message.text = me.IsDead ? "You have fallen" : "";
             UpdateMark(me, dt);
         }
 
@@ -92,12 +111,6 @@ namespace Game
             _mark.rectTransform.sizeDelta = strike.IsThrust ? new Vector2(12f, 12f) : new Vector2(34f, 11f);
         }
 
-        private static void SetPaused(bool paused)
-        {
-            GameTime.Paused = paused;
-            Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
-        }
-
         private void Build()
         {
             _wound = Picture(transform, EdgeSprite(), Vector2.zero);
@@ -114,6 +127,10 @@ namespace Game
             _fade = Picture(transform, null, Vector2.zero);
             _fade.color = Color.black;
             Fill(_fade);
+            _tale = Label("", 38, TextAnchor.MiddleCenter, new Vector2(.5f, .5f), new Vector2(0f, 20f), new Vector2(1300f, 260f));
+            _taleBelow = Label("", 24, TextAnchor.UpperCenter, new Vector2(.5f, .5f), new Vector2(0f, -90f), new Vector2(1300f, 60f));
+            _taleBelow.fontStyle = FontStyle.Italic;
+            _tale.color = _taleBelow.color = new Color(1f, .98f, .93f, 0f);
         }
 
         private static void Fill(Image image)

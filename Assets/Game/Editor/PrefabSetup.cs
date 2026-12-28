@@ -23,6 +23,8 @@ namespace Game.EditorTools
                 c.shiftParry = true;
             });
             CharacterDefinition ronin = MakeCharacter("Ronin", katana, c => { c.health = 120f; c.flowChance = .5f; });
+            // The first man the player ever fights: he gives him a little more time.
+            MakeCharacter("Jubei", katana, c => { c.displayName = "Jubei"; c.health = 110f; c.flowChance = .32f; c.guardSkill = .5f; c.feintChance = .06f; c.minPause = 1.3f; c.maxPause = 2.9f; });
             MakePerson("Player", "Samurai", samurai, body, typeof(PlayerController), hakama: cotton);
             MakePerson("Ronin", "Wanderer", ronin, body, typeof(EnemyController), hakama: linen);
             // Not placed in the world: the same two without clothes, for the motion editor, where nothing may hide a wrong joint; and bodies for checks.
@@ -229,7 +231,7 @@ namespace Game.EditorTools
             Scenery("Bench", .06f, .017f, null);
             foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .073f, .02f, null);
             Scenery("Stall", .067f, .02f, root => { Box(root, new Vector3(.95f, .17f, 0f), new Vector3(.6f, .34f, 1f)); Box(root, new Vector3(-.98f, .2f, 0f), new Vector3(.6f, .4f, 1f)); });
-            Scenery("Torii", 0f, .01f, root => { Post(root, -1.97f); Post(root, 1.97f); });
+            Scenery("Torii", 0f, .01f, root => { Post(root, -1.97f); Post(root, 1.97f); Box(root, new Vector3(0f, 4.1f, 0f), new Vector3(5.4f, 1.4f, .3f)); });
             Scenery("StoneLantern", 0f, .02f, root => Box(root, new Vector3(0f, .95f, 0f), new Vector3(.55f, 1.9f, .55f)));
             Scenery("BambooFence", 0f, .02f, root => Box(root, new Vector3(0f, .6f, 0f), new Vector3(2.6f, 1.2f, .16f)));
             Scenery("Bush", 0f, .035f, null);

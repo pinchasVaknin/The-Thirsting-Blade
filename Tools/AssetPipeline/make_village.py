@@ -71,6 +71,7 @@ def skeleton(h, g, top, missing=(), wide=.15):
             if (i not in (0, len(M.XS) - 1) and j not in (0, ny)) or (i, j) in missing: continue
             h.beam((x, y, .08), (x, y, top), wide, up=V((0, 1, 0)), solid=True)
             if h.near: h.box((x - .14, y - .14, -.1), (x + .14, y + .14, .10), "footing", skip="z")
+    h.lid(top - .06)
     for y in (F, B): h.beam((g.x0 + .12, y, top + .06), (g.x1 - .12, y, top + .06), .15, .20)
     for x in M.XS if h.near else (L, R):
         h.beam((x, F - .16, top + .02), (x, B + .16, top + .02), .15, .20); h.beam((x, 0, top + .1), (x, 0, g.under(0) - .1), .13, up=V((0, 1, 0)))
@@ -287,7 +288,7 @@ def well(h):
     h.stop((-w - .1, -w - .1, 0), (w + .1, w + .1, .80)); h.box((-w, -w, .28), (w, w, .30), "water", skip="xXyYz")
     if h.version < 2: stone(h, (-1.25, -1.45, -.1), (1.25, -.72, .07))
     for s in (-1, 1): h.beam((s * .92, 0, 0), (s * .92, 0, 2.85), .13, up=V((0, 1, 0)), solid=True)
-    h.beam((-1.1, 0, 2.42), (1.1, 0, 2.42), .12, .15); gable_roof(h, g, "shingles", stones=False)
+    h.beam((-1.1, 0, 2.42), (1.1, 0, 2.42), .12, .15, solid=True); gable_roof(h, g, "shingles", stones=False)
     if h.version == 2: return
     h.pole([(0, -.05, 2.08), (0, .05, 2.08)], [.17, .17], "timber", 14 if h.near else 8); h.pole([(0, 0, 2.08), (0, 0, 2.36)], [.012, .012], "cast_iron", 5)
     for x in (-.17, .17): h.pole([(x, 0, 2.08), (x, 0, 1.12 if x < 0 else .5)], [.012, .012], "rope", 5)
@@ -301,7 +302,7 @@ def gate(h):
         for z in (.65, 1.75): h.beam((x, -.12, z), (x, .85, z), .08, .13)
         if h.near: h.box((x - .22, -.22, -.1), (x + .22, .22, .12), "footing", skip="z")
         h.beam((x, -.65, 3.52), (x, .65, 3.52), .11, .15)
-    h.beam((-2.3, 0, 3.05), (2.3, 0, 3.05), .16, .24); h.beam((-2.2, 0, 3.55), (2.2, 0, 3.55), .14, .18); gable_roof(h, g, "shingles", stones=True)
+    h.stop((-2.3, -.08, 2.90), (2.3, .08, 3.64)); h.beam((-2.3, 0, 3.05), (2.3, 0, 3.05), .16, .24); h.beam((-2.2, 0, 3.55), (2.2, 0, 3.55), .14, .18); gable_roof(h, g, "shingles", stones=True)
     if h.near:
         for i in range(9): x = -1.5 + i * .375; h.pole([(x, 0, 2.93), (x, .01, 2.93 - .10 - .10 * (i % 2))], [.03, .008], "straw", 6)
         h.pole([(-1.75, -.02, 2.94), (-.8, -.02, 2.88), (0, -.02, 2.92), (.8, -.02, 2.88), (1.75, -.02, 2.94)], [.028] * 5, "rope", 7)
@@ -375,10 +376,36 @@ def tea_bowl(h): h.turned((0, 0, -.035), [(.028, 0), (.032, .008), (.058, .035),
 
 def hammer(h): h.pole([(0, .10, 0), (0, -.27, 0)], [.015, .017], "hammer_wood", 8); h.box((-.026, -.30, -.085), (.026, -.245, .065), "hammer_iron")
 
+def token(h):
+    """A piece of wood as big as a palm, burned with a wheel: Raizo's mark. It lies on the ground."""
+    n = 28 if h.near else 12; h.turned((0, 0, 0), [(.038, 0), (.042, .003), (.042, .009), (.039, .012), (0, .012)], "hammer_wood", n)
+    def ring(r, w):
+        for i in range(n):
+            a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; q = [V((math.cos(t) * e, math.sin(t) * e, .0124)) for t, e in ((a, r), (a, r + w), (b, r + w), (b, r))]; h.face(q, [(0, 0, 1)] * 4, [(0, 0)] * 4, "burned")
+    ring(.030, .0035); ring(.006, .004)
+    for i in range(8): d = V((math.cos(i * math.pi / 4), math.sin(i * math.pi / 4), 0)); s = V((-d.y, d.x, 0)) * .0013; z = V((0, 0, .0124)); h.face([d * .009 - s + z, d * .031 - s + z, d * .031 + s + z, d * .009 + s + z], [(0, 0, 1)] * 4, [(0, 0)] * 4, "burned")
+
+def red_cloth(h):
+    """A pole beside the goods with a strip of red cloth on it, to be seen from the edge of the woods."""
+    h.pole([(0, 0, -.2), (.01, 0, 1.2), (0, 0, 2.55)], [.024, .022, .018], "old_bamboo", 8); h.pole([(-.04, 0, 2.42), (.56, 0, 2.46)], [.014, .012], "old_bamboo", 6); n = 12 if h.near else 3; m = 5 if h.near else 1
+    at = lambda i, k: V((.05 + .46 * k / m, (.05 * math.sin(i * .9 + k * .8) + .03 * math.sin(k * 2.1)) * i / n, 2.43 + .03 * k / m - 1.35 * i / n))
+    for i in range(n):
+        for k in range(m):
+            q = [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)]; normal = (q[1] - q[0]).cross(q[3] - q[0]).normalized()
+            for way in (-1, 1): h.face([v + normal * (.002 * way) for v in q], [normal * way] * 4, [(v.x * 2, v.z * 2) for v in q], "red_cloth")
+
+def wrapped_stick(h):
+    """What a boy makes of a stick and a black rag. It lies along x, the bare end to the right."""
+    h.pole([(-.44, 0, 0), (-.1, .008, .004), (.2, -.005, 0), (.46, .006, .005)], [.013, .014, .013, .011], "hammer_wood", 8 if h.near else 5)
+    line = [(-.46 + .72 * i / 22, .0165 + .003 * math.sin(i * 2.3) + (.006 if i in (5, 12, 18) else 0)) for i in range(23)]
+    h.pole([(x, .004 * math.sin(x * 9), .002) for x, _ in line], [r * (.4 if i in (0, 22) else 1) for i, (_, r) in enumerate(line)], "black_rag", 9 if h.near else 5)
+    for s in (0, 1): a = V((.25, .004, .012)); b = a + V((.05 + .03 * s, -.03 - .02 * s, -.045 - .02 * s)); w = V((.012, .012, 0)); [h.face([a - w, a + w, b + w, b - w], [(0, way, .3)] * 4, [(0, 0), (.1, 0), (.1, .2), (0, .2)], "black_rag") for way in (-1, 1)]
+
 THINGS = {
     "Cottage0": (lambda h: cottage(h, 4, True, (9, 4, 2)), True, (-5, -12, 1.7)), "Cottage1": (lambda h: cottage(h, 5, False, (2, 8, 6)), True, (6, -12, 1.7)), "Shop": (shop, False, (-4.5, -9.5, 1.7)), "Smithy": (smithy, False, (-4.5, -9.5, 1.7)), "Storehouse": (storehouse, False, (6, -9, 1.7)), "Barn": (barn, False, (-4, -9, 1.7)),
     "Well": (well, False, (-3, -4.5, 1.7)), "VillageGate": (gate, False, (-3.5, -7, 1.7)), "BrushFence": (brush_fence, False, (-1.5, -3, 1.5)), "StrawRack": (rack, False, (-2.5, -4.5, 1.6)), "Cart": (cart, False, (-3, -3.5, 1.7)), "Crops": (crops, False, (-1.5, -3, 1.5)),
     "Stall": (stall, False, (-1.5, -3, 1.5)), "Bench": (bench, False, (-1.6, -2.6, 1.3)), "TeaBowl": (tea_bowl, False, (-.2, -.3, .2)), "Hammer": (hammer, False, (-.5, -.5, .3)),
+    "Token": (token, False, (-.06, -.08, .1)), "RedCloth": (red_cloth, False, (-1.5, -3, 1.5)), "WrappedStick": (wrapped_stick, False, (-.4, -.7, .5)),
 }
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:
