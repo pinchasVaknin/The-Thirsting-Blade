@@ -31,7 +31,8 @@ namespace Game.Core
             Key = new Task("Free", "Free Sota", "Jubei carried the key", "Camp"), Cage = new Task("Free", "Free Sota", "Open the cage on the cart", "Camp"),
             UmeAfter = new Task("Ume after", "Go back to Ume", House, "Farmhouse"), TetsuzoAfter = new Task("Tetsuzo after", "Talk to Tetsuzo", Smithy, "Forge"),
             Rest = new Task("Rest", "Rest for the night", "The empty cottage at the east end: sit down by the hearth", "Bed"),
-            North = new Task("Fort", "Go to the old fort", "The road north, past the last cottage in the west", "RoadNorth"), Road = new Task("Fort", "Go to the old fort", "Follow the high road through the cedars", "TollGate");
+            North = new Task("Fort", "Go to the old fort", "The road north, past the last cottage in the west", "RoadNorth"), Road = new Task("Fort", "Go to the old fort", "Follow the high road through the cedars", "TollGate"),
+            Horse = new Task("Horse", "See to the lame horse", "In Jubei's camp, west of the clearing", "Camp");
         private static readonly Task[] Gather = MakeGather();
 
         private static Task[] MakeGather()
@@ -68,6 +69,7 @@ namespace Game.Core
                     if (into.Count == 0) into.Add(Rest);
                     break;
                 case Scene.Morning:
+                    if (!story.HorseIsSound && !story.OnTheRoad) into.Add(Horse);
                     into.Add(story.OnTheRoad ? Road : North);
                     break;
             }

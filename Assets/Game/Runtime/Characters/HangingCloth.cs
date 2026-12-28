@@ -34,6 +34,7 @@ namespace Game
         private Transform[] _knots;
         private Transform _carrier, _hips;
         private Bones[] _limbs;
+        private Vector3 _hipsRight;
         private Renderer[] _skins;
         private Transform _leftThigh, _leftShin, _rightThigh, _rightShin;
         private OnLegs[] _onLegs;
@@ -49,6 +50,10 @@ namespace Game
         /// <summary>1 when its wearer sits: the skirt is spread over the folded legs, as <see cref="Lap"/> says, and needs no physics.</summary>
         public float Seated { get; set; }
         public Lap Lap { get; set; }
+        /// <summary>Its wearer sits on a horse: the skirt lies along each leg instead of over a lap.</summary>
+        public bool Astride { get; set; }
+        /// <summary>How far that rider stands on the ground again, 0..1.</summary>
+        public float Hangs { get; set; }
         /// <summary>Metres from the ground to what its wearer sits on.</summary>
         public float Raised { get; set; }
         /// <summary>Lies under a blanket and does not move.</summary>
@@ -83,6 +88,7 @@ namespace Game
             _carrier = Bone(carrier);
             _hips = Bone(HumanBodyBones.Hips);
             _hipsUp = _hips.up.y; // standing
+            _hipsRight = _hips.InverseTransformDirection(transform.right);
             var knots = new List<Transform>();
             foreach (Transform bone in animator.GetComponentsInChildren<Transform>(true)) if (bone.name.StartsWith($"{GarmentCloth.Prefix}{piece}_")) knots.Add(bone);
             knots.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
@@ -390,6 +396,8 @@ namespace Game
                     bool lies = false;
                     Vector3 place = r <= sewn ? _carrier.TransformPoint(_cloth.Cut[i])
                         : root + facing * Lap.Point(belt, way, (_cloth.Reach[i] - _cloth.Reach[sewn * n + c]) / size, Raised, out lies) * size;
+                    if (Astride && r > sewn) (place, lies) = (AlongLeg(root + facing * belt * size, way, (_cloth.Reach[i] - _cloth.Reach[sewn * n + c])), false);
+                    if (Astride && r > sewn && Hangs > 0f) place = Vector3.Lerp(place, _hips.position + facing * _onLegs[i].Stood, Hangs);
                     if (lies) place.y = Mathf.Max(place.y, OverLegs(place, .032f * size));
                     _cloth.At[i] = Vector3.Lerp(_cloth.At[i], place, share);
                     _cloth.Speed[i] = (Vector3)_cloth.Speed[i] * (1f - share);
@@ -410,6 +418,24 @@ namespace Game
                 else _cloth.Out[i] = float3.zero;
             }
             for (int i = (sewn + 1) * n; i < _knots.Length; i++) _cloth.At[i] += _cloth.Out[i];
+        }
+
+        /// <summary>A place on the skirt of a rider. It parts over the saddle: every thread goes from the belt to the thigh of its side, along it over the knee and down the shin,
+        /// those from the front over the leg, those from behind under it.</summary>
+        /// <param name="along">Metres of cloth from the belt.</param>
+        private Vector3 AlongLeg(Vector3 belt, Vector2 way, float along)
+        {
+            int leg = way.x < 0f ? 0 : 3;
+            Transform thigh = _limbs[leg].From, knee = _limbs[leg].To, foot = _limbs[leg + 1].To;
+            Vector3 a = thigh.position, b = knee.position, c = foot.position, right = _hips.TransformDirection(_hipsRight), side = way.x < 0f ? -right : right;
+            float upper = Vector3.Distance(a, b), size = animator.transform.lossyScale.y, waist = .13f * size, on = along - waist;
+            Vector3 On(float s) => s < upper ? Vector3.LerpUnclamped(a, b, s / upper) : b + (c - b).normalized * (s - upper);
+            const float bends = .09f; // the cloth goes round the knee, not into the angle of it
+            Vector3 middle = (On(on - bends) + On(on) * 2f + On(on + bends)) * .25f, down = (On(on + bends) - On(on - bends)).normalized;
+            Vector3 outwards = Vector3.ProjectOnPlane(side, down).normalized, front = Vector3.Cross(down, outwards) * (way.x < 0f ? 1f : -1f);
+            float angle = Mathf.Atan2(way.y, Mathf.Abs(way.x)) * 1.12f, far = Mathf.Lerp(.100f, .170f, Mathf.InverseLerp(0f, .75f, on)) * size, aside = Mathf.Lerp(.095f, .108f, Mathf.InverseLerp(0f, .75f, on)) * size; // full before and behind the leg, close beside it
+            Vector3 place = middle + outwards * (Mathf.Cos(angle) * aside) + front * (Mathf.Sin(angle) * far);
+            return Vector3.Lerp(belt, place, Mathf.SmoothStep(0f, 1f, along / (waist + .10f * size)));
         }
 
         /// <summary>How high cloth must lie at this place to be over thighs and shins, with so much to spare.</summary>

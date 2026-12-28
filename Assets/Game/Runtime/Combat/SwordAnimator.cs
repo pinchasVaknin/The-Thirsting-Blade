@@ -87,6 +87,10 @@ namespace Game
         public bool OnTheGround { get; set; }
         /// <summary>On the ground: how far the skirt is laid over folded legs, 0..1; at 0 it falls as it likes.</summary>
         public float LapLaid { get; set; }
+        /// <summary>He sits on a horse: the skirt is laid along the legs as far as <see cref="LapLaid"/> says.</summary>
+        public bool Astride { get; set; }
+        /// <summary>0..1: he has got off and nearly stands; the skirt is laid as it hangs on somebody who stands.</summary>
+        public float SkirtHangs { get; set; }
         /// <summary>What the arms do while the legs go their own way and the sword is away: only the hands, the chest and the head of it count.</summary>
         public Posture Arms { get; set; }
         /// <summary>How far each arm does it, 0..1.</summary>
@@ -473,7 +477,8 @@ namespace Game
             if (_skirt != null)
             {
                 _skirt.Lap = Lap.Of(Seat);
-                _skirt.Seated = OnTheGround ? LapLaid : Bends.HasValue ? 0f : Down; // bent over it hangs by itself
+                _skirt.Hangs = SkirtHangs;
+                (_skirt.Astride, _skirt.Seated) = (Astride, OnTheGround || Astride ? LapLaid : Bends.HasValue ? 0f : Down); // bent over it hangs by itself
                 _skirt.Raised = Softness / animator.transform.lossyScale.y;
             }
             if (Seated > 0f) _legs.Seat = Bends ?? Posture.Of(Seat).Raised(Softness);
@@ -495,7 +500,7 @@ namespace Game
             forward -= 9f * _legs.KickReach; // the back is the weight against the leg
             float arms = Mathf.Max(LeftGiven, RightGiven);
             forward = Mathf.Lerp(forward + Arms.ChestPitch * arms, _legs.Seat.ChestPitch, Down);
-            Quaternion shoulders = recoil * Quaternion.AngleAxis(_pose.Twist + counter, Vector3.up) * transform.rotation * Quaternion.AngleAxis(forward + _pose.Lean + Mathf.Sin(Time.time * 1.6f) * .7f, Vector3.right);
+            Quaternion shoulders = recoil * Quaternion.AngleAxis(_pose.Twist + counter + _legs.Seat.ChestYaw * Down, Vector3.up) * transform.rotation * Quaternion.AngleAxis(_legs.Seat.ChestRoll * Down, Vector3.forward) * Quaternion.AngleAxis(forward + _pose.Lean + Mathf.Sin(Time.time * 1.6f) * .7f, Vector3.right);
             // The small of the back bends more than it turns; between the ribs it is the other way round.
             Quaternion hips = _legs.HipsFrame, whole = Quaternion.Inverse(hips) * shoulders;
             float twist = Mathf.DeltaAngle(0f, 2f * Mathf.Rad2Deg * Mathf.Atan2(whole.y, whole.w));
@@ -667,7 +672,7 @@ namespace Game
                 _lost = null;
                 foreach (Renderer part in _sword.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = false;
             }
-            (Bends, OnTheGround, LapLaid, Seated, LeftGiven, RightGiven) = (null, false, 0f, 0f, 0f, 0f);
+            (Bends, OnTheGround, Astride, LapLaid, Seated, LeftGiven, RightGiven) = (null, false, false, 0f, 0f, 0f, 0f);
             (Wields, LooksAt, Crouches, Knife) = (null, null, 0f, 0f);
             if (_sword.parent == transform) { if (_drawn > 0f && !_combatant.SwordDrawn) _drawn = 0f; return; }
             Destroy(_sword.GetComponent<BoxCollider>());

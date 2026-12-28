@@ -205,6 +205,66 @@ namespace Game.Tests
         }
 
         [Test]
+        public void GettingOnAHorse_AndRiding_IsHumanlyPossible([Values(-1, 1)] int side, [Values(0f, -.10f, .06f)] float ground)
+        {
+            GameObject person = Dressed("Player");
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                var report = new System.Text.StringBuilder();
+                Vector3 root = new Vector3(0f, .60f, -.085f), stand = new Vector3(side * RidingPosture.Beside, ground, -.085f);
+                Posture Rides(float trots, float gallops, float pulls, float up = 1f)
+                {
+                    Vector3 foot = Vector3.Lerp(new Vector3(.335f, .833f, -.01f), new Vector3(.275f, .903f, -.065f), up); // see HorseBody.Gathered
+                    return RidingPosture.Astride(new Vector3(-foot.x, foot.y, foot.z) - root, foot - root, trots, gallops, 0f, pulls);
+                }
+                void Check(Posture posture, float weight, string when)
+                {
+                    animator.Update(.05f);
+                    sword.Joints.Worst = 0f;
+                    sword.Show(posture, weight);
+                    if (sword.Joints.Worst > 12f) report.AppendLine($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at {when}, asked {sword.Joints.WorstTurn.eulerAngles:0}");
+                }
+                for (int i = 0; i <= 40; i++)
+                {
+                    float t = i / 40f;
+                    Posture on = RidingPosture.OnTheWay(t, side, Rides(0f, 0f, 0f, RidingPosture.Gathered(t)), stand, -side * RidingPosture.Inwards, root, Quaternion.identity, 1f, out Vector3 now, out Quaternion turned);
+                    person.transform.SetPositionAndRotation(now, turned);
+                    Check(on, Mathf.Clamp01(t / Mounting.Bends), $"{t:0.00}");
+                }
+                person.transform.SetPositionAndRotation(root, Quaternion.identity);
+                Check(Rides(1f, 0f, 0f), 1f, "a trot");
+                Check(Rides(0f, 1f, 0f), 1f, "a gallop");
+                Check(Rides(0f, 1f, 1f), 1f, "a halt");
+                Assert.That(report.ToString(), Is.Empty);
+            }
+            finally { Undress(person); }
+        }
+
+        [Test]
+        public void TakingAStoneOut_IsHumanlyPossible()
+        {
+            GameObject person = Dressed("Player");
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                var report = new System.Text.StringBuilder();
+                for (int i = 0; i <= 60; i++)
+                {
+                    float t = i / 60f;
+                    animator.Update(.05f);
+                    sword.Joints.Worst = 0f;
+                    sword.Show(RidingPosture.TakingAStone(t, new Vector3(.05f, .1f + .32f * HoofStone.Lift(t), .50f), new Vector3(.02f, .05f + .32f * HoofStone.Lift(t), .47f)), HoofStone.Weight(t));
+                    if (sword.Joints.Worst > 12f) report.AppendLine($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at {t:0.00}");
+                }
+                Assert.That(report.ToString(), Is.Empty);
+            }
+            finally { Undress(person); }
+        }
+
+        [Test]
         public void BendingDown_IsHumanlyPossible_AndTheHandReachesTheGround()
         {
             GameObject person = Dressed("Player");

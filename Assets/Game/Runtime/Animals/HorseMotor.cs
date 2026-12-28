@@ -17,6 +17,12 @@ namespace Game
         /// <summary>Radians a second, to the right.</summary>
         public float Turn => _turn;
 
+        /// <summary>Faster it must not be, whatever is wanted: something stands in the way. For that it brakes harder.</summary>
+        public float Most { get; set; } = float.MaxValue;
+
+        /// <summary>The reins are pulled: it stops sooner than by itself.</summary>
+        public bool Firm { get; set; }
+
         /// <param name="speed">Metres a second.</param>
         /// <param name="turn">Degrees a second to the right.</param>
         public void Want(float speed, float turn) => (_wantedSpeed, _wantedTurn) = (Mathf.Max(0f, speed), turn);
@@ -34,12 +40,12 @@ namespace Game
         public void Tick(float dt)
         {
             if (dt <= 0f) return;
-            float gap = _wantedSpeed - Speed;
+            float asked = Mathf.Min(_wantedSpeed, Most), gap = asked - Speed, brakes = definition.brakes * (Most < Speed - .1f ? 1.6f : Firm ? 1.35f : 1f);
             // The push swells and fades, it does not switch on: a horse leans into it first.
-            float most = Mathf.Lerp(definition.startsWith, definition.gathers, Speed / 4f), wanted = Mathf.Clamp(gap * 2.2f, -definition.brakes, most);
-            _gain = Mathf.MoveTowards(_gain, wanted, dt * 9f);
+            float most = Mathf.Lerp(definition.startsWith, definition.gathers, Speed / 4f), wanted = Mathf.Clamp(gap * 2.2f, -brakes, most);
+            _gain = Mathf.MoveTowards(_gain, wanted, dt * (Most < Speed ? 22f : 9f));
             float next = Speed + _gain * dt;
-            if (_wantedSpeed <= 0f && next < .03f) { next = 0f; _gain = 0f; }
+            if (asked <= .02f && next < .03f) { next = 0f; _gain = 0f; }
             Speed = Mathf.Max(0f, next);
 
             float limit = Mathf.Min(definition.turns, definition.grip / Mathf.Max(.5f, Speed) * Mathf.Rad2Deg) * Mathf.Deg2Rad;

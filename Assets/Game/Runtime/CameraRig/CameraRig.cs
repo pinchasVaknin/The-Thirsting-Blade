@@ -29,6 +29,8 @@ namespace Game
         [SerializeField] private Framing duel = new Framing { distance = 2.9f, height = 1.58f, side = .5f, fieldOfView = 50f };
         [SerializeField, Tooltip("When several fight him: further back, to see who comes from the side.")] private Framing crowd = new Framing { distance = 4.0f, height = 1.72f, side = .45f, fieldOfView = 57f };
         [SerializeField] private Framing seated = new Framing { distance = 3.1f, height = 1.0f, side = .3f, fieldOfView = 56f };
+        [SerializeField] private Framing ride = new Framing { distance = 5.2f, height = 2.15f, side = .35f, fieldOfView = 58f };
+        [SerializeField, Tooltip("The horse gallops.")] private Framing gallop = new Framing { distance = 7.2f, height = 2.35f, side = .25f, fieldOfView = 65f };
         [SerializeField, Tooltip("Degrees the duel camera swings out to the right, so the player never hides the opponent.")] private float duelSwing = 28f;
         [SerializeField, Range(0f, 1f)] private float shakeStrength = .7f;
 
@@ -48,8 +50,29 @@ namespace Game
         public float Yaw { get; private set; }
         public bool InSnapshot => _snapLength > 0f;
 
+        /// <summary>The horse he sits on; the view goes with it instead of with him, who is thrown up and down. Null when he walks.</summary>
+        public Transform Mount { get; set; }
+        /// <summary>How far it is in a gallop, 0..1.</summary>
+        public float Gallops { get; set; }
+        private float _riding, _mountYaw, _sinceTurned, _far;
+
+        /// <summary>It turns with the horse, and comes back behind it when the mouse has rested for a while.</summary>
+        private void GoWithMount(float dt)
+        {
+            _riding = Mathf.MoveTowards(_riding, Mount != null ? 1f : 0f, dt * .55f);
+            _far = Mathf.Lerp(_far, Mount != null ? Gallops : 0f, Ease(1.6f, dt));
+            if (Mount == null) { _mountYaw = float.NaN; return; }
+            float yaw = Mount.eulerAngles.y, turned = float.IsNaN(_mountYaw) ? 0f : Mathf.DeltaAngle(_mountYaw, yaw);
+            bool goes = (Mount.position - _pivot).sqrMagnitude > .0009f;
+            _mountYaw = yaw;
+            Yaw += turned;
+            _sinceTurned += dt;
+            if (goes && _sinceTurned > 2f) Yaw = Mathf.LerpAngle(Yaw, yaw, Ease(.9f * Mathf.Clamp01(_sinceTurned - 2f), dt));
+        }
+
         public void Turn(Vector2 look)
         {
+            if (look.sqrMagnitude > .0004f) _sinceTurned = 0f;
             Yaw += look.x;
             _pitch = Mathf.Clamp(_pitch - look.y, -35f, 65f);
         }
@@ -116,7 +139,8 @@ namespace Game
                 Yaw = player.transform.eulerAngles.y;
                 _pivot = player.transform.position;
             }
-            _pivot = Vector3.Lerp(_pivot, player.transform.position, Ease(16f, dt));
+            GoWithMount(dt);
+            _pivot = Vector3.Lerp(_pivot, Mount != null ? Mount.position : player.transform.position, Ease(16f, dt));
             _trauma = Mathf.Max(0f, _trauma - dt * 1.9f);
             _pushIn = Mathf.Max(0f, _pushIn - dt * 1.1f);
 
@@ -149,7 +173,8 @@ namespace Game
                 _pitch = Mathf.Lerp(_pitch, 9f, Ease(4f, dt));
             }
             if (_body == null) _body = player.GetComponent<SwordAnimator>();
-            Framing f = Framing.Lerp(Framing.Lerp(travel, seated, Mathf.SmoothStep(0f, 1f, _body.Seated)), Framing.Lerp(duel, crowd, several), Mathf.SmoothStep(0f, 1f, _duelBlend));
+            Framing f = Framing.Lerp(Framing.Lerp(travel, seated, Mathf.SmoothStep(0f, 1f, _body.Astride ? 0f : _body.Seated)), Framing.Lerp(duel, crowd, several), Mathf.SmoothStep(0f, 1f, _duelBlend));
+            if (_riding > 0f) f = Framing.Lerp(f, Framing.Lerp(ride, gallop, Mathf.SmoothStep(0f, 1f, _far)), Mathf.SmoothStep(0f, 1f, _riding));
             float close = Mathf.SmoothStep(0f, 1f, _pushIn);
             f.fieldOfView -= 8f * close;
             f.distance *= 1f - .12f * close;

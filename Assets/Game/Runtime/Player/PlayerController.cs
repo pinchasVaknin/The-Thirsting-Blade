@@ -51,6 +51,10 @@ namespace Game
         public bool StandsStill { get; set; }
         /// <summary>He is in conversation with somebody: he turns to them and stays until it is over.</summary>
         public Transform Partner { get; set; }
+        /// <summary>He sits on the horse, or is on the way up or down: <see cref="Ride"/>.</summary>
+        public bool Rides { get; set; }
+        /// <summary>What was asked of him in this frame.</summary>
+        public PlayerIntent Intent { get; private set; }
         /// <summary>The key to talk is kept down.</summary>
         public bool HoldsTalk { get; private set; }
         /// <summary>The seat he sits on, or null.</summary>
@@ -142,7 +146,7 @@ namespace Game
         private void Update()
         {
             PlayerIntent intent = _input.Read();
-            HoldsTalk = intent.HoldsTalk;
+            (Intent, HoldsTalk) = (intent, intent.HoldsTalk);
             Fighter fighter = _self.Fighter;
             if (fighter.IsDead) { _sitting.Rise(true); Sit(); }
             if (!Works && _work != null) { _work = null; _body.Bends = null; _body.Seated = 0f; } // left out from outside

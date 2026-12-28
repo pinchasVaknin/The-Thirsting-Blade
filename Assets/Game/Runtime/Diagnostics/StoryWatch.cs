@@ -423,6 +423,25 @@ namespace Game
             yield return Look(camp.transform.position, new Vector3(9f, 3.4f, 3f), "camp_afterwards");
             yield return Look(grave.transform.position, new Vector3(-3.2f, 1.7f, .9f), "grave");
             yield return Look(StoryPlace.Find("Cage").transform.position, new Vector3(3.6f, 1.9f, -3f), "cart_afterwards");
+            yield return TheHorse();
+        }
+
+        /// <summary>The lame horse of the dead man: he takes the stone out of its hoof, and it goes with him.</summary>
+        private IEnumerator TheHorse()
+        {
+            Steed horse = Steed.Here;
+            Check(horse != null && horse.Mood == HorseMood.Lame && !Story.HorseIsSound, "the horse stands there lame");
+            if (horse == null) yield break;
+            yield return Shoot("task_horse");
+            Transform at = horse.transform;
+            _self.Motor.Teleport(at.TransformPoint(new Vector3(1.5f, .05f, -1.7f)), Quaternion.LookRotation(-at.right));
+            yield return new WaitForSecondsRealtime(1.5f);
+            Check(talk.Aside.Length > 0, "he can see to its leg: " + talk.Aside);
+            player.AskToTalk();
+            for (float t = 0f; !Story.HorseIsSound && t < 20f; t += Time.deltaTime) yield return null;
+            Check(Story.HorseIsSound && horse.Mood == HorseMood.Follows, "the horse is sound and his");
+            yield return new WaitForSecondsRealtime(2f);
+            yield return Shoot("horse_is_his");
         }
 
         private IEnumerator Look(Vector3 at, Vector3 from, string name)

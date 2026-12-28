@@ -9,7 +9,7 @@ namespace Game.EditorTools
     /// <summary>The riding horse (Tools/AssetPipeline/import_horse.py): its material, its prefab, and the ground on which its movement is judged.</summary>
     public static class HorseSetup
     {
-        private const string Name = "RidingHorse", Skin = "riding_horse";
+        private const string Name = "RidingHorse", Skin = "riding_horse", Tack = "tack";
 
         [MenuItem("Game/Rebuild Horse Only")]
         public static void Rebuild()
@@ -36,12 +36,21 @@ namespace Game.EditorTools
             Material coat = ArtSetup.Lit(Skin, Color.white, Skin, .42f);
             coat.SetFloat("_EnvironmentReflections", 0f); // or the belly shines like lacquer when seen along it
             coat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            var leather = (TextureImporter)AssetImporter.GetAtPath($"{Paths.Textures}/{Tack}.png");
+            if (leather.maxTextureSize != 1024 || leather.anisoLevel != 4) { (leather.maxTextureSize, leather.anisoLevel) = (1024, 4); leather.SaveAndReimport(); }
+            Material tack = ArtSetup.Lit(Tack, Color.white, null, 1f); // how smooth each strip is stands in the picture itself
+            tack.SetTexture("_BaseMap", Paths.Load<Texture2D>($"{Paths.Textures}/{Tack}.png"));
+            tack.SetFloat("_SmoothnessTextureChannel", 1f);
+            tack.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+            tack.SetFloat("_Cull", (float)CullMode.Off);
+            Material cord = ArtSetup.Lit("rein", new Color(.11f, .035f, .03f), null, .2f);
             var model = (ModelImporter)AssetImporter.GetAtPath($"{Paths.Models}/{Name}.fbx");
             model.animationType = ModelImporterAnimationType.Generic;
             model.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
             model.importAnimation = model.importCameras = model.importLights = model.isReadable = false;
             model.importNormals = ModelImporterNormals.Import;
             model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), Skin), coat);
+            model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), Tack), tack);
             model.SaveAndReimport();
 
             var definition = AssetDatabase.LoadAssetAtPath<HorseDefinition>($"{Paths.Data}/{Name}.asset"); // its numbers are set by hand: never overwritten
@@ -57,15 +66,49 @@ namespace Game.EditorTools
             var group = root.AddComponent<LODGroup>();
             group.fadeMode = LODFadeMode.CrossFade;
             group.animateCrossFading = true;
-            group.SetLODs(new[] { new LOD(.14f, new Renderer[] { skins[0] }), new LOD(.045f, new Renderer[] { skins[1] }), new LOD(.010f, new Renderer[] { skins[2] }) });
+            group.SetLODs(new[] { new LOD(.14f, Version(skins, 0)), new LOD(.045f, Version(skins, 1)), new LOD(.010f, Version(skins, 2)) });
             group.RecalculateBounds();
-            var solid = root.AddComponent<BoxCollider>();
-            (solid.center, solid.size) = (new Vector3(0f, 1.05f, -.18f), new Vector3(.56f, .80f, 1.75f));
+            var trunk = root.AddComponent<CapsuleCollider>();
+            (trunk.direction, trunk.center, trunk.radius, trunk.height) = (2, new Vector3(0f, 1.02f, -.05f), .34f, 2.15f);
+            var head = root.AddComponent<SphereCollider>();
+            (head.center, head.radius) = (new Vector3(0f, 1.45f, 1.02f), .24f);
             var motor = root.AddComponent<HorseMotor>();
             Paths.Wire(motor, ("definition", definition));
-            Paths.Wire(root.AddComponent<HorseBody>(), ("motor", motor));
+            var body = root.AddComponent<HorseBody>();
+            Paths.Wire(body, ("motor", motor));
+            Paths.Wire(root.AddComponent<ReinCords>(), ("body", body), ("left", Rein(root, "ReinL", cord)), ("right", Rein(root, "ReinR", cord)));
+            Paths.Wire(root.AddComponent<Steed>(), ("motor", motor), ("body", body), ("trunk", trunk), ("head", head), ("stone", Stone(root)),
+                ("hooves", PrefabSetup.Sounds("hoof_0", "hoof_1", "hoof_2", "hoof_3")), ("blows", PrefabSetup.Sound("horse_blow")));
             PrefabUtility.SaveAsPrefabAsset(root, $"{Paths.Prefabs}/{Name}.prefab");
             Object.DestroyImmediate(root);
+        }
+
+        private static Renderer[] Version(SkinnedMeshRenderer[] skins, int lod) => skins.Where(s => s.name.EndsWith("_LOD" + lod)).ToArray<Renderer>();
+
+        private static LineRenderer Rein(GameObject root, string name, Material material)
+        {
+            var line = new GameObject(name).AddComponent<LineRenderer>();
+            line.transform.SetParent(root.transform, false);
+            line.sharedMaterial = material;
+            line.widthMultiplier = .016f;
+            line.positionCount = 12;
+            line.numCornerVertices = 1;
+            line.useWorldSpace = true;
+            line.textureMode = LineTextureMode.Tile;
+            line.shadowCastingMode = ShadowCastingMode.On;
+            return line;
+        }
+
+        /// <summary>What makes it lame.</summary>
+        private static Transform Stone(GameObject root)
+        {
+            GameObject stone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            stone.name = Steed.StoneName;
+            Object.DestroyImmediate(stone.GetComponent<Collider>());
+            stone.GetComponent<Renderer>().sharedMaterial = ArtSetup.Material("dummy_stone");
+            stone.transform.SetParent(root.transform, false);
+            stone.transform.localScale = new Vector3(.034f, .024f, .042f);
+            return stone.transform;
         }
 
         /// <summary>Room for a stretched gallop and a raised head, so that it is not taken for out of the picture.</summary>
@@ -81,6 +124,7 @@ namespace Game.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Camera view = Light();
             var horse = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/{Name}.prefab"));
+            Object.DestroyImmediate(horse.GetComponent<Steed>()); // here it is led by the keys, and has no will of its own
             Paths.Wire(new GameObject("Studio").AddComponent<HorseStudio>(), ("horse", horse.GetComponent<HorseBody>()), ("view", view), ("floor", ArtSetup.Material("studio_floor")));
             EditorSceneManager.SaveScene(scene, $"{Paths.Scenes}/{HorseStudio.SceneName}.unity");
         }

@@ -24,6 +24,7 @@ namespace Game
                 intent.Dodge = keys.spaceKey.wasPressedThisFrame;
                 intent.Kick = keys.qKey.wasPressedThisFrame;
                 intent.ToggleSword = keys.rKey.wasPressedThisFrame;
+                intent.Whistle = keys.cKey.wasPressedThisFrame; // the thrust has the F
                 intent.Talk = keys.eKey.wasPressedThisFrame;
                 intent.HoldsTalk = keys.eKey.isPressed;
                 intent.Skip = keys.spaceKey.wasPressedThisFrame;
@@ -47,6 +48,7 @@ namespace Game
                 intent.Dodge |= pad.buttonEast.wasPressedThisFrame;
                 intent.Kick |= pad.rightStickButton.wasPressedThisFrame;
                 intent.ToggleSword |= pad.buttonNorth.wasPressedThisFrame;
+                intent.Whistle |= pad.dpad.up.wasPressedThisFrame;
                 intent.Talk |= pad.buttonWest.wasPressedThisFrame;
                 intent.HoldsTalk |= pad.buttonWest.isPressed;
                 intent.Skip |= pad.buttonSouth.wasPressedThisFrame;

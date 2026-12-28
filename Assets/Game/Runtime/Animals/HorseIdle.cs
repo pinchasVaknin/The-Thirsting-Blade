@@ -17,6 +17,10 @@ namespace Game
         /// <summary>-1..1 the jaw, the strike of the tail.</summary>
         public float Chews, Strike;
         public readonly float[] Ears = new float[2];
+        /// <summary>-1 or 1: this hind leg hurts, and it stands on the other one. 0 for a sound horse.</summary>
+        public float Hurts;
+        /// <summary>Somebody sits on it: it does not graze or doze.</summary>
+        public bool Attentive;
 
         public HorseIdle(int seed) => _chance = new System.Random(seed);
 
@@ -45,6 +49,8 @@ namespace Game
                 _restGoal = _restGoal != 0f ? 0f : _chance.NextDouble() < .5 ? -1f : 1f;
                 _nextRest = _time + (_restGoal != 0f ? Between(9f, 16f) : Between(4f, 9f));
             }
+            if (Attentive) (_downGoal, _lookGoal, _restGoal, _nextRest) = (Mathf.Min(_downGoal, 4f), 0f, 0f, _time + 4f);
+            if (Hurts != 0f) _restGoal = Hurts;
             // A head is heavy: it gathers speed and comes to rest.
             Down = Mathf.SmoothDamp(Down, _downGoal, ref _downSpeed, stands ? .75f : .35f, 95f, dt);
             Look = Mathf.SmoothDamp(Look, _lookGoal, ref _lookSpeed, stands ? .5f : .3f, 110f, dt);

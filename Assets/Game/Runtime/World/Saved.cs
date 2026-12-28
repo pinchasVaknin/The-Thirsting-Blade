@@ -19,7 +19,7 @@ namespace Game
             public string scene = "", sofar = "", known = "";
         }
 
-        private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure", "-practice", "-bandits", "-banditcheck", "-forest" };
+        private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure", "-practice", "-bandits", "-banditcheck", "-forest", "-ridecheck" };
         private static readonly string[] Alone = { "-chapter", "-menucheck" };
         private static Sheet _sheet;
         private static float _hush = 1f;

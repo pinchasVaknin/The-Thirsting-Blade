@@ -143,7 +143,7 @@ namespace Game
             Vector3 ground = _root.position - Vector3.up * _sole;
             float size = _root.lossyScale.y;
             hips = Vector3.Lerp(hips, ground + facing * Seat.Hips * size, Seated);
-            turn = Quaternion.Slerp(turn, facing * Quaternion.Euler(Seat.HipsPitch, 0f, 0f) * _restHips, Seated);
+            turn = Quaternion.Slerp(turn, facing * Quaternion.Euler(Seat.HipsPitch, Seat.HipsYaw, Seat.HipsRoll) * _restHips, Seated);
             for (int i = 0; i < 2; i++)
             {
                 Posture.Limb foot = i == 0 ? Seat.LeftFoot : Seat.RightFoot;

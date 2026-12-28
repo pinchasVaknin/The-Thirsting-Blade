@@ -47,7 +47,7 @@ namespace Game.Core
             Errand = _talked.Contains(Delivered) ? Errand.Done : !_talked.Contains("Ume") ? Errand.None : Gathered < Mugwort ? Errand.Gathers : Errand.Carries;
         }
 
-        private const string Delivered = "Ume again", Tracks = "the tracks";
+        private const string Delivered = "Ume again", Tracks = "the tracks", Hoof = "the hoof";
 
         /// <summary>What has been done in this scene, in one line, to go on from another day.</summary>
         public string SoFar => $"{Scene}|{Gathered}|{string.Join(",", _talked)}";
@@ -71,6 +71,11 @@ namespace Game.Core
         public float Corruption => Scene > Scene.Awakening ? .30f : 0f;
         /// <summary>Plants of mugwort he has.</summary>
         public int Gathered { get; private set; }
+
+        /// <summary>The horse of Jubei has no stone in its hoof any more, and is his.</summary>
+        public bool HorseIsSound => Scene > Scene.Morning || Scene == Scene.Morning && _talked.Contains(Hoof);
+
+        public void HealsHorse() { if (Scene == Scene.Morning) _talked.Add(Hoof); }
 
         /// <summary>A new scene has begun.</summary>
         public event Action<Scene> Began;

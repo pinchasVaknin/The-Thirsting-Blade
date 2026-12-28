@@ -48,6 +48,9 @@ namespace Game
         public bool InAir { get; private set; }
         /// <summary>0..1: a hind leg that rests on its toe.</summary>
         public float Rests;
+        /// <summary>0..1: somebody holds the leg up, the sole turned up behind.</summary>
+        public float Held;
+        private const float HeldHigh = .30f, HeldBack = .20f, HeldTurned = 104f;
         /// <summary>How far the hoof is from where it should be because the leg is too short, metres.</summary>
         public float Short { get; private set; }
         /// <summary>The heel over the ground, degrees.</summary>
@@ -198,13 +201,15 @@ namespace Game
                 sinks = carries * carries * gait.Moving * (7f * walk + 16f * trot + 23f * gallop);
             }
             _sinks = sinks;
+            Vector3 spot = _spot;
             Quaternion ground = Quaternion.FromToRotation(Vector3.up, _normal) * Quaternion.Euler(0f, _yaw, 0f), back = Quaternion.Inverse(frame);
             Vector3 top = _bones[0].position;
-            Vector3 Fetlock(float lifted) => back * (_spot + ground * (Quaternion.AngleAxis(lifted, Vector3.right) * -_toe + Turned(Below(lifted, sinks)) * _pastern) - top);
+            Vector3 Fetlock(float lifted) => back * (spot + ground * (Quaternion.AngleAxis(lifted, Vector3.right) * -_toe + Turned(Below(lifted, sinks)) * _pastern) - top);
             float heel = Heel;
+            if (Held > 0f) { spot += ground * new Vector3(0f, HeldHigh + .12f * Mathf.Sin(Held * Mathf.PI), -HeldBack) * Held; heel = Mathf.Lerp(heel, HeldTurned, Held); }
             Vector3 to = Fetlock(heel);
             float missing = Missing(to);
-            if (missing > 0f && !InAir && (share > .22f || Rests > 0f)) // a leg that is stretched out lifts its heel sooner
+            if (missing > 0f && !InAir && (share > .22f || Rests > 0f) && Held <= 0f) // a leg that is stretched out lifts its heel sooner
             {
                 Vector3 best = Fetlock(MostHeel);
                 if (Missing(best) > 0f) { heel = Mathf.Min(MostHeel, heel + 14f); to = Fetlock(heel); LetGo(gait); }

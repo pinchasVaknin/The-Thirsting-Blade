@@ -152,6 +152,9 @@ namespace Game.Tests
             Assert.That(ToDo(story), Is.EqualTo(new[] { "Rest" }));
             BlackCloth morning = At(Scene.Morning);
             Tasks.Of(morning, tasks);
+            Assert.That(tasks.Select(t => t.At), Is.EqualTo(new[] { "Camp", "RoadNorth" }), "the horse waits, but nobody has to ride");
+            morning.HealsHorse();
+            Tasks.Of(morning, tasks);
             Assert.That(tasks.Single().At, Is.EqualTo("RoadNorth"));
             morning.GoesNorth();
             Tasks.Of(morning, tasks);
