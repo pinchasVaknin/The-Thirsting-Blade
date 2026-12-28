@@ -63,6 +63,50 @@ namespace Game.Tests
             finally { Undress(person); }
         }
 
+        [Test]
+        public void PickingUp_WaitsUntilReady_ThenTakes_AndPutsAway()
+        {
+            var picking = new Picking();
+            string course = "";
+            picking.Taken += () => course += "taken ";
+            picking.PutAway += () => course += "away";
+            picking.Begin();
+            picking.Tick(1f, false);
+            Assert.That(picking.Progress, Is.Zero);
+            float time = 0f;
+            for (; picking.Going && time < 9f; time += Dt) picking.Tick(Dt, true);
+            Assert.That(course, Is.EqualTo("taken away"));
+            Assert.That(time, Is.EqualTo(Picking.Length).Within(.05f));
+            picking.Begin();
+            for (time = 0f; picking.Going && time < 9f; time += Dt) picking.Tick(Dt, false);
+            Assert.That(time, Is.EqualTo(Picking.Patience).Within(.05f), "given up when something is in the way");
+            Assert.That(course, Is.EqualTo("taken away"), "nothing was taken");
+        }
+
+        [Test]
+        public void BendingDown_IsHumanlyPossible_AndTheHandReachesTheGround()
+        {
+            GameObject person = Dressed("Player");
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                float lowest = 9f;
+                var report = new System.Text.StringBuilder();
+                for (int i = 0; i <= 40; i++)
+                {
+                    animator.Update(.05f);
+                    sword.Joints.Worst = 0f;
+                    sword.Show(Posture.PickingUp(i / 40f), Picking.Weight(i / 40f));
+                    if (sword.Joints.Worst > 12f) report.AppendLine($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at step {i}");
+                    lowest = Mathf.Min(lowest, animator.GetBoneTransform(HumanBodyBones.RightHand).position.y);
+                }
+                Assert.That(report.ToString(), Is.Empty);
+                Assert.That(lowest, Is.InRange(.08f, .30f));
+            }
+            finally { Undress(person); }
+        }
+
         /// <summary>Lies down as in the game, in the same time and with the clothes in motion: laid on by hand they lie flatter than they really do.</summary>
         [Test]
         public void TheQuilt_CoversTheSleeper_ButNeverTheHead([Values("Farmer", "Weaver", "Smith", "Grandmother")] string who, [Values] bool outOfSight)

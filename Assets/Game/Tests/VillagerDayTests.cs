@@ -6,6 +6,28 @@ namespace Game.Tests
 {
     public sealed class VillagerDayTests
     {
+        [Test]
+        public void WhoIsTalkedWith_LeavesTheWork_AndTakesItUpAgain_OnlyWhereItIs()
+        {
+            var day = new VillagerDay(new[] { new Place(Activity.Field), new Place(Activity.Tea) }, 3) { Attends = true };
+            for (int i = 0; i < 40; i++) day.Tick(.05f, false, true);
+            Assert.That((day.State, day.Settled), Is.EqualTo((DayState.Busy, 0f)));
+            day.Attends = false;
+            for (int i = 0; i < 20; i++) day.Tick(.05f, false, false);
+            Assert.That(day.Settled, Is.Zero, "still turned to whoever talked");
+            day.Tick(.05f, true, false);
+            for (int i = 0; i < 30; i++) day.Tick(.05f, false, false);
+            Assert.That((day.State, day.Settled), Is.EqualTo((DayState.Busy, 1f)));
+        }
+
+        [Test]
+        public void WhoSits_StaysSeated_WhileTheyTalk()
+        {
+            var day = new VillagerDay(new[] { new Place(Activity.Tea) }, 3) { Attends = true };
+            for (int i = 0; i < 40; i++) day.Tick(.05f, false, true);
+            Assert.That(day.Settled, Is.EqualTo(1f));
+        }
+
         private static Place[] Places(params Activity[] what) => what.Select(a => new Place(a)).ToArray();
 
         private static void Run(VillagerDay day, float seconds, bool arrived = true, bool held = false)

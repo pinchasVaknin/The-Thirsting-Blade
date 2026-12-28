@@ -79,7 +79,9 @@ Ren: I have not decided.
 Ume: Hm. Drink your tea.
 Ren: Have you always lived here?
 Ume: I knew this path when it was only a deer track. People come over it hurt, and stay. It is that kind of valley.
-Ume: See the smith before dark. That scabbard is cracked.",
+Ume: But if you want to owe me nothing, bring me mugwort. Five plants. My back is older than this house.
+Ren: Where does it grow?
+Ume: At the edge of the trees, east beyond the field. Crush a leaf. If it smells bitter, that is it.",
             ["Tetsuzo"] = @"Ren: The grandmother says you could mend a scabbard.
 Tetsuzo: Hoes and sickles, mostly. Nobody here needs a sword. I hope it stays that way.
 Tetsuzo: Put it down there. No. Leave the cloth on.
@@ -95,6 +97,16 @@ Tetsuzo: Somebody used one. Have you ever drawn this?
 Ren: No.
 Tetsuzo: Good. That is good. Do not.",
         };
+
+        /// <summary>Scene 2: Ume, when he brings her what she asked for.</summary>
+        private const string Mugwort = @"Ren: Five. They smell bitter.
+Ume: Good. For tea, and for wounds. Somebody always needs one or the other.
+Ume: Was Sota with you? He likes to carry the basket.
+Ren: No. I was alone.
+Ume: Hm. He will come when the kettle sings.
+Ume: See the smith before dark. That scabbard is cracked.";
+
+        public static Dialogue BringsMugwort() => Dialogue.Of(Mugwort);
 
         /// <summary>Scene 3.</summary>
         private static readonly Dictionary<string, string> TalksWithoutTheBoy = new Dictionary<string, string>
@@ -137,16 +149,19 @@ Ren: Why do you care what I do to a bandit?
 Tetsuzo: I have mended your scabbard. I do not like to see my work wasted.",
         };
 
-        /// <summary>Scene 4: until the boy runs, and what is left to say between the two men.</summary>
-        public const string JubeiAndTheBoy = @"Jubei: The boy is not hurt. I do not hurt children.
+        /// <summary>Scene 4: what is said between the two men.</summary>
+        public const string JubeiSpeaks = @"Jubei: The boy is not hurt. I do not hurt children.
+Jubei: He stays in there until I have the sword.
 Jubei: Black cloth. Long hilt. Eleven days I have watched this road for you.
-Ren: Sota. Go home.
-Sota: But...
-Ren: Run. Count to twenty.";
-        public const string JubeiAlone = @"Jubei: Put it on the grass and walk on. I will say you never came.
+Jubei: Put it on the grass and walk on. I will say you never came.
 Ren: Who pays you?
 Jubei: Raizo. He pays well, and he is afraid of it. I never saw him afraid of anything else.
 Jubei: I have a bad shoulder and a warm bed waiting. Do not make me do this.";
+
+        /// <summary>Scene 4, when the cage is open.</summary>
+        public const string TheCageIsOpen = @"Ren: Sota. Go home.
+Sota: But...
+Ren: Run. Count to twenty.";
 
         public static string Remark(Scene scene, string who)
         {
@@ -158,7 +173,7 @@ Jubei: I have a bad shoulder and a warm bed waiting. Do not make me do this.";
         /// <summary>A fresh conversation, or null for whoever has nothing more to say in this scene.</summary>
         public static Dialogue Talk(Scene scene, string who)
         {
-            Dictionary<string, string> talks = scene <= Scene.Village ? FirstTalks : scene <= Scene.Clearing ? TalksWithoutTheBoy : scene == Scene.After ? TalksAfter : null;
+            Dictionary<string, string> talks = scene <= Scene.Village ? FirstTalks : scene <= Scene.Freeing ? TalksWithoutTheBoy : scene == Scene.After ? TalksAfter : null;
             return talks != null && talks.TryGetValue(who, out string script) ? Dialogue.Of(script) : null;
         }
     }

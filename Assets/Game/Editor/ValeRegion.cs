@@ -152,6 +152,7 @@ namespace Game.EditorTools
             }
             Village.Place(Put, OnGround);
             Put("RedMaple0", Clearing.x + 9.5f, Clearing.y + 4f, 40f, 1.2f, 2.5f);
+            foreach (Vector2 plant in StoryPlaces.Mugwort) Taken.Add(new Vector3(plant.x, plant.y, 1.9f)); // nothing grows into it, and one can walk round it
             Put("Rock1", Clearing.x - 8.5f, Clearing.y + 5f, 20f, 1.3f, 2.5f);
         }
 

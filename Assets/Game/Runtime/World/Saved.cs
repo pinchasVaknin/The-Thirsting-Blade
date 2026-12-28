@@ -16,7 +16,7 @@ namespace Game
         {
             public float sound = 1f, mouse = 1f;
             public bool help = true, window;
-            public string scene = "";
+            public string scene = "", sofar = "";
         }
 
         private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure" };
@@ -60,6 +60,9 @@ namespace Game
             get => Enum.TryParse(Now.scene, out Scene scene) ? scene : (Scene?)null;
             set => Now.scene = value?.ToString() ?? "";
         }
+
+        /// <summary>What has been done in that scene (<see cref="BlackCloth.SoFar"/>).</summary>
+        public static string SoFar { get => Now.sofar; set => Now.sofar = value; }
 
         public static void Keep()
         {

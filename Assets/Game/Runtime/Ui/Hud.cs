@@ -27,6 +27,9 @@ namespace Game
         private float _fadeGoal = 1f;
         private Text _tale, _taleBelow;
         private bool _telling;
+        private TaskPanel _tasks;
+        private Image _above, _below, _skip;
+        private float _film;
 
         private void Awake()
         {
@@ -46,6 +49,9 @@ namespace Game
             _speech.text = line;
         }
 
+        /// <summary>What there is to do, at the top left.</summary>
+        public void ToDo(System.Collections.Generic.List<Task> tasks) => _tasks.Set(tasks);
+
         /// <summary>What the player can do here and now.</summary>
         public void Offer(string what) { if (_offer.text != what) _offer.text = what; }
 
@@ -61,6 +67,12 @@ namespace Game
 
         /// <summary>A moment without help on the screen.</summary>
         public bool Quiet { get; set; }
+
+        /// <summary>How far the key has been held to skip a conversation, 0..1.</summary>
+        public float Skips { get; set; }
+
+        /// <summary>A conversation is filmed: dark bands above and below.</summary>
+        public bool Film { get; set; }
 
         public bool IsDark => _fade.color.a >= 1f;
 
@@ -80,6 +92,12 @@ namespace Game
             Color tale = _tale.color;
             tale.a = Mathf.MoveTowards(tale.a, _telling ? .92f : 0f, dt * .9f);
             _tale.color = _taleBelow.color = tale;
+            _film = Mathf.MoveTowards(_film, Film ? 1f : 0f, dt * 2.8f);
+            _above.enabled = _below.enabled = _film > 0f;
+            if (_film > 0f) _above.rectTransform.sizeDelta = _below.rectTransform.sizeDelta = new Vector2(0f, Band * Mathf.SmoothStep(0f, 1f, _film));
+            _skip.enabled = Skips > .08f;
+            if (_skip.enabled) _skip.rectTransform.sizeDelta = new Vector2(300f * Mathf.Clamp01(Skips), 3f);
+            _tasks.Tick(dt, Quiet || Film || GameTime.Paused || _fadeGoal > 0f || _telling || player.Target != null || _speech.text.Length > 0);
             if (player.Fighter == null) return;
 
             Fighter me = player.Fighter;
@@ -118,12 +136,19 @@ namespace Game
             _mark = Picture(transform, WedgeSprite(), new Vector2(34f, 11f));
             _mark.color = new Color(1f, .90f, .78f, 0f);
 
+            _above = BandAt(1f);
+            _below = BandAt(0f);
             _help = Label(Controls, 21, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-36f, 30f), new Vector2(1100f, 200f));
             _message = Label("", 46, TextAnchor.MiddleCenter, new Vector2(.5f, .5f), new Vector2(0f, 120f), new Vector2(1200f, 100f));
             _speech = Label("", 32, TextAnchor.UpperCenter, new Vector2(.5f, 0f), new Vector2(0f, 70f), new Vector2(1150f, 100f));
             _speaker = Label("", 24, TextAnchor.LowerCenter, new Vector2(.5f, 0f), new Vector2(0f, 176f), new Vector2(800f, 40f));
             _speaker.color = new Color(.96f, .80f, .55f, .95f);
             _offer = Label("", 22, TextAnchor.LowerCenter, new Vector2(.5f, 0f), new Vector2(0f, 30f), new Vector2(800f, 40f));
+            _skip = Picture(transform, null, Vector2.zero);
+            _skip.color = new Color(.96f, .80f, .55f, .95f);
+            _skip.rectTransform.anchorMin = _skip.rectTransform.anchorMax = new Vector2(.5f, 0f);
+            _skip.rectTransform.anchoredPosition = new Vector2(0f, 22f);
+            _tasks = new TaskPanel(this);
             _fade = Picture(transform, null, Vector2.zero);
             _fade.color = Color.black;
             Fill(_fade);
@@ -133,6 +158,17 @@ namespace Game
             _tale.color = _taleBelow.color = new Color(1f, .98f, .93f, 0f);
         }
 
+        private const float Band = 128f;
+
+        private Image BandAt(float side)
+        {
+            Image band = Picture(transform, null, Vector2.zero);
+            band.color = Color.black;
+            RectTransform rect = band.rectTransform;
+            (rect.anchorMin, rect.anchorMax, rect.pivot) = (new Vector2(0f, side), new Vector2(1f, side), new Vector2(.5f, side));
+            return band;
+        }
+
         private static void Fill(Image image)
         {
             image.rectTransform.anchorMin = Vector2.zero;
@@ -140,7 +176,7 @@ namespace Game
             image.rectTransform.sizeDelta = Vector2.zero;
         }
 
-        private static Image Picture(Transform parent, Sprite sprite, Vector2 size)
+        internal static Image Picture(Transform parent, Sprite sprite, Vector2 size)
         {
             var image = new GameObject("Image", typeof(RectTransform)).AddComponent<Image>();
             image.transform.SetParent(parent, false);
@@ -150,7 +186,7 @@ namespace Game
             return image;
         }
 
-        private Text Label(string content, int size, TextAnchor align, Vector2 anchor, Vector2 position, Vector2 box)
+        internal Text Label(string content, int size, TextAnchor align, Vector2 anchor, Vector2 position, Vector2 box)
         {
             var text = new GameObject("Text", typeof(RectTransform)).AddComponent<Text>();
             text.transform.SetParent(transform, false);

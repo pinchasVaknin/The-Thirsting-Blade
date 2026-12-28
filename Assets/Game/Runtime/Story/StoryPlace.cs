@@ -10,6 +10,9 @@ namespace Game
         [SerializeField, Tooltip("How near is there, metres.")] private float reach = 4f;
         [SerializeField, Tooltip("The things begin hidden.")] private bool hidden;
 
+        /// <summary>So many bushes of mugwort stand at the edge of the trees, "Mugwort0" and on; Ume wants fewer.</summary>
+        public const int Plants = 8;
+
         private static readonly Dictionary<string, StoryPlace> All = new Dictionary<string, StoryPlace>();
 
         public string Called => called;
@@ -27,6 +30,9 @@ namespace Game
             Shown = shown;
             foreach (Transform thing in transform) thing.gameObject.SetActive(shown);
         }
+
+        /// <summary>It is no longer there to be had, though it is still seen for a moment.</summary>
+        public void Taken() => Shown = false;
 
         public float DistanceTo(Vector3 point)
         {

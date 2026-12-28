@@ -31,14 +31,18 @@ namespace Game.EditorTools
                 bool normal = path.EndsWith("_n.png");
                 TextureImporterType type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 bool leaves = IsLeaf(Path.GetFileNameWithoutExtension(path));
-                if (importer.textureType == type && importer.maxTextureSize == 1024 && importer.mipMapsPreserveCoverage == leaves) continue;
+                bool map = path.EndsWith("_map.png"); // numbers, not a picture
+                int size = map || path.Contains("/blade") ? 4096 : 1024; // the blade is seen from very near
+                if (importer.textureType == type && importer.maxTextureSize == size && importer.mipMapsPreserveCoverage == leaves && importer.sRGBTexture == !(map || normal)) continue;
                 importer.textureType = type;
-                importer.maxTextureSize = 1024;
+                importer.maxTextureSize = size;
+                importer.sRGBTexture = !(map || normal);
+                importer.wrapMode = map ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 importer.anisoLevel = 4;
                 importer.mipMapsPreserveCoverage = leaves;
                 importer.alphaTestReferenceValue = .4f;
                 importer.npotScale = TextureImporterNPOTScale.ToNearest;
-                importer.textureCompression = TextureImporterCompression.Compressed;
+                importer.textureCompression = map ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
                 importer.SaveAndReimport();
             }
         }
@@ -49,6 +53,10 @@ namespace Game.EditorTools
             Material("thatch").SetFloat("_Cull", (float)CullMode.Off); // hats and eaves are seen from below
             Material steel = Lit("steel", Color.white, "steel");
             steel.SetFloat("_Metallic", 1f);
+            Lit("blade", Color.white, "blade").SetFloat("_Metallic", 1f);
+            Material blood = Lit("wet_blood", new Color(.36f, .006f, .005f), null, .86f);
+            blood.SetColor("_EmissionColor", new Color(.085f, .001f, .001f)); // light goes through thin threads of it
+            blood.EnableKeyword("_EMISSION");
             Lit("iron", new Color(.10f, .10f, .11f), null, .55f, .9f);
             Lit("brass", new Color(.72f, .53f, .24f), null, .6f, 1f);
             Lit("saya", new Color(.035f, .03f, .035f), null, .72f);
@@ -123,6 +131,8 @@ namespace Game.EditorTools
             Built("sack", "washi", new Color(.60f, .50f, .36f));
             Built("red_cloth", "fabric", new Color(.42f, .10f, .07f));
             Built("leaf_green", null, new Color(.17f, .29f, .09f), .25f).SetFloat("_Cull", (float)CullMode.Off);
+            Built("mugwort", null, new Color(.52f, .62f, .44f), .1f).SetFloat("_Cull", (float)CullMode.Off);
+            Built("mugwort_tip", null, new Color(.86f, .74f, .46f), .1f);
             Built("persimmon", null, new Color(.80f, .30f, .06f), .45f);
             Built("radish", null, new Color(.80f, .78f, .70f), .3f);
             Built("plain_steel", null, new Color(.42f, .43f, .45f), .7f);

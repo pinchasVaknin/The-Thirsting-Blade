@@ -230,6 +230,8 @@ namespace Game.EditorTools
             foreach (string house in new[] { "Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn" }) Scenery(house, .16f, .008f, null);
             Scenery("Bench", .06f, .017f, null);
             foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .073f, .02f, null);
+            Scenery("CageCart", .073f, .015f, null);
+            Scenery("Mugwort", .054f, .012f, null);
             Scenery("Stall", .067f, .02f, root => { Box(root, new Vector3(.95f, .17f, 0f), new Vector3(.6f, .34f, 1f)); Box(root, new Vector3(-.98f, .2f, 0f), new Vector3(.6f, .4f, 1f)); });
             Scenery("Torii", 0f, .01f, root => { Post(root, -1.97f); Post(root, 1.97f); Box(root, new Vector3(0f, 4.1f, 0f), new Vector3(5.4f, 1.4f, .3f)); });
             Scenery("StoneLantern", 0f, .02f, root => Box(root, new Vector3(0f, .95f, 0f), new Vector3(.55f, 1.9f, .55f)));

@@ -4,7 +4,10 @@ using System.Collections.Generic;
 namespace Game.Core
 {
     /// <summary>The scenes of the first chapter, in the order in which they come (Docs/Story.md, section 7).</summary>
-    public enum Scene { Path, Village, BoyGone, Clearing, Awakening, After, Night, Morning }
+    public enum Scene { Path, Village, BoyGone, Clearing, Awakening, Freeing, After, Night, Morning }
+
+    /// <summary>What Ume has asked for: nothing yet, he looks for it, he has it, she has it.</summary>
+    public enum Errand { None, Gathers, Carries, Done }
 
     /// <summary>How it stands between Ren and Jubei.</summary>
     public enum Standoff { Away, Speaks, Waits, Fights, Dead }
@@ -17,6 +20,8 @@ namespace Game.Core
         /// <summary>Scene 3 is set up only when Ren is so far from whoever he spoke with last: nobody may vanish before his eyes.</summary>
         public const float OutOfSight = 13f;
         public const float JubeiSpeaks = 9.5f, JubeiDraws = 3.3f, JubeiLetsGo = 10.5f, TokenForgotten = 14f;
+        /// <summary>So many plants Ume wants.</summary>
+        public const int Mugwort = 5;
 
         private readonly HashSet<string> _talked = new HashSet<string>();
         private readonly HashSet<string> _reached = new HashSet<string>();
@@ -25,12 +30,25 @@ namespace Game.Core
         /// <summary>Where somebody begins again who left the game in this scene: a duel, a waking sword and a dream are gone through whole or not at all.</summary>
         public static Scene Again(Scene scene) => scene switch { Scene.Clearing => Scene.BoyGone, Scene.Awakening => Scene.BoyGone, Scene.Night => Scene.After, _ => scene };
 
-        public BlackCloth(Scene scene = Scene.Path)
+        /// <param name="sofar">What <see cref="SoFar"/> said when the game was left in this scene.</param>
+        public BlackCloth(Scene scene = Scene.Path, string sofar = "")
         {
             Scene = scene;
-            RedCloth = scene > Scene.Village && scene < Scene.After;
+            RedCloth = scene > Scene.Village && scene < Scene.Awakening;
             if (scene > Scene.Awakening) (Standoff, ClothOn, HasToken) = (Standoff.Dead, false, true);
+            string[] parts = (sofar ?? "").Split('|');
+            if (parts.Length != 3 || !Enum.TryParse(parts[0], out Scene then) || then != scene || !int.TryParse(parts[1], out int gathered)) return;
+            foreach (string who in parts[2].Split(',')) if (who.Length > 0) _talked.Add(who);
+            if (scene != Scene.Village) return;
+            Gathered = Math.Max(0, Math.Min(Mugwort, gathered));
+            RedCloth = _talked.Contains("Jinbei");
+            Errand = _talked.Contains(Delivered) ? Errand.Done : !_talked.Contains("Ume") ? Errand.None : Gathered < Mugwort ? Errand.Gathers : Errand.Carries;
         }
+
+        private const string Delivered = "Ume again";
+
+        /// <summary>What has been done in this scene, in one line, to go on from another day.</summary>
+        public string SoFar => $"{Scene}|{Gathered}|{string.Join(",", _talked)}";
 
         public Scene Scene { get; private set; }
         public Standoff Standoff { get; private set; }
@@ -38,7 +56,11 @@ namespace Game.Core
         public bool ClothOn { get; private set; } = true;
         /// <summary>Jinbei has hung out the red cloth: somebody has come.</summary>
         public bool RedCloth { get; private set; }
+        /// <summary>Raizo's token, and the key to the cage that hung beside it.</summary>
         public bool HasToken { get; private set; }
+        public Errand Errand { get; private set; }
+        /// <summary>Plants of mugwort he has.</summary>
+        public int Gathered { get; private set; }
 
         /// <summary>A new scene has begun.</summary>
         public event Action<Scene> Began;
@@ -51,7 +73,17 @@ namespace Game.Core
         {
             if (Scene == Scene.Path) Go(Scene.Village);
             _talked.Add(who);
-            if (Scene == Scene.Village && who == "Jinbei") RedCloth = true;
+            if (Scene != Scene.Village) return;
+            if (who == "Jinbei") RedCloth = true;
+            if (who != "Ume") return;
+            if (Errand == Errand.None) Errand = Errand.Gathers;
+            else if (Errand == Errand.Carries) { Errand = Errand.Done; _talked.Add(Delivered); }
+        }
+
+        /// <summary>He tears out one plant.</summary>
+        public void Gathers()
+        {
+            if (Errand == Errand.Gathers && ++Gathered >= Mugwort) Errand = Errand.Carries;
         }
 
         /// <summary>True the first time Ren comes to a place on the way.</summary>
@@ -62,15 +94,15 @@ namespace Game.Core
             return true;
         }
 
-        /// <summary>Everything is said that must be said before the boy goes to the clearing.</summary>
-        public bool BoyMayGo => Scene == Scene.Village && Both;
+        /// <summary>The boy runs to the clearing while Ren is away for Ume: when he has told what he had to tell, or has missed his chance.</summary>
+        public bool BoyMayGo => Scene == Scene.Village && Errand != Errand.None && (_talked.Contains("Sota") || Gathered > 0);
 
         private bool Both => _talked.Contains("Ume") && _talked.Contains("Tetsuzo");
 
         /// <param name="fromUme">Metres between Ren and Ume, and so on.</param>
         public void Walks(float fromUme, float fromTetsuzo)
         {
-            if (Scene == Scene.Village && Both && fromUme > OutOfSight && fromTetsuzo > OutOfSight * .6f) Go(Scene.BoyGone);
+            if (Scene == Scene.Village && Both && Errand == Errand.Done && fromUme > OutOfSight && fromTetsuzo > OutOfSight * .6f) Go(Scene.BoyGone);
         }
 
         /// <summary>He has a bed: both who had something to say to him have said it.</summary>
@@ -80,6 +112,8 @@ namespace Game.Core
         /// <returns>True in the moment when Jubei says once more what he wants: Ren turns his back on him.</returns>
         public bool NearJubei(float distance)
         {
+            // Whoever goes there by himself, before anybody has missed the boy, finds them too.
+            if (Scene == Scene.Village && Errand == Errand.Done && distance < JubeiSpeaks) Go(Scene.BoyGone);
             if (Scene == Scene.BoyGone && distance < JubeiSpeaks) { Go(Scene.Clearing); Set(Standoff.Speaks); return false; }
             if (Standoff != Standoff.Waits) return false;
             if (distance < JubeiDraws) { Fight(); return false; }
@@ -113,12 +147,15 @@ namespace Game.Core
         }
 
         /// <summary>The voice is silent again.</summary>
-        public void SwordIsQuiet() { if (Scene == Scene.Awakening) Go(Scene.After); }
+        public void SwordIsQuiet() { if (Scene == Scene.Awakening) Go(Scene.Freeing); }
 
         public void TakesToken() { if (Standoff == Standoff.Dead) HasToken = true; }
 
         /// <summary>Nobody goes on without the token: whoever walks away from it has put it in his sleeve.</summary>
-        public void FromToken(float distance) { if (Scene == Scene.After && distance > TokenForgotten) TakesToken(); }
+        public void FromToken(float distance) { if (Scene == Scene.Freeing && distance > TokenForgotten) TakesToken(); }
+
+        /// <summary>The cage is open and the boy sent home.</summary>
+        public void FreesTheBoy() { if (Scene == Scene.Freeing && HasToken) Go(Scene.After); }
 
         // ------------------------------------------------ the night
         public void LiesDown()

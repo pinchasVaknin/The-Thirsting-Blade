@@ -97,6 +97,34 @@ namespace Game
             LeftHand = Hand(-.13f, .40f, .42f, new Vector3(-.8f, .2f, -.5f)), RightHand = Hand(.13f, .40f, .42f, new Vector3(.8f, .2f, -.5f))
         };
 
+        /// <summary>Down on the right knee, that foot on its toes, the right hand on the ground before him, the left one on the thigh.</summary>
+        private static readonly Posture BentDown = new Posture
+        {
+            Hips = new Vector3(0f, .52f, 0f), HipsPitch = 18f, ChestPitch = 68f, HeadPitch = 36f, LeftCurl = .3f, RightCurl = .25f,
+            LeftFoot = Foot(-.13f, .119f, .26f, new Vector3(-.25f, .1f, 1f), 0f, -8f), RightFoot = Foot(.12f, .23f, -.34f, new Vector3(.25f, 0f, 1f), 70f, 6f),
+            LeftHand = Hand(-.17f, .53f, .22f, new Vector3(-.8f, .2f, -.6f), -65f), RightHand = Hand(.12f, .13f, .44f, new Vector3(.8f, .1f, -.5f))
+        };
+
+        private static readonly Posture Upright = new Posture
+        {
+            Hips = new Vector3(0f, .925f, -.01f), HipsPitch = 0f, ChestPitch = 5f, HeadPitch = 17f, LeftCurl = .3f, RightCurl = .8f,
+            LeftFoot = Foot(-.12f, .119f, .10f, new Vector3(-.15f, 0f, 1f), 0f, -8f), RightFoot = Foot(.12f, .119f, -.10f, new Vector3(.15f, 0f, 1f), 0f, 10f),
+            LeftHand = Hand(-.23f, .84f, .10f, new Vector3(-.7f, 0f, -.8f)), RightHand = Hand(.10f, 1.10f, .30f, new Vector3(.8f, -.6f, -.3f), -30f)
+        };
+
+        /// <summary>Bends down, takes something from the ground, comes up with it and puts it into the fold of the kimono: the course of <see cref="Picking"/>.</summary>
+        public static Posture PickingUp(float progress)
+        {
+            float holds = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Picking.Down * .85f, Picking.Has, progress)), up = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Picking.Has + .03f, Picking.Up, progress));
+            float pull = Between(progress, Picking.Has - .07f, Picking.Has - .01f, Picking.Has, Picking.Has + .06f), into = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Picking.Up - .04f, Picking.Away, progress));
+            Posture p = Lerp(BentDown, Upright, up);
+            p.RightCurl = Mathf.Lerp(p.RightCurl, .85f, holds);
+            p.RightHand.At += new Vector3(.02f, .05f, -.05f) * pull + Vector3.forward * (.10f * Mathf.Sin(Mathf.PI * up));
+            p.Hips.y += .025f * pull;
+            p.RightHand.At = Vector3.Lerp(p.RightHand.At, new Vector3(-.01f, 1.17f, .185f), into);
+            return p;
+        }
+
         /// <summary>At the anvil: the left hand holds the hot steel, the right one the hammer.</summary>
         public static readonly Posture AtTheAnvil = new Posture
         {
@@ -113,7 +141,8 @@ namespace Game
         /// <param name="down">0..1 on the way from standing to it. Whoever goes to bed sits down first.</param>
         /// <param name="talks">0..1, how much the hands speak along.</param>
         /// <param name="seated">How much of standing is gone.</param>
-        public static Posture At(Activity activity, float down, float time, float talks, out float seated)
+        /// <param name="attends">0..1, how much the work rests because somebody is listened to.</param>
+        public static Posture At(Activity activity, float down, float time, float talks, out float seated, float attends = 0f)
         {
             seated = Mathf.SmoothStep(0f, 1f, down);
             switch (activity)
@@ -132,9 +161,9 @@ namespace Game
                     return p;
                 }
                 case Activity.Rest: return Speaking(CrossLegged, time, talks);
-                case Activity.Perch: return Speaking(OnABench, time, talks);
+                case Activity.Captive: return Speaking(CrossLegged, time, talks);
                 case Activity.Sell: return Speaking(Kneeling, time, talks);
-                case Activity.Tea: return MakingTea(time, talks);
+                case Activity.Tea: return MakingTea(time, talks, attends);
                 case Activity.Field: return Weeding(time);
                 case Activity.Forge: return Hammering(time);
                 default: seated = 0f; return Kneeling;
@@ -157,10 +186,10 @@ namespace Game
         private static float Drinking(float time) => Between(Mathf.Repeat(time, TeaRound), 12f, 13.6f, 16.2f, 17.8f);
 
         /// <summary>Tends the fire under the kettle, waits, drinks. The bowl stands in the left hand all the time.</summary>
-        private static Posture MakingTea(float time, float talks)
+        private static Posture MakingTea(float time, float talks, float attends)
         {
             Posture p = Speaking(Kneeling, time, talks * .5f);
-            float t = Mathf.Repeat(time, TeaRound), tends = Between(t, 2f, 3.6f, 8f, 9.6f) * (1f - talks), drinks = Drinking(time) * (1f - talks);
+            float busy = 1f - Mathf.Max(talks, attends), t = Mathf.Repeat(time, TeaRound), tends = Between(t, 2f, 3.6f, 8f, 9.6f) * busy, drinks = Drinking(time) * busy;
             p.LeftHand = Hand(-.06f, .375f, .15f, new Vector3(-.9f, -.4f, -.4f), -60f);
             p.LeftCurl = .35f;
             p.ChestPitch += 19f * tends - 3f * drinks;

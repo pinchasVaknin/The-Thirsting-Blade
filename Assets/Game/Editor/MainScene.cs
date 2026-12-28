@@ -78,13 +78,14 @@ namespace Game.EditorTools
             Paths.Wire(hud, ("player", combatant), ("view", view));
             var menu = new GameObject("Menu").AddComponent<Menu>();
             var talk = systems.AddComponent<TalkDirector>();
-            Paths.Wire(talk, ("player", player.GetComponent<PlayerController>()), ("hud", hud));
+            Paths.Wire(talk, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("cameraRig", rig));
             var session = systems.AddComponent<GameSession>();
             Paths.Wire(session, ("streamer", streamer), ("player", combatant), ("hud", hud));
             var story = systems.AddComponent<StoryDirector>();
             Paths.Wire(story, ("player", player.GetComponent<PlayerController>()), ("session", session), ("hud", hud), ("talk", talk), ("cameraRig", rig), ("menu", menu), ("sun", sun),
-                ("cloth", ArtSetup.Material("black_rag")), ("crack", ArtSetup.Material("crack")), ("redEyes", Paths.Load<Texture2D>(Paths.Textures + "/Samurai_eye_red.png")),
-                ("heartbeat", PrefabSetup.Sound("heartbeat")), ("wakes", PrefabSetup.Sound("sword_wakes")));
+                ("cloth", ArtSetup.Material("black_rag")), ("crack", ArtSetup.Material("crack")), ("wetBlood", ArtSetup.Material("wet_blood")), ("redEyes", Paths.Load<Texture2D>(Paths.Textures + "/Samurai_eye_red.png")),
+                ("heartbeat", PrefabSetup.Sound("heartbeat")), ("wakes", PrefabSetup.Sound("sword_wakes")), ("pluck", PrefabSetup.Sound("pluck")), ("cageOpens", PrefabSetup.Sound("cage_opens")),
+                ("drip", PrefabSetup.Sound("drip")), ("bloodRises", PrefabSetup.Sound("blood_rises")), ("steelBreaks", PrefabSetup.Sound("steel_breaks")));
             Paths.Wire(systems.AddComponent<StoryWatch>(), ("player", player.GetComponent<PlayerController>()), ("cameraRig", rig), ("story", story), ("talk", talk));
             Paths.Wire(systems.AddComponent<MenuWatch>(), ("player", player.GetComponent<PlayerController>()), ("menu", menu));
             Paths.Wire(systems.AddComponent<PeopleWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));

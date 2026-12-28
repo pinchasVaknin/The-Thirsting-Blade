@@ -44,7 +44,7 @@ namespace Game
         /// <summary>That of the bed they sleep in.</summary>
         public QuiltCover Quilt { get; set; }
         private Vector2 _gaze; // yaw and pitch of the head away from where the body faces
-        private float _talks, _bow, _time;
+        private float _talks, _attends, _bow, _time;
 
         /// <summary>The stops of the body. Their record says whether a pose asked for more than a human can do.</summary>
         public HumanJoints Joints => _joints;
@@ -56,6 +56,8 @@ namespace Game
         /// <summary>Somebody the head follows; null looks ahead.</summary>
         public Transform LooksAt { get; set; }
         public bool Talks { get; set; }
+        /// <summary>Listens to somebody: the hands rest.</summary>
+        public bool Attends { get; set; }
         /// <summary>What the right or left hand holds at the activity; it is only shown while it is in use.</summary>
         public Transform Bowl { get; set; }
         public Transform Hammer { get; set; }
@@ -108,6 +110,7 @@ namespace Game
             _legs.Gait.Tick(speed, dt);
             _time += dt;
             _talks = Mathf.MoveTowards(_talks, Talks ? 1f : 0f, dt * 1.6f);
+            _attends = Mathf.MoveTowards(_attends, Attends ? 1f : 0f, dt * 1.6f);
             _bow = Mathf.MoveTowards(_bow, 0f, dt * .62f);
             if (!SaveWork(dt)) return;
             using var cost = Cost.Auto();
@@ -200,13 +203,13 @@ namespace Game
         private void Pose(float speed, float dt = 0f)
         {
             Quaternion facing = transform.rotation;
-            Posture seat = Posture.At(Activity, Down, _time, _talks, out float seated).Raised(Softness);
+            Posture seat = Posture.At(Activity, Down, _time, _talks, out float seated, _attends).Raised(Softness);
             _legs.Seat = seat;
             _legs.Seated = seated;
             if (_skirt != null)
             {
                 bool sleeps = Activity == Activity.Sleep;
-                _skirt.Lap = sleeps || Activity == Activity.Rest ? Lap.CrossLegged : Activity == Activity.Perch ? Lap.OnABench : Lap.Kneeling;
+                _skirt.Lap = sleeps || Activity == Activity.Rest || Activity == Activity.Captive ? Lap.CrossLegged : Lap.Kneeling;
                 _skirt.Seated = Activity == Activity.Field || Activity == Activity.Forge ? 0f : sleeps ? seated * Mathf.InverseLerp(.62f, .46f, Down) : seated;
                 _skirt.Quilt = sleeps ? Quilt : null;
                 _skirt.Resting = sleeps && Down >= 1f;

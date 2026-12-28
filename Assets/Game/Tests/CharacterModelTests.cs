@@ -156,6 +156,16 @@ namespace Game.Tests
                     if (sword.Joints.Worst > 16f) report.AppendLine($"{line} {(step < 0 ? "guard" : "cut " + step * 10 + "%")}: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
                     worst = Mathf.Max(worst, sword.Joints.Worst);
                 }
+                for (int step = 0; step <= 10; step++)
+                {
+                    animator.Update(.02f);
+                    sword.Joints.Worst = 0f;
+                    SwordPose raised = SwordPose.Blend(SwordPoses.Lowered, SwordPoses.Beheld, step / 10f);
+                    raised.Free = 1f; // nobody is there to fight: the left hand is not on the handle
+                    sword.Show(raised);
+                    if (sword.Joints.Worst > 16f) report.AppendLine($"beheld {step * 10}%: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
+                    worst = Mathf.Max(worst, sword.Joints.Worst);
+                }
                 Assert.That(worst, Is.LessThanOrEqualTo(16f), report.ToString());
             }
             finally { Object.DestroyImmediate(person); }

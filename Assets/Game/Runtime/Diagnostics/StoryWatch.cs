@@ -29,7 +29,7 @@ namespace Game
         private Vector3? _goal;
         private float _near = .5f, _sincePath = 9f;
         private int _count;
-        private bool _runs, _fights = true;
+        private bool _holds, _runs, _fights = true;
         private Vector3? _looksAt;
         private float _pitch;
         private Camera _eye;
@@ -58,7 +58,7 @@ namespace Game
 
         public PlayerIntent Read()
         {
-            var intent = new PlayerIntent();
+            var intent = new PlayerIntent { HoldsTalk = _holds };
             if (_self.Target != null) return _fights ? _bot.Fight() : intent;
             Vector3? looks = _looksAt;
             if (_goal.HasValue && !Arrived)
@@ -106,10 +106,12 @@ namespace Game
             Story.Began += scene => Note($"== {scene}");
             Story.StandoffChanged += how => Note($"-- Jubei {how}");
             Scene first = Story.Scene;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-waking") >= 0) { yield return TheWaking(); End(); yield break; }
             if (first == Scene.Path) yield return ThePath();
             if (first <= Scene.Village) yield return TheVillage();
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-firsthalf") >= 0) { End(); yield break; }
             if (first <= Scene.BoyGone) yield return TheClearing();
+            if (first == Scene.Freeing) { yield return new WaitForSecondsRealtime(1f); yield return FreeSota(); }
             if (first <= Scene.After) yield return Afterwards();
             yield return new WaitForSecondsRealtime(3f);
             yield return Shoot("morning");
@@ -140,9 +142,63 @@ namespace Game
             Check(!_self.SwordDrawn && player.MayDraw == false, "the sword stays wrapped");
         }
 
+        /// <summary>Only the sword that wakes, without the way to it: "-scene BoyGone -waking".</summary>
+        private IEnumerator TheWaking()
+        {
+            Transform jubei = FindFirstObjectByType<EnemyController>().transform;
+            Vector3 before = jubei.position + jubei.forward * 8f;
+            _self.Motor.Teleport(before, Quaternion.LookRotation(-jubei.forward));
+            float t = 0f;
+            while (!talk.Busy && (t += Time.deltaTime) < 9f) yield return null;
+            yield return new WaitForSecondsRealtime(.5f);
+            _holds = true;
+            while (Story.Standoff != Standoff.Waits && (t += Time.deltaTime) < 20f) yield return null;
+            _holds = false;
+            yield return Go(jubei.position, 1.5f, 10f, "face to face", () => Story.Standoff == Standoff.Fights);
+            _fights = false;
+            for (t = 0f; t < 6f && (jubei.position - _self.transform.position).magnitude > 1.9f; t += Time.deltaTime) yield return null;
+            jubei.GetComponent<Combatant>().Fighter.Receive(new StrikeContact(BladeLine.Low, 100000f, 1f, BodyZone.Torso, true));
+            yield return WatchItWake(.42f);
+            yield return Go(StoryPlace.Find("Token").transform.position, 1.2f, 12f, "the token");
+            yield return new WaitForSecondsRealtime(1f);
+            yield return TakeToken();
+        }
+
+        private IEnumerator WatchItWake(float pace)
+        {
+            float t = 0f;
+            for (int i = 0; Story.Scene == Scene.Awakening && t < 60f; i++)
+            {
+                yield return Shoot($"sword_wakes_{i:00}");
+                yield return new WaitForSecondsRealtime(pace);
+                t += pace;
+            }
+            Check(Story.Scene == Scene.Freeing, "the sword is quiet");
+            Check(AudioListener.volume > .99f, "there is sound again");
+        }
+
+        private IEnumerator TakeToken()
+        {
+            player.AskToTalk();
+            yield return WatchThePicking("takes_token_", () => Story.HasToken);
+            Check(Story.HasToken, "he has the token and the key");
+        }
+
+        /// <param name="pictures">What they are called; null for none.</param>
+        private IEnumerator WatchThePicking(string pictures, Func<bool> done)
+        {
+            int count = 0;
+            for (float t = 0f; (!done() || player.PicksUp) && t < 7f; t += Time.deltaTime)
+            {
+                if (pictures != null && t > .35f * count + .3f) Around(pictures + count++, _self.transform, 1.6f, 1.5f, 1.1f, .7f);
+                yield return null;
+            }
+        }
+
         private IEnumerator TheVillage()
         {
-            foreach (string who in new[] { "Gohei", "Oyuki", "Jinbei", "Sota", "Ume", "Tetsuzo" })
+            yield return Shoot("task_Ume");
+            foreach (string who in new[] { "Gohei", "Oyuki", "Jinbei", "Ume" })
             {
                 yield return Converse(who);
                 if (who != "Jinbei") continue;
@@ -152,6 +208,37 @@ namespace Game
                 Check(StoryPlace.Find("RedCloth").Shown, "the red cloth hangs");
                 yield return Shoot("red_cloth");
             }
+            yield return new WaitForSecondsRealtime(1.2f);
+            Check(Story.Errand == Errand.Gathers, "Ume has asked for mugwort");
+            yield return Converse("Sota");
+            yield return Shoot("sota_runs_off");
+            for (int i = 0; i < BlackCloth.Mugwort; i++)
+            {
+                StoryPlace plant = null;
+                for (int k = 0; k < StoryPlace.Plants; k++)
+                {
+                    StoryPlace one = StoryPlace.Find("Mugwort" + k);
+                    if (one.Shown && (plant == null || Flat(one.transform.position).magnitude < Flat(plant.transform.position).magnitude)) plant = one;
+                }
+                if (i == 0) Around("mugwort", plant.transform, 1.2f, 1.8f, 1.3f, .4f);
+                yield return Go(plant.transform.position, 1.1f, 45f, plant.Called);
+                _looksAt = plant.transform.position;
+                yield return new WaitForSecondsRealtime(.8f);
+                if (i < 2) yield return Shoot("mugwort_" + i);
+                player.AskToTalk();
+                int wanted = i + 1;
+                yield return WatchThePicking(i < 1 ? "picks_" : null, () => Story.Gathered == wanted);
+                if (i < 2) yield return Shoot("gathered_" + i);
+                Check(Story.Gathered == i + 1, $"{i + 1} gathered");
+                yield return new WaitForSecondsRealtime(.6f);
+            }
+            yield return Shoot("task_bring");
+            yield return Converse("Ume");
+            Check(Story.Errand == Errand.Done, "Ume has her mugwort");
+            Check(Vector3.Distance(Person("Sota").transform.position, _self.transform.position) > 28f, "the boy is gone from the village");
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Shoot("task_done");
+            yield return Converse("Tetsuzo");
             float t = 0f;
             StartCoroutine(Go(StoryPlace.Find("Village").transform.position, 1f, 29f, "the gate, on the way out"));
             while (Story.Scene == Scene.Village && (t += Time.deltaTime) < 30f) yield return null;
@@ -162,7 +249,7 @@ namespace Game
         {
             yield return new WaitForSecondsRealtime(.5f);
             yield return Converse("Ume", true);
-            yield return Converse("Jinbei");
+            yield return SkipTalk("Jinbei");
             _runs = true;
             Vector3 middle = StoryPlace.Find("EmptyClearing").transform.position, edge = StoryPlace.Find("ClearingEdge").transform.position;
             yield return Go(edge, 2f, 60f, "the edge of the clearing");
@@ -170,23 +257,22 @@ namespace Game
             _looksAt = middle;
             yield return new WaitForSecondsRealtime(.6f);
             yield return Shoot("clearing_from_afar");
-            Around("boy_on_rock", Person("Sota").transform, 1.6f, 2.6f, 1.4f, .5f);
-            Around("boy_on_rock_side", Person("Sota").transform, -2.6f, .3f, .9f, .4f);
+            Around("boy_in_cage", Person("Sota").transform, 1.4f, 2.9f, .9f, .35f);
+            Around("boy_in_cage_side", Person("Sota").transform, -3.2f, 1.2f, 1.1f, .3f);
+            Around("cage_near", Person("Sota").transform, .3f, 1.6f, .6f, .4f);
             Transform jubei = FindFirstObjectByType<EnemyController>().transform;
-            yield return Go(jubei.position, 7f, 20f, "Jubei");
+            yield return Go(jubei.position, 7f, 20f, "Jubei", () => Story.Standoff == Standoff.Speaks);
             _looksAt = jubei.position;
             float t = 0f, said = 0f;
             int line = 0;
             while (Story.Standoff == Standoff.Speaks && (t += Time.deltaTime) < 80f)
             {
                 said += Time.deltaTime;
-                if (said > 2f) { said = 0f; yield return Shoot("jubei_speaks_" + line++); player.AskToTalk(); }
+                if (said > 2f) { said = 0f; yield return Shoot("jubei_speaks_" + line++); player.AskToTalk(); yield return new WaitForSecondsRealtime(.3f); }
                 yield return null;
             }
             Check(Story.Standoff == Standoff.Waits, "everything is said");
-            yield return Shoot("the_boy_runs");
-            Around("boy_runs", Person("Sota").transform, 2.5f, 1.5f, 1.4f, .6f);
-            Check(Vector3.Distance(Person("Sota").transform.position, StoryPlace.Find("RedCloth").transform.position) < 40f, "the boy has run off the rock");
+            Vector3 caged = Person("Sota").transform.position;
             Around("wrapped_sword", _self.transform, -1.1f, -.2f, 1.1f, .85f);
             yield return Go(edge, 1f, 20f, "back to the edge");
             _looksAt = jubei.position;
@@ -212,15 +298,8 @@ namespace Game
                 if (_self.Fighter.IsDead) { Note("beaten"); yield return new WaitForSecondsRealtime(6f); }
             }
             Check(Story.Scene >= Scene.Awakening, "Jubei is dead");
-            t = 0f;
-            for (int i = 0; Story.Scene == Scene.Awakening && t < 40f; i++)
-            {
-                yield return Shoot($"sword_wakes_{i:00}");
-                yield return new WaitForSecondsRealtime(.55f);
-                t += .55f;
-            }
-            Check(Story.Scene == Scene.After, "the sword is quiet");
-            Check(AudioListener.volume > .99f, "there is sound again");
+            yield return WatchItWake(.8f);
+            Check(Vector3.Distance(Person("Sota").transform.position, caged) < .01f, "the boy sat in the cage all the time");
             yield return new WaitForSecondsRealtime(2.5f);
             yield return Go(StoryPlace.Find("Token").transform.position, 1.2f, 12f, "the token");
             _looksAt = StoryPlace.Find("Token").transform.position;
@@ -230,10 +309,31 @@ namespace Game
             Transform token = StoryPlace.Find("Token").transform;
             Snap("token_near", token.position + new Vector3(.3f, .45f, .3f), token.position);
             Around("eyes", _self.transform, .12f, .55f, 1.62f, 1.6f);
-            player.AskToTalk();
-            yield return null;
-            Check(Story.HasToken, "he has the token");
+            yield return TakeToken();
+            yield return FreeSota();
         }
+
+        private IEnumerator FreeSota()
+        {
+            _pitch = 30f;
+            Transform cage = StoryPlace.Find("Cage").transform;
+            yield return Go(cage.position + cage.forward * 1.9f, .5f, 25f, "the cage");
+            _looksAt = cage.position;
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shoot("before_the_cage");
+            player.AskToTalk();
+            yield return new WaitForSecondsRealtime(1.6f);
+            yield return Shoot("cage_open");
+            Around("cage_open_side", cage, 2.2f, 2.6f, 1.7f, 1f);
+            float t = 0f;
+            for (int i = 0; Story.Scene == Scene.Freeing && t < 25f; i++) { yield return Shoot("cage_talk_" + i); yield return new WaitForSecondsRealtime(1.5f); t += 1.5f; }
+            Check(Story.Scene == Scene.After, "Sota is free");
+            for (int i = 0; i < 6; i++) { Around("sota_hops_" + i, cage, 2.6f, 3f, 1.7f, .8f); yield return new WaitForSecondsRealtime(.35f); }
+            yield return Shoot("task_after");
+            yield return new WaitForSecondsRealtime(2f);
+            Check(Vector3.Distance(Person("Sota").transform.position, cage.position) > 4f, "Sota runs home");
+        }
+
 
         private IEnumerator Afterwards()
         {
@@ -284,7 +384,7 @@ namespace Game
             int line = 0;
             Dialogue all = who.Talk;
             if (all == null) Note($"{name} has only a remark: {who.Remark}");
-            bool remarked = false;
+            bool remarked = false, faced = false;
             while ((t += Time.deltaTime) < 75f)
             {
                 float far = Vector3.Distance(who.transform.position, _self.transform.position);
@@ -293,14 +393,39 @@ namespace Game
                 if (far < 3f && !remarked && talk.Busy) { remarked = true; yield return new WaitForSecondsRealtime(.7f); yield return Shoot($"{name}_{Story.Scene}_near"); }
                 if (all == null) { if (remarked) break; yield return null; continue; }
                 if (all.Over && !all.Going) break;
+                if (line == 4 && !faced) { faced = true; Check(Aside(who, _self.transform.position) < (VillagerDay.IsLeft(who.Day.Activity) || who.Day.Activity == Activity.Stand ? 8f : 100f) && (!VillagerDay.IsLeft(who.Day.Activity) || who.Day.Settled <= 0f), $"{name} has left the work and faces Ren"); }
                 pressed += Time.deltaTime;
-                if (far < 3.2f && pressed > (all.Going || !comesByItself ? 1.3f : 6f)) { pressed = 0f; if (line++ == 2) yield return Shoot($"{name}_{Story.Scene}_talk"); player.AskToTalk(); }
+                if ((far < 3.2f || all.Going) && pressed > (all.Going || !comesByItself ? 1.3f : 6f)) { pressed = 0f; player.AskToTalk(); yield return new WaitForSecondsRealtime(.35f); if (line++ < 6 && talk.Busy) yield return Shoot($"{name}_{Story.Scene}_talk{line}"); }
                 yield return null;
             }
             _goal = null;
             _runs = false;
-            if (all != null) Check(all.Over, $"talked with {name} in {Story.Scene}");
+            if (all == null) yield break;
+            Check(all.Over, $"talked with {name} in {Story.Scene}");
+            bool moved = false;
+            for (int i = 0; i < 6; i++) { if (who.Talk == all) player.AskToTalk(); moved |= who.Talk == all && who.Held; yield return new WaitForSecondsRealtime(.15f); }
+            Check(!moved, $"{name} does not answer the key any more");
+            if (!VillagerDay.IsLeft(who.Day.Activity) || who.Day.State != DayState.Busy) yield break;
+            yield return new WaitForSecondsRealtime(3f);
+            Check(who.Day.State != DayState.Busy || who.Day.Settled >= 1f, $"{name} is back at work");
         }
+
+        /// <summary>Begins to talk and holds the key: it must be over at once.</summary>
+        private IEnumerator SkipTalk(string name)
+        {
+            VillagerMind who = Person(name);
+            yield return Go(Before(who, 1.6f), .6f, 30f, name);
+            player.AskToTalk();
+            yield return new WaitForSecondsRealtime(.5f);
+            _holds = true;
+            yield return new WaitForSecondsRealtime(.45f);
+            yield return Shoot("skips");
+            yield return new WaitForSecondsRealtime(.6f);
+            _holds = false;
+            Check(who.Talk.Over && Story.HasTalkedWith(name) && player.Partner == null, $"the talk with {name} is skipped");
+        }
+
+        private static float Aside(VillagerMind who, Vector3 of) => Vector3.Angle(who.transform.forward, Vector3.ProjectOnPlane(of - who.transform.position, Vector3.up));
 
         private static VillagerMind Person(string name) => VillagerMind.All.Find(who => who.Name == name);
 

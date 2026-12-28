@@ -69,12 +69,12 @@ Mukuro is a broken sword that the demon holds together. It looks shattered, ever
 | Stage | The blade |
 |---|---|
 | 0 | Plain and beautiful. Nothing to see |
-| 1 | At Jubei's death a hairline crack runs from the guard towards the point. Red light stands in it |
+| 1 | At Jubei's death the steel cracks from the guard to past the middle, fine as hair. Red light stands in it |
 | 2 | Cracks along half the blade. In a fight they open by a hair, afterwards they close |
 | 3 | The whole blade is in pieces with red between them. Two small horns grow from the guard |
 | 4 | The pieces stand slightly apart and move, as if it breathed. The horns are longer and curl round Ren's fist |
 
-- **It drinks.** When it kills, the blood on the blade does not drip. It runs into the cracks, and the red flares for a second and sinks back. The first time, with Jubei, it is slow and frightening. Later it is quick.
+- **It drinks.** When it kills, the blood drips from the point, and then it stops falling. What lies on the ground and what the dead man has left comes back through the air to the blade and runs into the cracks, and the red flares for a second and sinks back. The first time, with Jubei, it is slow and frightening. Later it is quick.
 - **Sparing** somebody has a picture too: the red goes dull and the cracks draw shut before the sword goes home.
 - **It stays a katana.** Same length, same curve, and it cuts where the blade is. The horns sit on the guard, never on the blade, so it still fits the scabbard.
 - **The glow is quiet.** A dark ember, not a lamp. In the scabbard only a thin red line shows at the mouth.
@@ -407,7 +407,9 @@ The picture comes up on the forest path, between the lanterns. The sword on Ren'
 - **The clearing, empty.** Ren: "The grass is flat. Somebody stood here for days, watching the road."
 
 ### Scene 2: The village
-Ren needs a bed for the night. He can talk to everybody in any order. **When he has spoken to Ume and Tetsuzo, scene 3 begins.**
+Ren needs a bed for the night. He can talk to everybody in any order. **When he has brought Ume her mugwort and spoken to Tetsuzo, scene 3 begins.**
+
+**On the screen:** what Ren has to do next stands small at the top left, from here to the end of the chapter. It is hidden while people talk and while swords are drawn.
 
 **Remarks**, said as Ren passes, before any conversation:
 
@@ -476,6 +478,18 @@ Ren needs a bed for the night. He can talk to everybody in any order. **When he 
 > **Ume:** Hm. Drink your tea.
 > **Ren:** Have you always lived here?
 > **Ume:** I knew this path when it was only a deer track. People come over it hurt, and stay. It is that kind of valley.
+> **Ume:** But if you want to owe me nothing, bring me mugwort. Five plants. My back is older than this house.
+> **Ren:** Where does it grow?
+> **Ume:** At the edge of the trees, east beyond the field. Crush a leaf. If it smells bitter, that is it.
+
+*The errand. Ren gathers five plants at the eastern edge of the village. Sota runs up to him on the way there. Afterwards the boy runs off through the gate, to tell the man at the clearing, and nobody sees him again.*
+
+Ume, when Ren brings the mugwort
+> **Ren:** Five. They smell bitter.
+> **Ume:** Good. For tea, and for wounds. Somebody always needs one or the other.
+> **Ume:** Was Sota with you? He likes to carry the basket.
+> **Ren:** No. I was alone.
+> **Ume:** Hm. He will come when the kettle sings.
 > **Ume:** See the smith before dark. That scabbard is cracked.
 
 **Tetsuzo**, at the anvil
@@ -511,16 +525,11 @@ Lines of the others now, if asked:
 > **Tetsuzo:** Bring him back. And keep the cloth on it, if you can.
 
 ### Scene 4: Jubei
-The clearing, under the red maple. Jubei stands in the middle. Sota sits on the big rock, very still.
+The clearing, under the red maple. Jubei stands in the middle. At the edge stands a cart with a bamboo cage on it, and Sota sits in the cage, very still. He sees everything that happens now.
 
 > **Jubei:** The boy is not hurt. I do not hurt children.
+> **Jubei:** He stays in there until I have the sword.
 > **Jubei:** Black cloth. Long hilt. Eleven days I have watched this road for you.
-> **Ren:** Sota. Go home.
-> **Sota:** But...
-> **Ren:** Run. Count to twenty.
-
-*Sota runs towards the village.*
-
 > **Jubei:** Put it on the grass and walk on. I will say you never came.
 > **Ren:** Who pays you?
 > **Jubei:** Raizo. He pays well, and he is afraid of it. I never saw him afraid of anything else.
@@ -534,13 +543,21 @@ When Ren comes close, Jubei draws. **The black cloth falls from the sword, and R
 
 **Jubei always dies.** Ren does not yet know that a man can be spared, and later he will remember it.
 
-After the last cut the sound goes away. **The sword wakes:** the blood on the blade does not drip. It creeps along the steel, a hairline crack opens from the guard towards the point, and the blood runs into it. The crack fills with red light, like lava under a crust. It beats once, like a heart, and goes dim. A voice, quiet and friendly:
+After the last cut the sound goes away. **The sword wakes:** the blood drips from the point of the blade. One drop hangs there, does not fall, and goes back up into the steel. The blood on the ground follows it, and then the blood of Jubei, in thin threads through the air. The steel breaks open from the guard towards the point, crack by crack, and drinks. The cracks fill with red light, like lava under a crust. Ren lifts the blade before his face. It beats twice, like a heart, and goes dim. A voice, quiet and friendly:
 
 > **???:** *At last.*
 
 > **Ren:** ... Who is there?
 
-Nobody. When he looks again, the crack is thin and dark. He puts the sword away quickly. The leaves go on falling. On Jubei's body there is a wooden token burned with a wheel.
+Nobody. When he looks again, the crack is thin and dark. He puts the sword away quickly. The leaves go on falling. On Jubei's body there is a wooden token burned with a wheel, and the key to the cage.
+
+Ren opens the cage.
+
+> **Ren:** Sota. Go home.
+> **Sota:** But...
+> **Ren:** Run. Count to twenty.
+
+*Sota runs towards the village.*
 
 ### Scene 5: The village, after
 The others have remarks only. The conversations are with Ume and Tetsuzo.
@@ -599,7 +616,10 @@ Morning. Sota sits outside with a stick across his knees, wrapped in a black rag
 | Lines that come at a place on the path, text on a black screen | SMALL |
 | Villagers who stay at their place while a scene needs them | SMALL |
 | Ronin appears only in scene 4, talks first, stays dead (today he comes back to life when the player goes far away) | SMALL |
-| Sota waits on the rock and runs home; Ume waits in the square | SMALL |
+| Sota sits in the cage and runs home when it is opened; Ume waits in the square | SMALL |
+| What to do next, at the top left of the screen | SMALL |
+| Mugwort at the edge of the trees, to be gathered | SMALL |
+| Cart with a bamboo cage, its door, a key | SMALL |
 | After a defeat, wake at the clearing and not at the start of the path | SMALL |
 | Black cloth on the sword, which falls | SMALL |
 | The sword wakes: a crack with red light, blood that runs into it (stage 1 of the sword) | SMALL |

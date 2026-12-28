@@ -14,6 +14,8 @@ namespace Game
         private const float LookAgain = .2f;
         /// <summary>How far the crack has come after the first man, a part of the blade.</summary>
         private const float FirstCrack = .56f, Ember = .035f;
+        /// <summary>How far the door of the cage swings, degrees.</summary>
+        private const float CageOpen = 112f;
 
         [SerializeField] private PlayerController player;
         [SerializeField] private GameSession session;
@@ -22,9 +24,9 @@ namespace Game
         [SerializeField] private CameraRig cameraRig;
         [SerializeField] private Menu menu;
         [SerializeField] private Light sun;
-        [SerializeField] private Material cloth, crack;
+        [SerializeField] private Material cloth, crack, wetBlood;
         [SerializeField] private Texture2D redEyes;
-        [SerializeField] private AudioClip heartbeat, wakes;
+        [SerializeField] private AudioClip heartbeat, wakes, pluck, cageOpens, drip, bloodRises, steelBreaks;
         [SerializeField] private Vector3 morningSun = new Vector3(21f, 62f, 0f);
         [SerializeField] private Color morningLight = new Color(1f, .87f, .72f);
 
@@ -33,12 +35,16 @@ namespace Game
         private SwordAnimator _body;
         private SwordCloth _wrapped;
         private SwordMark _mark;
+        private SwordBlood _blood;
         private EnemyController _jubei;
         private Combatant _jubeiBody;
         private AudioSource _inside;
         private StoryPlace[] _onTheWay;
-        private float _sinceLook, _boyWaits;
-        private bool _boyRan, _fireLow;
+        private readonly System.Collections.Generic.List<StoryPlace> _mugwort = new System.Collections.Generic.List<StoryPlace>();
+        private readonly System.Collections.Generic.List<Task> _tasks = new System.Collections.Generic.List<Task>(2);
+        private StoryPlace _cage, _plant;
+        private float _sinceLook;
+        private bool _boyLeft, _caged, _opening, _fireLow;
         private Vector3 _token;
 
         public BlackCloth Story => _story;
@@ -91,10 +97,13 @@ namespace Game
             _jubei = FindFirstObjectByType<EnemyController>();
             _jubeiBody = _jubei.GetComponent<Combatant>();
             _onTheWay = Array.ConvertAll(new[] { "FirstTorii", "Bamboo", "EmptyClearing", "Village" }, StoryPlace.Find);
+            for (int i = 0; i < StoryPlace.Plants; i++) _mugwort.Add(StoryPlace.Find("Mugwort" + i));
+            _cage = StoryPlace.Find("Cage");
             _mark = SwordMark.On(_body, crack);
             _inside = gameObject.AddComponent<AudioSource>();
             _inside.ignoreListenerVolume = true; // it is not heard with the ears
             _inside.playOnAwake = false;
+            _blood = SwordBlood.On(_body, wetBlood, drip, _inside);
 
             _jubei.gameObject.SetActive(false);
             foreach (VillagerMind who in VillagerMind.All) who.Speak(Scene.Village);
@@ -110,28 +119,45 @@ namespace Game
             Cursor.visible = false;
             menu.MayPause = true;
             Scene first = BlackCloth.Again(_first);
+            _story = new BlackCloth(first, Saved.SoFar);
             Saved.Story = first;
-            Saved.Keep();
-            _story = new BlackCloth(first);
+            Keep();
             _story.Began += Begin;
             _story.StandoffChanged += OnStandoff;
             _jubei.StaysDead = true;
             _jubei.Attacked += _story.Fight;
             _jubeiBody.Fighter.Died += _story.JubeiDied;
             session.WokeUp += _story.FightBrokenOff;
+            session.WokeUp += CleanBlade;
+            Combatant.BladeContact += OnContact;
             talk.Finished += OnTalked;
             talk.Said += OnSaid;
-            talk.Taken += TakeToken;
+            talk.Taken += Take;
             talk.NameOfSeat = seat => _story.MayRest && StoryPlace.Find("Bed").Holds(seat.transform.position) ? "E  Rest here tonight" : null;
 
             player.MayDraw = !_story.ClothOn;
             if (_story.ClothOn) _wrapped = SwordCloth.On(_body, cloth);
             if (first == Scene.Path) { StartCoroutine(TellBeginning()); return; }
             Begin(first, false);
-            StoryPlace start = StoryPlace.Find(first == Scene.Village || first == Scene.BoyGone ? "Village" : first == Scene.After ? "ClearingEdge" : "Morning");
-            if (first >= Scene.After) { _mark.Grown = FirstCrack; _mark.Heat = Ember; _body.Lids.Wear(redEyes); }
+            GoOnFromBefore();
+            StoryPlace start = StoryPlace.Find(first == Scene.Village || first == Scene.BoyGone ? "Village" : first <= Scene.After ? "ClearingEdge" : "Morning");
+            if (first >= Scene.Freeing) { _mark.Grown = FirstCrack; _mark.Heat = Ember; _body.Lids.Wear(redEyes); }
             PutPlayer(start);
             if (first != Scene.Morning) hud.FadeIn(); // that one opens the screen itself
+        }
+
+        private void Keep()
+        {
+            Saved.SoFar = _story.SoFar;
+            Saved.Keep();
+        }
+
+        /// <summary>Whoever has been talked with before the game was left has nothing more to say.</summary>
+        private void GoOnFromBefore()
+        {
+            foreach (VillagerMind who in VillagerMind.All) if (_story.HasTalkedWith(who.Name)) who.Talk = null;
+            if (_story.Errand == Errand.Carries) Person("Ume").Talk = BlackClothWords.BringsMugwort();
+            for (int i = 0; i < _story.Gathered; i++) _mugwort[i].Show(false);
         }
 
         private IEnumerator TellBeginning()
@@ -169,22 +195,130 @@ namespace Game
             _sinceLook = 0f;
             foreach (StoryPlace place in _onTheWay)
                 if (_story.Scene == Scene.Path && place.Holds(here) && _story.Reaches(place.Called) && BlackClothWords.OnThePath.TryGetValue(place.Called, out string words)) talk.Murmur(words);
-            if (_story.BoyMayGo && (_boyWaits += LookAgain) > 12f && !Person("Sota").Runs)
-            {
-                // He is being watched all the time: then he runs off by himself, and is gone when he is out of sight.
-                Person("Sota").Runs = true;
-                Person("Sota").Send("rock");
-            }
-            if (_story.Scene == Scene.Village && MayChange()) _story.Walks(Distance("Ume"), Distance("Tetsuzo"));
+            if (_story.BoyMayGo && !_boyLeft && !talk.Busy) SotaRunsOff();
+            if (_story.Scene == Scene.Village && _story.Errand == Errand.Done && !_caged && MayChange()) PutIntoCage();
+            if (_story.Scene == Scene.Village && _caged && !talk.Busy) _story.Walks(Distance("Ume"), Distance("Tetsuzo"));
             StoryPlace red = StoryPlace.Find("RedCloth");
             if (red.Shown != _story.RedCloth && Unseen(red.transform.position + Vector3.up * 1.5f)) red.Show(_story.RedCloth);
-            if (_story.Scene == Scene.After && !_story.HasToken)
+            talk.Offers = WhatIsHere(here);
+            Tasks.Of(_story, _tasks);
+            hud.ToDo(_tasks);
+        }
+
+        /// <summary>He runs out through the gate to tell the man at the clearing, and once nobody sees him he is gone.</summary>
+        private void SotaRunsOff()
+        {
+            VillagerMind boy = Person("Sota");
+            _boyLeft = Unseen(boy.Head);
+            boy.Runs = !_boyLeft;
+            boy.Send(_boyLeft ? "away" : "leaves", _boyLeft);
+        }
+
+        /// <summary>What the key does here, before anything else.</summary>
+        private string WhatIsHere(Vector3 here)
+        {
+            _plant = null;
+            if (_story.Scene == Scene.Village && _story.Errand == Errand.Gathers && !talk.Busy && !player.PicksUp)
+            {
+                float nearest = float.MaxValue;
+                foreach (StoryPlace plant in _mugwort)
+                {
+                    float far = plant.Shown ? plant.DistanceTo(here) : float.MaxValue;
+                    if (far < nearest && plant.Holds(here)) (_plant, nearest) = (plant, far);
+                }
+                return _plant != null ? "E  Gather mugwort" : "";
+            }
+            if (_story.Scene != Scene.Freeing) return "";
+            if (!_story.HasToken)
             {
                 float far = Vector3.Distance(here, _token);
-                talk.Offers = far < 1.7f && !talk.Busy ? "E  Take the token" : "";
                 _story.FromToken(far);
                 if (_story.HasToken) HideToken();
+                else if (far < 1.7f && !talk.Busy && !player.PicksUp) return "E  Take the key and the token";
             }
+            if (_opening || talk.Busy || Vector3.Distance(here, _cage.transform.position + _cage.transform.forward * 1.2f) > 1.7f) return "";
+            return _story.HasToken ? "E  Open the cage" : "The cage is locked";
+        }
+
+        private void Take()
+        {
+            if (player.PicksUp) return;
+            if (_plant != null) Gather(_plant);
+            else if (_story.Scene != Scene.Freeing) return;
+            else if (!_story.HasToken)
+            {
+                if (Vector3.Distance(player.transform.position, _token) >= 1.9f) return;
+                Transform hand = Hand;
+                player.PickUp(_token, () => { Carry(StoryPlace.Find("Token"), hand); Carry(StoryPlace.Find("Key"), hand); }, () => { _story.TakesToken(); HideToken(); });
+            }
+            else if (!_opening) StartCoroutine(OpenCage());
+        }
+
+        // ------------------------------------------------ the mugwort
+        private Transform Hand => player.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
+
+        private void Gather(StoryPlace plant)
+        {
+            Transform hand = Hand;
+            if (!player.PickUp(plant.transform.position, () => Pull(plant, hand), () => plant.Show(false))) return;
+            talk.Offers = "";
+        }
+
+        /// <summary>It comes out of the ground and hangs from the fist.</summary>
+        private void Pull(StoryPlace plant, Transform hand)
+        {
+            AudioSource.PlayClipAtPoint(pluck, plant.transform.position + Vector3.up * .3f, .8f);
+            plant.Taken();
+            Carry(plant, hand);
+            _story.Gathers();
+            Keep();
+            if (_story.Errand == Errand.Carries) Person("Ume").Talk = BlackClothWords.BringsMugwort();
+        }
+
+        /// <summary>What he took goes where his hand goes, until it is put away.</summary>
+        private void Carry(StoryPlace what, Transform hand) => StartCoroutine(GoWith(what.transform.GetChild(0), hand, what.Called.StartsWith("Mugwort") ? .42f : 1f));
+
+        /// <param name="smaller">How much of it he takes: of a plant the upper part.</param>
+        private IEnumerator GoWith(Transform thing, Transform hand, float smaller)
+        {
+            Vector3 off = thing.position - hand.position, home = thing.localPosition;
+            Quaternion was = thing.rotation, turn = thing.localRotation;
+            float size = thing.localScale.x;
+            for (float t = 0f; thing.gameObject.activeSelf; t += Time.deltaTime)
+            {
+                yield return _afterBodies;
+                float k = Mathf.SmoothStep(0f, 1f, t / .3f);
+                Vector3 inFist = hand.position + player.transform.forward * .03f + Vector3.down * .05f;
+                thing.SetPositionAndRotation(Vector3.Lerp(hand.position + off, inFist, k), Quaternion.Slerp(was, player.transform.rotation * Quaternion.Euler(28f, 0f, -20f), k));
+                thing.localScale = Vector3.one * (size * Mathf.Lerp(1f, smaller, k));
+            }
+            thing.localPosition = home;
+            thing.localRotation = turn;
+            thing.localScale = Vector3.one * size;
+        }
+
+        private static readonly WaitForEndOfFrame _afterBodies = new WaitForEndOfFrame();
+
+        // ------------------------------------------------ the cage
+        private IEnumerator OpenCage()
+        {
+            _opening = true;
+            talk.Offers = "";
+            player.StandsStill = true;
+            AudioSource.PlayClipAtPoint(cageOpens, _cage.transform.position + _cage.transform.forward + Vector3.up, 1f);
+            yield return GameTime.Wait(.35f);
+            for (float t = 0f; t < 1f; t += GameTime.Step / .95f) { TurnDoor(t); yield return null; }
+            TurnDoor(1f);
+            player.StandsStill = false;
+            talk.Play(Dialogue.Of(BlackClothWords.TheCageIsOpen), Person("Sota").transform, _story.FreesTheBoy);
+        }
+
+        private static void TurnDoor(float open) => StoryPlace.Find("CageDoor").transform.GetChild(0).localRotation = Quaternion.Euler(0f, CageOpen * Mathf.SmoothStep(0f, 1f, open), 0f);
+
+        private void ShowCage(bool shown)
+        {
+            _cage.Show(shown);
+            StoryPlace.Find("CageDoor").Show(shown);
         }
 
         private float Distance(string who) => Vector3.Distance(Person(who).transform.position, player.transform.position);
@@ -197,7 +331,7 @@ namespace Game
 
         /// <summary>Those who are somewhere else in the next scene must not vanish or appear before his eyes.</summary>
         private bool MayChange() =>
-            !talk.Busy && Unseen(Person("Sota").Head) && Unseen(_jubei.transform.position + Vector3.up);
+            !talk.Busy && Unseen(Person("Sota").Head) && Unseen(_cage.transform.position + Vector3.up * 1.4f) && Unseen(_jubei.transform.position + Vector3.up);
 
         private static bool Unseen(Vector3 point)
         {
@@ -220,7 +354,7 @@ namespace Game
         private void Begin(Scene scene, bool begun)
         {
             Saved.Story = BlackCloth.Again(scene);
-            Saved.Keep();
+            Keep();
             foreach (VillagerMind who in VillagerMind.All) { who.Speak(scene); who.Wary = scene >= Scene.After; }
             switch (scene)
             {
@@ -229,18 +363,24 @@ namespace Game
                     Person("Ume").Send("square", !begun || Unseen(Person("Ume").Head) && Unseen(StoryPlace.Find("Square").transform.position + Vector3.up));
                     Person("Ume").Calls = true;
                     Person("Sota").Runs = false;
-                    Place("Sota", "rock", true);
-                    _jubei.gameObject.SetActive(true);
-                    _jubei.Waits = true;
+                    if (!_caged) PutIntoCage();
                     StoryPlace edge = StoryPlace.Find("ClearingEdge");
                     session.WakeAt(edge.transform.position, edge.transform.rotation);
                     break;
                 case Scene.Awakening:
                     StartCoroutine(Awakening());
                     break;
+                case Scene.Freeing:
+                    if (begun) break;
+                    Person("Sota").Send("cage", true);
+                    ShowCage(true);
+                    break;
                 case Scene.After:
-                    Person("Sota").Runs = false;
-                    Person("Sota").LetGo();
+                    _opening = false;
+                    Person("Sota").Speaks = false;
+                    Person("Sota").Runs = true;
+                    Person("Sota").Send("home", !begun);
+                    if (!begun) { ShowCage(true); TurnDoor(1f); }
                     Place("Ume", "hearth");
                     Place("Tetsuzo", "beside");
                     LowerFire(true);
@@ -252,7 +392,9 @@ namespace Game
                     _jubei.gameObject.SetActive(false);
                     Person("Ume").LetGo();
                     Person("Tetsuzo").LetGo();
+                    Person("Sota").Runs = false;
                     Person("Sota").Send("morning", true);
+                    ShowCage(false);
                     StoryPlace.Find("Stick").Show(true);
                     LowerFire(false);
                     sun.transform.rotation = Quaternion.Euler(morningSun);
@@ -263,15 +405,34 @@ namespace Game
             }
         }
 
+        /// <summary>Jubei stands in the clearing with the boy in his cage. Done while Ren is still far off, in the house of Ume, so that it is there when he comes in sight.</summary>
+        private void PutIntoCage()
+        {
+            _caged = true;
+            Person("Sota").Runs = false;
+            Person("Sota").Send("cage", true);
+            ShowCage(true);
+            _jubei.gameObject.SetActive(true);
+            _jubei.Waits = true;
+        }
+
         private void OnTalked(string who)
         {
+            Errand before = _story.Errand;
             _story.Talked(who);
+            Keep();
+            if (before == Errand.None && _story.Errand == Errand.Gathers && !_story.HasTalkedWith("Sota"))
+            {
+                // He wants to see the sword before Ren is off again: he comes running to the way that leads to the field.
+                Person("Sota").Runs = true;
+                Place("Sota", "farewell");
+            }
             if (_story.Scene == Scene.Village && who != "Ume" && who != "Tetsuzo") Person(who).LetGo();
         }
 
         private void OnSaid(Line line)
         {
-            if (_story.Standoff == Standoff.Speaks) Person("Sota").Speaks = line.Who == "Sota";
+            if (_opening) Person("Sota").Speaks = line.Who == "Sota";
         }
 
         // ------------------------------------------------ the clearing
@@ -280,19 +441,13 @@ namespace Game
             switch (standoff)
             {
                 case Standoff.Speaks:
-                    Func<Vector3> there = () => _jubei.transform.position;
-                    talk.Play(Dialogue.Of(BlackClothWords.JubeiAndTheBoy), there, () =>
-                    {
-                        SendBoyHome();
-                        talk.Play(Dialogue.Of(BlackClothWords.JubeiAlone), there, _story.JubeiHasSpoken);
-                    });
+                    talk.Play(Dialogue.Of(BlackClothWords.JubeiSpeaks), _jubei.transform, _story.JubeiHasSpoken, line => line == 1 ? Person("Sota").transform : null);
                     break;
                 case Standoff.Waits:
                     _jubei.StandDown();
                     break;
                 case Standoff.Fights:
                     talk.Interrupt();
-                    SendBoyHome();
                     player.MayDraw = true;
                     if (_wrapped != null) _wrapped.Fall();
                     _jubei.Challenge();
@@ -300,22 +455,31 @@ namespace Game
             }
         }
 
-        private void SendBoyHome()
+        /// <summary>The key is kept down, as in a conversation.</summary>
+        private bool HasSeenEnough() => (_enough = player.HoldsTalk ? _enough + GameTime.Step : 0f) > .9f;
+        private float _enough;
+
+        /// <summary>The blade is wet from a cut and drips, until it is clean again.</summary>
+        private void OnContact(Combatant striker, Combatant victim, StrikeOutcome outcome, Vector3 point)
         {
-            if (_boyRan) return;
-            _boyRan = true;
-            VillagerMind boy = Person("Sota");
-            boy.Speaks = false;
-            boy.Runs = true;
-            boy.Send("home");
+            if (striker != _self || outcome != StrikeOutcome.Hit && outcome != StrikeOutcome.Decisive) return;
+            _mark.Blood = Mathf.Min(1f, _mark.Blood + (outcome == StrikeOutcome.Hit ? .45f : .7f));
+            _blood.Rate = 1.2f * _mark.Blood;
         }
 
-        /// <summary>The sound goes away, the blood runs into the blade, it beats once like a heart, and somebody speaks.</summary>
+        private void CleanBlade()
+        {
+            _mark.Blood = 0f;
+            _blood.Clean();
+        }
+
+        /// <summary>The sound goes away, the sword drinks (<see cref="SwordWakes"/>), and somebody speaks.</summary>
         private IEnumerator Awakening()
         {
             player.KeepsSword = true;
             hud.Quiet = true;
             _mark.Blood = 1f;
+            _blood.Rate = 1.2f;
             yield return GameTime.Wait(1.1f);
             while (_self.Fighter.IsDead) yield return null; // both fell: he has to wake up first
             player.StandsStill = true;
@@ -324,35 +488,18 @@ namespace Game
             Saved.Hush = 0f;
             while (!_self.BladeReady || _self.Fighter.State != CombatState.Idle) yield return null;
 
-            Transform sword = _body.Sword;
-            Vector3 side = sword.right * (Vector3.Dot(sword.right, sword.position + sword.forward * .3f - player.transform.position) < 0f ? -1f : 1f);
-            Vector3 from = (side + Vector3.up * .45f).normalized * .40f;
-            const float look = 8.6f;
-            cameraRig.Dwell(sword, new Vector3(0f, -.012f, .21f), from, look);
-            _inside.PlayOneShot(wakes, .55f * Saved.Sound);
-            for (float t = 0f; t < 4f; t += GameTime.Step)
-            {
-                _mark.Grown = FirstCrack * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.5f, 3.4f, t));
-                _mark.Blood = 1f - Mathf.InverseLerp(.9f, 3.8f, t);
-                _mark.Heat = .55f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.4f, 3.9f, t));
-                yield return null;
-            }
-            _mark.Blood = 0f;
-            _inside.PlayOneShot(heartbeat, Saved.Sound);
-            for (float t = 0f; t < 1.7f; t += GameTime.Step)
-            {
-                float beat = Mathf.Exp(-Mathf.Pow((t - .07f) / .10f, 2f)) + .75f * Mathf.Exp(-Mathf.Pow((t - .34f) / .13f, 2f));
-                _mark.Heat = Mathf.Lerp(.55f, .12f, Mathf.InverseLerp(.4f, 1.6f, t)) + 2f * beat;
-                yield return null;
-            }
-            talk.Murmur(BlackClothWords.Voice, "???");
-            _body.Lids.Wear(redEyes);
-            while (cameraRig.InSnapshot) yield return null;
+            var bones = _jubei.GetComponentInChildren<Animator>();
+            var sounds = new SwordWakes.Sounds { Heartbeat = heartbeat, Breath = wakes, Rises = bloodRises, Breaks = steelBreaks };
+            var film = new SwordWakes(_body, _mark, _blood, bones.GetBoneTransform(HumanBodyBones.Spine), _inside, sounds, FirstCrack, Ember);
+            film.EyesChange += () => _body.Lids.Wear(redEyes);
+            film.Speaks += () => talk.Murmur(BlackClothWords.Voice, "???");
+            yield return film.Play(cameraRig, HasSeenEnough);
+            yield return GameTime.Wait(1.4f);
             talk.Murmur(BlackClothWords.AnswerToVoice);
             for (float t = 0f; t < 1f; t += GameTime.Step / 2.6f)
             {
                 Saved.Hush = t;
-                _mark.Heat = Mathf.Lerp(.12f, Ember, t);
+                _mark.Heat = Mathf.Lerp(.15f, Ember, t);
                 yield return null;
             }
             Saved.Hush = 1f;
@@ -377,18 +524,18 @@ namespace Game
             if (Physics.Raycast(_token + Vector3.up * 1.5f, Vector3.down, out RaycastHit hit, 4f, Layers.Scenery, QueryTriggerInteraction.Ignore)) (_token, up) = (hit.point, hit.normal);
             thing.transform.SetPositionAndRotation(_token + up * .004f, Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(8f, 40f, 0f));
             thing.Show(true);
-        }
-
-        private void TakeToken()
-        {
-            _story.TakesToken();
-            HideToken();
+            StoryPlace key = StoryPlace.Find("Key");
+            Vector3 beside = _token + Vector3.Cross(up, along).normalized * .13f;
+            if (Physics.Raycast(beside + Vector3.up * 1.5f, Vector3.down, out hit, 4f, Layers.Scenery, QueryTriggerInteraction.Ignore)) (beside, up) = (hit.point, hit.normal);
+            key.transform.SetPositionAndRotation(beside + up * .004f, Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0f, 70f, 0f));
+            key.Show(true);
         }
 
         private void HideToken()
         {
             talk.Offers = "";
             StoryPlace.Find("Token").Show(false);
+            StoryPlace.Find("Key").Show(false);
         }
 
         // ------------------------------------------------ the village afterwards
@@ -433,6 +580,10 @@ namespace Game
             _story.WakesUp();
         }
 
-        private void OnDestroy() => Saved.Hush = 1f;
+        private void OnDestroy()
+        {
+            Combatant.BladeContact -= OnContact;
+            Saved.Hush = 1f;
+        }
     }
 }

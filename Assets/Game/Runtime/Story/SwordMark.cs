@@ -4,25 +4,31 @@ using UnityEngine.Rendering;
 namespace Game
 {
     /// <summary>
-    /// What wakes in the blade: a crack from the guard towards the point, the light in it, and blood that creeps into it. A thin skin over both sides of the steel,
-    /// drawn by Crack.shader. The blade is the one of katana() in build_models.py.
+    /// What wakes in the blade: cracks from the guard towards the point, the light in them, and blood that runs along the steel and into them. A thin skin over both
+    /// sides of the steel, drawn by Crack.shader, and a small light for what is near. The blade is the one of katana() in build_models.py.
     /// </summary>
     public sealed class SwordMark : MonoBehaviour
     {
-        private static readonly int GrownId = Shader.PropertyToID("_Grown"), HeatId = Shader.PropertyToID("_Heat"), BloodId = Shader.PropertyToID("_Blood");
-        private const int Rows = 30;
+        private static readonly int GrownId = Shader.PropertyToID("_Grown"), HeatId = Shader.PropertyToID("_Heat"), BloodId = Shader.PropertyToID("_Blood"),
+            DrunkId = Shader.PropertyToID("_Drunk"), FlowId = Shader.PropertyToID("_Flow");
+        private const int Rows = 44;
         private const float Long = .72f, Off = .0004f;
 
         private Material _look;
         private Renderer _skin;
-        private float _grown, _heat, _blood;
+        private Light _glow;
+        private float _grown, _heat, _blood, _drunk, _flow;
 
         /// <summary>How far along the blade the crack reaches, 0..1.</summary>
         public float Grown { get => _grown; set => Set(GrownId, ref _grown, value); }
         /// <summary>0 is a cold dark line, 1 glows.</summary>
-        public float Heat { get => _heat; set => Set(HeatId, ref _heat, value); }
-        /// <summary>1 wet all over, 0 all of it has gone into the crack.</summary>
+        public float Heat { get => _heat; set { Set(HeatId, ref _heat, value); _glow.enabled = value > .1f && _grown > 0f; _glow.intensity = .24f * value; } }
+        /// <summary>1 wet all over, 0 clean.</summary>
         public float Blood { get => _blood; set => Set(BloodId, ref _blood, value); }
+        /// <summary>How much of the blood has gone into the cracks: the point is empty first.</summary>
+        public float Drunk { get => _drunk; set => Set(DrunkId, ref _drunk, value); }
+        /// <summary>Millimetres the blood has run towards the point; it runs back when this falls.</summary>
+        public float Flow { get => _flow; set => Set(FlowId, ref _flow, value); }
 
         private void Set(int id, ref float now, float value)
         {
@@ -40,7 +46,11 @@ namespace Game
             mark._skin = thing.AddComponent<MeshRenderer>();
             mark._skin.sharedMaterial = mark._look = new Material(crack);
             mark._skin.shadowCastingMode = ShadowCastingMode.Off;
-            mark.Grown = mark.Heat = mark.Blood = 0f;
+            mark._glow = new GameObject("Glow").AddComponent<Light>();
+            mark._glow.transform.SetParent(thing.transform, false);
+            mark._glow.transform.localPosition = new Vector3(0f, .15f, .22f);
+            (mark._glow.type, mark._glow.range, mark._glow.color, mark._glow.shadows) = (LightType.Point, 1.3f, new Color(1f, .16f, .05f), LightShadows.None);
+            mark.Grown = mark.Heat = mark.Blood = mark.Drunk = 0f;
             return mark;
         }
 

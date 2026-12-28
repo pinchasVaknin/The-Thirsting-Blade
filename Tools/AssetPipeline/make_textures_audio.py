@@ -88,3 +88,10 @@ print("textures and audio done")
 # The sword wakes: one heavy beat of a heart, felt more than heard, and the breath under its voice.
 k = t(1.6); wav("heartbeat", drum(k, 44) + .75 * np.where(k > .27, drum(np.maximum(0, k - .27), 39), 0))
 k = t(3.0); wav("sword_wakes", band(3.0, 60, 260) * np.sin(np.pi * k / 3) ** 2 + .35 * band(3.0, 1800, 4200) * np.sin(np.pi * k / 3) ** 6 * (.6 + .4 * np.sin(2 * np.pi * 5 * k)))
+# A plant is torn from the ground; an iron lock springs open and a bamboo door swings.
+k = t(.45); wav("pluck", band(.45, 900, 6500) * (np.exp(-((k - .07) / .035) ** 2) + .7 * np.exp(-((k - .19) / .05) ** 2)) + .5 * band(.45, 120, 500) * np.exp(-np.maximum(0, k - .16) * 26) * (k > .16))
+k = t(1.5); wav("cage_opens", 1.1 * sum(a * np.sin(2 * np.pi * f * k) * np.exp(-k * d) for f, a, d in ((1850, .5, 34), (3120, .35, 42), (640, .4, 30))) + .35 * np.sign(np.sin(2 * np.pi * (150 * k + 22 * k * k))) * band(1.5, 300, 1500) * np.sin(np.pi * np.clip((k - .35) / .95, 0, 1)) ** 2 + .5 * band(1.5, 150, 900) * np.exp(-np.maximum(0, k - 1.27) * 40) * (k > 1.27))
+# The sword drinks: a drop on earth; blood that goes upwards, a breath drawn in through wet teeth; steel that gives way under strain.
+k = t(.22); wav("drip", np.sin(2 * np.pi * (520 * k + 2600 * k * k)) * np.exp(-k * 38) + .35 * band(.22, 300, 1800) * np.exp(-k * 60))
+k = t(5.2); r = (k / 5.2); wav("blood_rises", (.5 * band(5.2, 90, 420) + .35 * band(5.2, 1500, 5200) * (.55 + .45 * np.sin(2 * np.pi * (3 * k + 1.1 * k * k)))) * r ** 2.2 * np.minimum(1, (1 - r) * 9) + .25 * np.sin(2 * np.pi * (42 * k + 5 * k * k)) * r ** 1.5 * np.minimum(1, (1 - r) * 9))
+k = t(.9); wav("steel_breaks", sum(a * np.sin(2 * np.pi * f * k) * np.exp(-k * d) for f, a, d in ((2310, .5, 16), (3870, .4, 22), (5230, .3, 30), (1240, .35, 12), (610, .3, 9))) * np.minimum(1, k * 900) + .9 * band(.9, 1800, 9000) * (np.exp(-k * 70) + .6 * np.exp(-((k - .06) / .012) ** 2) + .4 * np.exp(-((k - .11) / .010) ** 2)) + .5 * drum(k, 62) * np.exp(-k * 6))

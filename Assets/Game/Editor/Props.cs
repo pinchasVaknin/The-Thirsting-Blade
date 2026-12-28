@@ -16,7 +16,9 @@ namespace Game.EditorTools
             Lit("hammer_iron", new Color(.12f, .12f, .13f), null, .45f);
             Lit("burned", new Color(.035f, .022f, .016f), null, .1f);
             Lit("black_rag", new Color(.035f, .035f, .042f), "fabric", .08f).SetFloat("_Cull", 0f);
-            Paths.Save(new Material(Shader.Find("Game/Crack")), $"{Paths.Materials}/crack.mat");
+            var crack = new Material(Shader.Find("Game/Crack"));
+            crack.SetTexture("_Map", Paths.Load<Texture2D>(Paths.Textures + "/crack_map.png"));
+            Paths.Save(crack, $"{Paths.Materials}/crack.mat");
         }
 
         /// <summary>Needs the people: it is draped over them.</summary>
@@ -42,7 +44,7 @@ namespace Game.EditorTools
 
         public static void MakePrefabs()
         {
-            foreach (string name in new[] { "TeaBowl", "Hammer", "Token", "RedCloth", "WrappedStick" })
+            foreach (string name in new[] { "TeaBowl", "Hammer", "Token", "RedCloth", "WrappedStick", "CageDoor", "CageKey" })
             {
                 var root = new GameObject(name);
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/{name}.fbx"), root.transform);

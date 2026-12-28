@@ -52,6 +52,34 @@ namespace Game
         /// <summary>The director of conversations keeps them here while there is something to say.</summary>
         public bool Held { get; set; }
         public bool Speaks { set => _body.Talks = value; }
+        /// <summary>In conversation with the player: they leave their work and turn to him.</summary>
+        public bool Attends { set => _day.Attends = _body.Attends = value; }
+        /// <summary>How far somebody turns who stays seated, degrees; the head does the rest.</summary>
+        private const float TurnsSeated = 75f;
+
+        /// <summary>The way they face, or are about to, on the ground.</summary>
+        public Vector3 Ahead
+        {
+            get
+            {
+                Vector3 home = Spot.transform.forward;
+                if (!_day.Attends || Stranger == null || _day.Activity == Activity.Captive) return home;
+                float yaw = Vector3.SignedAngle(home, Flat(Stranger.position), Vector3.up);
+                return Quaternion.Euler(0f, OnTheirFeet ? yaw : Mathf.Clamp(yaw, -TurnsSeated, TurnsSeated), 0f) * home;
+            }
+        }
+
+        private bool OnTheirFeet => _day.Activity == Activity.Stand || _day.Activity == Activity.Play || VillagerDay.IsLeft(_day.Activity);
+
+        /// <summary>To the player while they talk, and back to the work.</summary>
+        private void TurnAtTheirPlace(float dt)
+        {
+            if (InTheAir || _day.Activity == Activity.Sleep) return;
+            bool bent = VillagerDay.IsLeft(_day.Activity) && _day.Settled > 0f;
+            Vector3 goal = bent ? Spot.transform.forward : Ahead;
+            float yaw = Mathf.MoveTowardsAngle(transform.eulerAngles.y, Quaternion.LookRotation(goal).eulerAngles.y, (OnTheirFeet ? 260f : 80f) * dt);
+            _motor.Face(Quaternion.Euler(0f, yaw, 0f) * Vector3.forward);
+        }
         public bool WantsToRemark => _curiosity.WantsToRemark;
         public void HasRemarked() => _curiosity.HasRemarked();
         public bool CanTalk => isActiveAndEnabled && !(_day.Activity == Activity.Sleep && _day.State != DayState.Walking);
@@ -105,7 +133,7 @@ namespace Game
 
         public void LetGo() => _day.LetGo();
 
-        private bool InTheAir => _day.Activity == Activity.Perch && _day.State != DayState.Walking;
+        private bool InTheAir => _day.Activity == Activity.Captive && _day.State != DayState.Walking;
 
         private void Stand()
         {
@@ -141,7 +169,8 @@ namespace Game
             else _motor.Move(Vector3.zero);
             if (walking && held && Stranger != null) _motor.Face(Stranger.position - transform.position);
 
-            _day.Tick(dt, walking && HasArrived(), held);
+            if (!walking) TurnAtTheirPlace(dt);
+            _day.Tick(dt, (walking || _day.Settled <= 0f) && HasArrived(), held);
             if (InTheAir && _day.State == DayState.Rising) SlideOff(_day.Settled);
             if (_day.State != _was)
             {

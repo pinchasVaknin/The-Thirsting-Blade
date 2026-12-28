@@ -58,6 +58,9 @@ namespace Game.Core
             return _lines[_next++];
         }
 
+        /// <summary>Nobody wants to hear the rest.</summary>
+        public void Skip() => _next = _lines.Length;
+
         /// <summary>One of them walked away.</summary>
         /// <param name="heard">The last line had been read by then.</param>
         public void BreakOff(bool heard = true)

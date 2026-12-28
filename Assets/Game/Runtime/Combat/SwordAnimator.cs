@@ -77,6 +77,10 @@ namespace Game
         /// <summary>0 on the feet, 1 seated: only with the sword away.</summary>
         public float Seated { get; set; }
         public SeatKind Seat { get; set; }
+        /// <summary>What he does with his body instead of sitting on a seat, as far as <see cref="Seated"/> says: he bends down for something.</summary>
+        public Posture? Bends { get; set; }
+        /// <summary>He holds the sword up and looks at it, while nobody is there to fight.</summary>
+        public bool Beholds { get; set; }
         public float Softness { get; set; }
         /// <summary>The sword is in the scabbard and both hands are free of it.</summary>
         public bool Sheathed => _drawn <= 0f;
@@ -175,7 +179,7 @@ namespace Game
             _wantsBothHands = both;
             _bothHands = Mathf.SmoothDamp(_bothHands, both ? 1f : 0f, ref _bothHandsSpeed, .09f);
 
-            _draw.Seated = Down;
+            _draw.Seated = Bends.HasValue ? 0f : Down;
             _draw.MoveScabbard(_drawn); // where the hips were a moment ago; good enough to steer the body by
             MoveSword(fighter, wasInside, fighter.State == CombatState.Guard ? dt * _movements.GuardPace : dt);
             TurnTorso(dt);
@@ -191,11 +195,19 @@ namespace Game
             if (_drawn > SwordDraw.Free) Posed?.Invoke();
         }
 
+        /// <summary>The body bent down for something, for photographs and tests.</summary>
+        public void Show(in Posture bends, float weight)
+        {
+            Bends = bends;
+            Show(default(SeatKind), weight);
+            Bends = null;
+        }
+
         /// <summary>The body seated, for photographs and tests.</summary>
         public void Show(SeatKind seat, float seated, float softness = 0f)
         {
             (Seat, Seated, Softness, _drawn, _bothHands, _sink) = (seat, seated, softness, 0f, 0f, 0f);
-            _draw.Seated = Down;
+            _draw.Seated = Bends.HasValue ? 0f : Down;
             _draw.MoveScabbard(0f);
             TurnTorso(0f);
             RestArms();
@@ -242,7 +254,7 @@ namespace Game
 
             // Guards and rest follow a hand that may be anywhere next; cuts and blows are paths of their own.
             bool follows = fighter.State == CombatState.Guard || fighter.State == CombatState.Idle || fighter.State == CombatState.Dodge;
-            float stiffness = fighter.State == CombatState.Guard ? Mathf.Lerp(13f, 30f, fighter.StateTime / .3f) : follows ? 10f : 24f;
+            float stiffness = fighter.State == CombatState.Guard ? Mathf.Lerp(13f, 30f, fighter.StateTime / .3f) : Beholds ? 3.2f : follows ? 10f : 24f;
             _low = fighter.State == CombatState.Guard && SwordPoses.Sweeps(fighter.Line) > 0f ? _low + dt : 0f;
             _met += dt;
             SwordPose goal = Evaluate(fighter);
@@ -274,7 +286,7 @@ namespace Game
                 case CombatState.Guard:
                     return Weary(Sweeping(SwordPoses.Guard(fighter.Line, _combatant.GuardExtent), fighter.Line), fighter);
                 default:
-                    SwordPose rest = _combatant.Target != null ? SwordPoses.Ready : SwordPoses.Lowered;
+                    SwordPose rest = _combatant.Target != null ? SwordPoses.Ready : Beholds ? SwordPoses.Beheld : SwordPoses.Lowered;
                     rest.Guard.y += Mathf.Sin(Time.time * 1.7f + GetInstanceID()) * .006f;
                     // One arm carries the sword, so it swings with the step like any arm.
                     if (_combatant.Target == null) { float swing = _legs.Gait.Swing * _legs.Gait.Weight; rest.Guard += new Vector3(0f, .02f * swing * swing, .10f * swing); }
@@ -354,10 +366,10 @@ namespace Game
             if (_skirt != null)
             {
                 _skirt.Lap = Lap.Of(Seat);
-                _skirt.Seated = Down;
+                _skirt.Seated = Bends.HasValue ? 0f : Down; // bent over it hangs by itself
                 _skirt.Raised = Softness / animator.transform.lossyScale.y;
             }
-            if (Seated > 0f) _legs.Seat = Posture.Of(Seat).Raised(Softness);
+            if (Seated > 0f) _legs.Seat = Bends ?? Posture.Of(Seat).Raised(Softness);
         }
 
         private void TurnTorso(float dt)
@@ -386,6 +398,12 @@ namespace Game
             }
             StandTall();
             _head.rotation = recoil * _head.rotation;
+            if (Bends.HasValue)
+            {
+                Quaternion looksDown = Quaternion.AngleAxis(_legs.Seat.HeadPitch * Down, transform.right);
+                _neck.rotation = Quaternion.Slerp(Quaternion.identity, looksDown, .5f) * _neck.rotation;
+                _head.rotation = Quaternion.Slerp(Quaternion.identity, looksDown, .5f) * _head.rotation;
+            }
             WatchOpponent(dt, recoil);
             _joints.LimitTrunk();
         }

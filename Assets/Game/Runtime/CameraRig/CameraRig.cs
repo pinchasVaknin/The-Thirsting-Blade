@@ -80,6 +80,12 @@ namespace Game
 
         public void EndSnapshot() { if (_snapB != null) _snapLength = 0f; }
 
+        /// <summary>A conversation is being filmed; null goes back to the player.</summary>
+        public TalkStage Stage { get; set; }
+
+        /// <summary>Somebody else places the camera, after everything has moved; null goes back to the player.</summary>
+        public System.Action<Camera> Director { get; set; }
+
         private Transform _outlook;
 
         /// <summary>Stands at a place and looks over the land, breathing a little; null goes back to the player.</summary>
@@ -119,6 +125,8 @@ namespace Game
             if (_rehearse > 0) snapshotLook.weight = --_rehearse > 0 ? 1f : 0f;
             Follow(dt);
             if (InSnapshot) FrameSnapshot();
+            else if (Stage != null && Stage.Stands) Stage.Film(view, dt);
+            if (Director != null) Director(view);
             if (_outlook != null) Behold();
             Shake();
         }

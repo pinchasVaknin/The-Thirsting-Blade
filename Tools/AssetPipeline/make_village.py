@@ -401,11 +401,69 @@ def wrapped_stick(h):
     h.pole([(x, .004 * math.sin(x * 9), .002) for x, _ in line], [r * (.4 if i in (0, 22) else 1) for i, (_, r) in enumerate(line)], "black_rag", 9 if h.near else 5)
     for s in (0, 1): a = V((.25, .004, .012)); b = a + V((.05 + .03 * s, -.03 - .02 * s, -.045 - .02 * s)); w = V((.012, .012, 0)); [h.face([a - w, a + w, b + w, b - w], [(0, way, .3)] * 4, [(0, 0), (.1, 0), (.1, .2), (0, .2)], "black_rag") for way in (-1, 1)]
 
+def cage_cart(h):
+    """Jubei's cart, held level by a prop: a cage of bamboo on it, high enough for a child on his feet. The open side, where the door hangs, looks to -y. Its floor is .66 above the ground."""
+    n = 14 if h.near else 8
+    for s in (-1, 1):
+        x = s * .66; ring = [V((x, .05 + math.cos(2 * math.pi * k / n) * .50, .50 + math.sin(2 * math.pi * k / n) * .50)) for k in range(n)]
+        for k in range(n): h.beam(ring[k], ring[(k + 1) % n], .06, .09, up=V((1, 0, 0)), soft=0)
+        for k in range(6): t = math.pi * k / 3 + .3; h.beam((x, .05, .50), (x, .05 + math.cos(t) * .47, .50 + math.sin(t) * .47), .035, .05, up=V((1, 0, 0)), soft=0)
+        h.pole([(x - .08, .05, .50), (x + .08, .05, .50)], [.09, .09], "timber", 9); h.beam((s * .42, -.84, .56), (s * .42, 2.1, .56), .08, .10)
+        h.pole([(s * .34, 1.72, .53), (s * .40, 1.80, -.08)], [.03, .034], "timber", 7)
+    h.pole([(-.70, .05, .50), (.70, .05, .50)], [.035, .035], "timber", 7); h.beam((-.46, 2.05, .56), (.46, 2.05, .56), .06, .06)
+    for i in range(5): y = -.66 + i * .345; h.beam((-.55, y, .63), (.55, y, .63), .335, .04, mat="boards", soft=0)
+    x, front, back, low, top = .52, -.80, .86, .65, 1.94; m = 7 if h.near else 5
+    for a in (-x, x):
+        for b in (front, back): h.pole([(a, b, low - .05), (a, b, top + .06)], [.036, .034], "timber", m)
+        for z in (low + .05, 1.32, top): h.pole([(a, front - .05, z), (a, back + .05, z)], [.024, .024], "old_bamboo", m)
+        for k in range(1, 9): y = front + (back - front) * k / 9; h.pole([(a, y, low), (a + .006 * math.sin(k * 5), y, top + .03)], [.0165, .015], "old_bamboo", m)
+    for z in (low + .05, 1.32, top): h.pole([(-x - .05, back, z), (x + .05, back, z)], [.024, .024], "old_bamboo", m)
+    for z in (low + .03, top + .02): h.pole([(-x - .05, front, z), (x + .05, front, z)], [.026, .026], "timber", m)
+    for k in range(1, 6): a = -x + 2 * x * k / 6; h.pole([(a, back, low), (a, back + .005, top + .03)], [.0165, .015], "old_bamboo", m)
+    for k in range(9): y = front + (back - front) * k / 8; h.pole([(-x - .04, y, top + .04), (x + .04, y + .01, top + .04)], [.019, .017], "old_bamboo", m)
+    if h.near:
+        for a in (-x, x):
+            for b in (front, back):
+                for z in (1.32, top): h.pole([(a, b, z - .045), (a, b, z + .045)], [.046, .046], "rope", 8)
+    h.stop((-.72, -.84, 0), (.72, .95, 2.0)); h.stop((-.46, .95, 0), (.46, 2.1, .62))
+
+def cage_door(h):
+    """The door of the cage, hung at x = 0, shut along +x; the lock sits at its other edge."""
+    m = 7 if h.near else 5; wide, top = .97, 1.22
+    for x in (.02, wide): h.pole([(x, 0, 0), (x, 0, top)], [.022, .021], "old_bamboo", m)
+    for z in (.06, .62, top - .05): h.pole([(-.01, 0, z), (wide + .03, 0, z)], [.021, .021], "old_bamboo", m)
+    for k in range(1, 6): x = wide * k / 6; h.pole([(x, 0, .01), (x, .004, top)], [.0155, .0145], "old_bamboo", m)
+    h.box((wide - .06, -.055, .55), (wide + .055, -.015, .67), "cast_iron", grain=0)
+    if h.near: h.pole([(wide - .035, -.036, .66), (wide - .035, -.036, .72), (wide + .03, -.036, .72), (wide + .03, -.036, .66)], [.008] * 4, "cast_iron", 6)
+
+def cage_key(h):
+    """An iron key as long as a hand, on a loop of rope. It lies on the ground."""
+    m = 8; h.pole([(-.055, 0, .007), (.06, 0, .007)], [.005, .005], "hammer_iron", m); ring = [V((-.075 + .02 * math.cos(2 * math.pi * k / 12), .02 * math.sin(2 * math.pi * k / 12), .007)) for k in range(13)]; h.pole(ring, [.004] * 13, "hammer_iron", 6)
+    for x in (.040, .056): h.box((x - .004, 0, .003), (x + .004, .026, .011), "hammer_iron", grain=0)
+    loop = [V((-.125 + .04 * math.cos(2 * math.pi * k / 14), .008 + .026 * math.sin(2 * math.pi * k / 14), .006)) for k in range(15)]; h.pole(loop, [.0035] * 15, "rope", 5)
+
+def mugwort(h):
+    """A bush of mugwort, knee-high and a little more: grey-green leaves cut into fingers, pale tips."""
+    stems = 9 if h.near else 6 if h.version == 1 else 4
+    for i in range(stems):
+        t = i * 2.4; lean = V((math.cos(t), math.sin(t), 0)) * h.rng.uniform(.10, .30); tall = h.rng.uniform(.82, 1.16); foot = lean * .28; at = lambda k: foot + lean * k * k + V((0, 0, tall * k - .04 * (1 - k)))
+        h.pole([at(0), at(.5), at(1)], [.007, .005, .003], "mugwort", 5 if h.near else 3, False); rows = 9 if h.near else 6 if h.version == 1 else 4
+        for r in range(rows):
+            k = .16 + .74 * r / (rows - 1); long = .235 * (1.15 - .75 * k) * h.rng.uniform(.85, 1.15) * (1 if h.near else 1.35)
+            for side in range(2):
+                a = t + r * 1.9 + side * math.pi + h.rng.uniform(-.3, .3); d = V((math.cos(a), math.sin(a), 0)); w = V((-d.y, d.x, 0)); o = at(k)
+                fingers = ((0, 1, .2), (.75, .72, .16), (-.75, .72, .16)) if h.version < 2 else ((0, 1, .5),)
+                for turn, part, fat in fingers:
+                    f = (d * math.cos(turn) + w * math.sin(turn)); g = V((-f.y, f.x, 0)); far = long * part; mid, tip = o + d * long * .18 + f * far * .5 + V((0, 0, far * .32)), o + d * long * .18 + f * far + V((0, 0, far * .16)); up = V((0, 0, 1)) - f * .3
+                    h.face([o + d * long * .10, mid - g * far * fat, tip, mid + g * far * fat], [up] * 4, [(0, 0), (0, 1), (1, 1), (1, 0)], "mugwort", [.1] * 4)
+        top = at(1); h.pole([at(.9), top, top + V((0, 0, .10)) + lean * .1], [.013, .017, .003], "mugwort_tip", 5 if h.near else 3)
+
 THINGS = {
     "Cottage0": (lambda h: cottage(h, 4, True, (9, 4, 2)), True, (-5, -12, 1.7)), "Cottage1": (lambda h: cottage(h, 5, False, (2, 8, 6)), True, (6, -12, 1.7)), "Shop": (shop, False, (-4.5, -9.5, 1.7)), "Smithy": (smithy, False, (-4.5, -9.5, 1.7)), "Storehouse": (storehouse, False, (6, -9, 1.7)), "Barn": (barn, False, (-4, -9, 1.7)),
     "Well": (well, False, (-3, -4.5, 1.7)), "VillageGate": (gate, False, (-3.5, -7, 1.7)), "BrushFence": (brush_fence, False, (-1.5, -3, 1.5)), "StrawRack": (rack, False, (-2.5, -4.5, 1.6)), "Cart": (cart, False, (-3, -3.5, 1.7)), "Crops": (crops, False, (-1.5, -3, 1.5)),
     "Stall": (stall, False, (-1.5, -3, 1.5)), "Bench": (bench, False, (-1.6, -2.6, 1.3)), "TeaBowl": (tea_bowl, False, (-.2, -.3, .2)), "Hammer": (hammer, False, (-.5, -.5, .3)),
     "Token": (token, False, (-.06, -.08, .1)), "RedCloth": (red_cloth, False, (-1.5, -3, 1.5)), "WrappedStick": (wrapped_stick, False, (-.4, -.7, .5)),
+    "CageCart": (cage_cart, False, (-2.2, -3.4, 1.9)), "CageDoor": (cage_door, False, (-.6, -2.2, 1.2)), "CageKey": (cage_key, False, (-.1, -.25, .2)), "Mugwort": (mugwort, False, (-.7, -1.5, 1.2)),
 }
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:

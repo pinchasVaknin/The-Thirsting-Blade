@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Game.Core
 {
     /// <summary>What somebody does at a place in the village.</summary>
-    public enum Activity { Stand, Sell, Tea, Field, Rest, Sleep, Forge, Play, Perch }
+    public enum Activity { Stand, Sell, Tea, Field, Rest, Sleep, Forge, Play, Captive }
 
     public enum DayState { Walking, Settling, Busy, Rising }
 
@@ -61,9 +61,29 @@ namespace Game.Core
         /// <summary>0 on the feet, 1 when seated, lying or bent over the work.</summary>
         public float Settled { get; private set; }
 
+        /// <summary>Somebody is in conversation with them: work that bends the back is left until it is over.</summary>
+        public bool Attends { get; set; }
+        /// <summary>Work that nobody goes on with while they talk: they straighten up and turn round.</summary>
+        public static bool IsLeft(Activity activity) => activity == Activity.Field || activity == Activity.Forge;
+        private bool _turnedAway;
+
+        /// <returns>True while the work is left, or not yet taken up again.</returns>
+        private bool LeavesWork(float dt, bool arrived)
+        {
+            if (Attends && IsLeft(Activity))
+            {
+                Settled = Math.Max(0f, Settled - dt / SettleTime(Activity));
+                _turnedAway |= Settled <= 0f;
+                return true;
+            }
+            if (_turnedAway && !arrived) return true; // first back to where the work is
+            _turnedAway = false;
+            return false;
+        }
+
         /// <summary>Seconds it takes to get down to an activity, or up from it.</summary>
         public static float SettleTime(Activity activity) =>
-            activity switch { Activity.Stand => .3f, Activity.Play => .2f, Activity.Field => 1.3f, Activity.Forge => .9f, Activity.Perch => 1.1f, Activity.Sleep => 5f, _ => 2.2f };
+            activity switch { Activity.Stand => .3f, Activity.Play => .2f, Activity.Field => 1.3f, Activity.Forge => .9f, Activity.Captive => 1.1f, Activity.Sleep => 5f, _ => 2.2f };
 
         /// <param name="arrived">Stands at the place, turned the right way.</param>
         /// <param name="held">Somebody talks to them: nothing goes on until that is over.</param>
@@ -75,12 +95,15 @@ namespace Game.Core
                     if (arrived && !held) State = DayState.Settling;
                     break;
                 case DayState.Settling:
+                    if (LeavesWork(dt, arrived)) break;
                     Settled = Math.Min(1f, Settled + dt / SettleTime(Activity));
                     if (Settled < 1f) break;
                     State = DayState.Busy;
                     _left = Length(Activity);
                     break;
                 case DayState.Busy:
+                    if (LeavesWork(dt, arrived)) break;
+                    if (Settled < 1f) { Settled = Math.Min(1f, Settled + dt / SettleTime(Activity)); break; }
                     if (held || Index == _kept) break;
                     if (_kept >= 0) { if (_places[_kept].Take(this)) { _next = _kept; State = DayState.Rising; } break; }
                     _left -= dt;

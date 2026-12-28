@@ -49,8 +49,30 @@ namespace Game
         public bool KeepsSword { get; set; }
         /// <summary>The story holds him where he is.</summary>
         public bool StandsStill { get; set; }
+        /// <summary>He is in conversation with somebody: he turns to them and stays until it is over.</summary>
+        public Transform Partner { get; set; }
+        /// <summary>The key to talk is kept down.</summary>
+        public bool HoldsTalk { get; private set; }
         /// <summary>The seat he sits on, or null.</summary>
         public Seat SeatTaken => _sitting.Seated ? _seat : null;
+
+        /// <summary>He bends down for something and puts it away.</summary>
+        public bool PicksUp => _picking.Going;
+        private readonly Picking _picking = new Picking();
+        private Vector3 _lies;
+        private System.Action _taken, _putAway;
+
+        /// <param name="taken">Called when the hand has it.</param>
+        /// <param name="putAway">Called when it is out of sight.</param>
+        /// <returns>False when he cannot now.</returns>
+        public bool PickUp(Vector3 lies, System.Action taken, System.Action putAway)
+        {
+            if (_picking.Going || _sitting.Going || _self.Target != null || !_self.Fighter.CanAct) return false;
+            (_lies, _taken, _putAway) = (lies, taken, putAway);
+            _self.SwordDrawn = false;
+            _picking.Begin();
+            return true;
+        }
 
         public void UseInput(IPlayerIntentSource source) => _input = source;
 
@@ -58,11 +80,14 @@ namespace Game
         {
             _self = GetComponent<Combatant>();
             _body = GetComponent<SwordAnimator>();
+            _picking.Taken += () => _taken?.Invoke();
+            _picking.PutAway += () => _putAway?.Invoke();
         }
 
         private void Update()
         {
             PlayerIntent intent = _input.Read();
+            HoldsTalk = intent.HoldsTalk;
             Fighter fighter = _self.Fighter;
             if (fighter.IsDead) { _sitting.Rise(true); Sit(); }
             if (GameTime.Paused || fighter.IsDead || StandsStill && !_sitting.Going) { _self.Motor.Move(Vector3.zero); return; }
@@ -75,17 +100,47 @@ namespace Game
             }
 
             ChooseTarget();
-            if (_self.Target == null) cameraRig.Turn(intent.Look);
+            bool converses = Partner != null && _self.Target == null;
+            if (_self.Target == null && !converses) cameraRig.Turn(intent.Look);
+            if (_picking.Going)
+            {
+                if (_self.Target != null || !fighter.CanAct) _picking.Leave();
+                BendDown();
+                if (_picking.Going) return;
+            }
             if (intent.Talk) AskToTalk();
             if (_sitting.Going)
             {
                 bool danger = _self.Target != null || !fighter.CanAct;
-                if (!StandsStill && (danger || intent.Move.sqrMagnitude > .1f && (_sitting.Down <= 0f || _sitting.Seated) || intent.Dodge || intent.ToggleSword || intent.Grip || intent.Thrust)) _sitting.Rise(danger);
+                if (!StandsStill && !converses && (danger || intent.Move.sqrMagnitude > .1f && (_sitting.Down <= 0f || _sitting.Seated) || intent.Dodge || intent.ToggleSword || intent.Grip || intent.Thrust)) _sitting.Rise(danger);
                 Sit();
                 if (_sitting.Going) return;
             }
+            if (converses)
+            {
+                _self.SwordDrawn = false;
+                fighter.LowerGuard();
+                _self.Motor.Move(Vector3.zero);
+                if (Partner != null) _self.Motor.Face(Vector3.ProjectOnPlane(Partner.position - transform.position, Vector3.up)); // it may have ended with this key
+                return;
+            }
             HandleSword(intent, fighter);
             HandleMovement(intent, fighter);
+        }
+
+        /// <summary>One step nearer or back until the hand can reach it, turned to it, and down.</summary>
+        private void BendDown()
+        {
+            const float arm = .46f;
+            Vector3 to = _lies - transform.position;
+            to.y = 0f;
+            float off = to.magnitude - arm;
+            bool begun = _picking.Progress > 0f, near = Mathf.Abs(off) < .07f;
+            _self.Motor.Move(begun || near ? Vector3.zero : to.normalized * Mathf.Clamp(off * 4f, -.7f, 1.3f));
+            if (!begun) _self.Motor.Face(to);
+            _picking.Tick(Time.deltaTime, near && Vector3.Angle(transform.forward, to) < 6f && _body.Sheathed && _self.Motor.Velocity.magnitude < .12f);
+            _body.Bends = _picking.Going ? Posture.PickingUp(_picking.Progress) : (Posture?)null;
+            _body.Seated = _picking.Going ? Picking.Weight(_picking.Progress) : 0f;
         }
 
         /// <summary>Goes the last steps to the seat, turns, and goes down when the sword is away.</summary>

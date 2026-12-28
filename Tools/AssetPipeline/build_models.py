@@ -1,10 +1,11 @@
 """Builds props and plants as FBX.
-Usage: blender -b --factory-startup -P build_models.py -- <group> <art dir> <projects dir>   group = props | plants"""
+Usage: blender -b --factory-startup -P build_models.py -- <group> <art dir> <projects dir> [props...]   group = props | plants"""
 import bpy, bmesh, sys, os, math, re, base64, struct, random
 import numpy as np
 from mathutils import Vector, Matrix
 
 GROUP, ART, SRC = sys.argv[sys.argv.index("--") + 1:][:3]
+ONLY = sys.argv[sys.argv.index("--") + 4:] # names of single props
 OUT, TEX = os.path.join(ART, "Models"), os.path.join(ART, "Textures")
 os.makedirs(OUT, exist_ok=True)
 random.seed(4)
@@ -94,22 +95,40 @@ def lods(name, base, ratios):
 
 # ---------------------------------------------------------------- props
 def katana():
-    """Origin at the guard; blade runs along +Y (Unity +Z after export), edge faces -Z."""
-    n, L = 22, .72; vs, uv, fs = [], [], []
+    """Origin at the guard; blade runs along +Y (Unity +Z after export), edge faces -Z. SwordMark.cs lays its skin over the same rings."""
+    n, L = 44, .72; vs, uv, fs = [], [], []
+    across = (0, .68, .965, 1, .965, .68, 0) # on the picture blade.png: edge, ridge, back, and round to the edge again
     for i in range(n + 1):
         t = i / n; y = t * L; sori = .018 * (1 - (2 * t - 1) ** 2) * -1 + .012 * t
         w = .031 - .008 * t; th = .0034 - .001 * t
-        k = min(1, max(0, (t - .945) / .055)); edge = -w * (1 - k) ** .7
-        for px, pz in ((0, edge), (th, -w * .32 * (1 - k * .8)), (th * .8, 0), (0, .0025), (-th * .8, 0), (-th, -w * .32 * (1 - k * .8))):
-            vs.append((px, y, pz + sori + .012 * k)); uv.append((pz * 12, y * 2))
+        k = min(1, max(0, (t - .945) / .055)); edge = -w * (1 - k) ** .7; ridge = -w * .32 * (1 - k * .8)
+        for (px, pz), v in zip(((0, edge), (th, ridge), (th * .8, 0), (0, .0025), (-th * .8, 0), (-th, ridge)), across):
+            vs.append((px, y, pz + sori + .012 * k)); uv.append((t, v))
     for i in range(n):
         for s in range(6): fs.append((i * 6 + s, (i + 1) * 6 + s, (i + 1) * 6 + (s + 1) % 6, i * 6 + (s + 1) % 6))
     fs.append(tuple(n * 6 + s for s in range(6)))
-    blade = obj("b", vs, fs, "steel", uv)
-    parts = [blade, tube([(0, -.006, 0), (0, -.002, 0), (0, .002, 0)], [.033, .038, .033], "iron", 20),
-             tube([(0, .002, -.012), (0, .026, -.012)], [(.0055, .017)] * 2, "brass", 10),
+    blade = obj("b", vs, fs, "blade", uv, True)
+    # Round along the blade, sharp at its edge, ridge and back.
+    for e in blade.data.edges:
+        a, b = e.vertices; e.use_edge_sharp = a % 6 == b % 6 or min(a, b) >= n * 6
+    # The guard: four soft lobes of iron with a rim of brass, two slots for the small knives.
+    def lobes(r, y, material, inner=0, thick=.0022):
+        seg, v2, f2 = 64, [], []
+        for j in range(seg):
+            a = 2 * math.pi * j / seg; out = r * (1 + .055 * math.cos(4 * a))
+            for rad, h in ((inner * (1 + .055 * math.cos(4 * a)), thick), (out - .0012, thick), (out, thick * .4), (out, -thick * .4), (out - .0012, -thick), (inner * (1 + .055 * math.cos(4 * a)), -thick)):
+                v2.append((rad * math.cos(a), y + h, rad * math.sin(a)))
+        for j in range(seg):
+            for s in range(6 if inner else 5): p, q = j * 6, (j + 1) % seg * 6; f2.append((p + s, q + s, q + (s + 1) % 6, p + (s + 1) % 6))
+        return obj("g", v2, f2, material, [(v[0] * 12, v[2] * 12) for v in v2], True)
+    def oval(cy, cz, material, r, h, x=0): return tube([(x, cy - h, cz), (x, cy, cz), (x, cy + h, cz)], [(r[0] * .8, r[1] * .9), r, (r[0] * .8, r[1] * .9)], material, 18)
+    parts = [blade, lobes(.0345, 0, "iron", 0, .0021), lobes(.0372, 0, "brass", .0342, .0028),
+             oval(.0035, -.010, "brass", (.0085, .0195), .0012), oval(-.0035, -.002, "brass", (.0125, .0185), .0012),
+             tube([(0, .004, -.012), (0, .024, -.012), (0, .029, -.012)], [(.0055, .0172), (.0050, .0166), (.0043, .0160)], "brass", 16),
              tube([(0, -.255, .004), (0, -.19, .001), (0, -.10, 0), (0, -.008, -.003)], [(.0125, .0175), (.012, .0165), (.0118, .016), (.0135, .0185)], "tsuka", 14, (2, 8)),
-             tube([(0, -.268, .004), (0, -.262, .004), (0, -.248, .004)], [(.009, .013), (.0135, .0185), (.0135, .0185)], "iron", 14)]
+             tube([(0, -.020, -.002), (0, -.014, -.002), (0, -.006, -.002)], [(.0136, .0186), (.0142, .0192), (.0142, .0192)], "iron", 18),
+             tube([(0, -.268, .004), (0, -.262, .004), (0, -.248, .004)], [(.009, .013), (.0135, .0185), (.0135, .0185)], "iron", 18)]
+    for side, y in ((1, -.075), (-1, -.165)): parts.append(tube([(side * .0118, y - .018, 0), (side * .0128, y, .001), (side * .0118, y + .018, 0)], [(.0008, .001), (.0022, .0036), (.0008, .001)], "brass", 8))
     o = join("Katana", parts); recalc(o); export("Katana", [o])
     pts = [(0, i / 8 * .74, -.012 + .018 * (1 - (2 * i / 8 - 1) ** 2) * -1 + .012 * i / 8) for i in range(9)]
     s = join("Saya", [tube(pts, [(.0125, .024 - .0004 * i) for i in range(9)], "saya", 14)]); recalc(s); export("Saya", [s])
@@ -234,5 +253,6 @@ def plants():
 
 # ---------------------------------------------------------------- characters
 if GROUP == "props":
-    for f in (katana, torii, house, lantern, rocks, fence, bamboo, grass): reset(); f()
+    for f in (katana, torii, house, lantern, rocks, fence, bamboo, grass):
+        if len(ONLY) == 0 or f.__name__ in ONLY: reset(); f()
 elif GROUP == "plants": plants()

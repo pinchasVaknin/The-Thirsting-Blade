@@ -46,6 +46,8 @@ namespace Game
         public static readonly SwordPose Ready = Pose(.02f, 1.08f, .42f, -.05f, .50f, .86f, 0f, -.86f, .5f, 8f);
         /// <summary>At ease, in the right hand alone: the arm hangs, the point looks at the ground in front.</summary>
         public static readonly SwordPose Lowered = Pose(.225f, .82f, .17f, .05f, -.56f, .82f, 0f, -.82f, -.56f, 5f);
+        /// <summary>Held up before the face with one hand, flat side to the eyes: somebody looks at his own blade.</summary>
+        public static readonly SwordPose Beheld = Pose(.13f, 1.27f, .37f, -.30f, .94f, .08f, -.80f, -.25f, .5f, 3f);
         public static readonly SwordPose Staggered = Pose(.34f, 1.16f, .22f, .72f, .62f, .30f, .3f, -.6f, .7f, 26f, -12f);
 
         /// <summary>Balance lost: the sword hangs away from the body and nothing covers the chest.</summary>

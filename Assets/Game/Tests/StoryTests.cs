@@ -31,17 +31,130 @@ namespace Game.Tests
             Assert.That(story.Reaches("FirstTorii"), Is.False, "he does not think of it on the way back");
         }
 
+        private static void RunTheErrand(BlackCloth story)
+        {
+            story.Talked("Ume");
+            for (int i = 0; i < BlackCloth.Mugwort; i++) story.Gathers();
+            story.Talked("Ume");
+        }
+
+        private static string[] ToDo(BlackCloth story)
+        {
+            var tasks = new List<Task>();
+            Tasks.Of(story, tasks);
+            return tasks.Select(task => task.Name).ToArray();
+        }
+
+        [Test]
+        public void TheErrand_IsGiven_Run_AndBroughtHome()
+        {
+            BlackCloth story = At(Scene.Village);
+            story.Gathers();
+            Assert.That(story.Gathered, Is.Zero, "nobody has asked for it yet");
+            story.Talked("Ume");
+            for (int i = 0; i < BlackCloth.Mugwort; i++)
+            {
+                Assert.That(story.Errand, Is.EqualTo(Errand.Gathers));
+                story.Gathers();
+            }
+            story.Gathers();
+            Assert.That((story.Errand, story.Gathered), Is.EqualTo((Errand.Carries, BlackCloth.Mugwort)));
+            story.Talked("Tetsuzo");
+            story.Walks(50f, 50f);
+            Assert.That(story.Scene, Is.EqualTo(Scene.Village), "she still waits for it");
+            story.Talked("Ume");
+            Assert.That(story.Errand, Is.EqualTo(Errand.Done));
+        }
+
+        [Test]
+        public void WhoGoesToTheClearingByHimself_FindsJubei_ButNotBeforeTheErrandIsRun()
+        {
+            BlackCloth story = At(Scene.Village);
+            story.NearJubei(3f);
+            Assert.That(story.Scene, Is.EqualTo(Scene.Village));
+            RunTheErrand(story);
+            story.NearJubei(5f);
+            Assert.That((story.Scene, story.Standoff), Is.EqualTo((Scene.Clearing, Standoff.Speaks)));
+        }
+
+        [Test]
+        public void TheBoyRunsOff_WhileRenIsAwayForUme()
+        {
+            BlackCloth story = At(Scene.Village);
+            story.Talked("Sota");
+            Assert.That(story.BoyMayGo, Is.False);
+            story.Talked("Ume");
+            Assert.That(story.BoyMayGo);
+            BlackCloth silent = At(Scene.Village);
+            silent.Talked("Ume");
+            Assert.That(silent.BoyMayGo, Is.False, "he has something to tell first");
+            silent.Gathers();
+            Assert.That(silent.BoyMayGo, "he has missed his chance");
+        }
+
+        [Test]
+        public void WhatHasBeenDone_IsThereAgain_WhenTheGameGoesOn()
+        {
+            BlackCloth story = At(Scene.Village);
+            void Leave() => story = new BlackCloth(Scene.Village, story.SoFar);
+            Leave();
+            Assert.That(story.Errand, Is.EqualTo(Errand.None));
+            story.Talked("Jinbei"); story.Talked("Ume"); story.Gathers(); story.Gathers();
+            Leave();
+            Assert.That((story.Errand, story.Gathered, story.RedCloth), Is.EqualTo((Errand.Gathers, 2, true)));
+            for (int i = 0; i < 3; i++) story.Gathers();
+            Leave();
+            Assert.That(story.Errand, Is.EqualTo(Errand.Carries));
+            story.Talked("Ume");
+            Leave();
+            Assert.That((story.Errand, story.HasTalkedWith("Tetsuzo")), Is.EqualTo((Errand.Done, false)));
+            Assert.That(new BlackCloth(Scene.Path, story.SoFar).HasTalkedWith("Ume"), Is.False, "a new story knows nothing of it");
+            foreach (string broken in new[] { null, "", "x", "Village|x|Ume", "|||" }) Assert.That(new BlackCloth(Scene.Village, broken).Errand, Is.EqualTo(Errand.None));
+        }
+
+        [Test]
+        public void ThereIsAlwaysSomethingToDo_AndTheRightThing()
+        {
+            BlackCloth story = At(Scene.Path);
+            Assert.That(ToDo(story), Is.Empty);
+            story.Reaches("Village");
+            Assert.That(ToDo(story), Is.EqualTo(new[] { "Ume" }));
+            story.Talked("Ume");
+            var tasks = new List<Task>();
+            for (int i = 0; i < BlackCloth.Mugwort; i++)
+            {
+                Tasks.Of(story, tasks);
+                Assert.That(tasks.Single().Words, Does.EndWith($"{i}/{BlackCloth.Mugwort}"));
+                story.Gathers();
+            }
+            Assert.That(ToDo(story), Is.EqualTo(new[] { "Bring" }));
+            story.Talked("Ume");
+            Assert.That(ToDo(story), Is.EqualTo(new[] { "Tetsuzo" }));
+            story.Talked("Tetsuzo");
+            story.Walks(50f, 50f);
+            Assert.That(ToDo(story), Is.EqualTo(new[] { "Sota" }));
+            story.NearJubei(5f);
+            Assert.That(ToDo(story), Is.EqualTo(new[] { "Jubei" }));
+            story.Fight(); story.JubeiDied(); story.SwordIsQuiet();
+            Assert.That(ToDo(story), Is.EqualTo(new[] { "Free" }));
+            story.FreesTheBoy();
+            Assert.That(story.Scene, Is.EqualTo(Scene.Freeing), "not without the key");
+            story.TakesToken(); story.FreesTheBoy();
+            Assert.That(ToDo(story), Is.EqualTo(new[] { "Ume after", "Tetsuzo after" }));
+            story.Talked("Ume"); story.Talked("Tetsuzo");
+            Assert.That(ToDo(story), Is.EqualTo(new[] { "Rest" }));
+        }
+
         [TestCase("Ume", "Tetsuzo")]
         [TestCase("Tetsuzo", "Ume")]
         public void TheBoyIsGone_AfterUmeAndTetsuzo_OutOfTheirSight(string first, string second)
         {
             BlackCloth story = At(Scene.Village);
-            foreach (string who in new[] { "Jinbei", "Gohei", "Oyuki", "Sota", first }) story.Talked(who);
+            void Meet(string who) { if (who == "Ume") RunTheErrand(story); else story.Talked(who); }
+            foreach (string who in new[] { "Jinbei", "Gohei", "Oyuki", "Sota", first }) Meet(who);
             story.Walks(50f, 50f);
             Assert.That(story.Scene, Is.EqualTo(Scene.Village));
-            Assert.That(story.BoyMayGo, Is.False);
-            story.Talked(second);
-            Assert.That(story.BoyMayGo);
+            Meet(second);
             story.Walks(2f, 50f);
             Assert.That(story.Scene, Is.EqualTo(Scene.Village), "she cannot vanish before his eyes");
             story.Walks(30f, 30f);
@@ -55,7 +168,8 @@ namespace Game.Tests
             BlackCloth story = At(Scene.Village);
             story.Talked("Gohei");
             Assert.That(story.RedCloth, Is.False);
-            foreach (string who in new[] { "Jinbei", "Ume", "Tetsuzo" }) story.Talked(who);
+            foreach (string who in new[] { "Jinbei", "Tetsuzo" }) story.Talked(who);
+            RunTheErrand(story);
             story.Walks(30f, 30f);
             Assert.That(story.RedCloth);
             story.NearJubei(5f);
@@ -127,7 +241,7 @@ namespace Game.Tests
             story.Fight();
             Assert.That(story.Standoff, Is.EqualTo(Standoff.Dead));
             story.SwordIsQuiet();
-            Assert.That(scenes, Is.EqualTo(new[] { Scene.Awakening, Scene.After }));
+            Assert.That(scenes, Is.EqualTo(new[] { Scene.Awakening, Scene.Freeing }));
         }
 
         [Test]
@@ -206,6 +320,19 @@ namespace Game.Tests
             talk.BreakOff();
             Assert.That(talk.Next().Words, Is.EqualTo("Three"));
             Assert.That(talk.Over);
+            Dialogue skipped = Dialogue.Of("Ume: One\nRen: Two\nUme: Three");
+            skipped.Next();
+            skipped.Skip();
+            Assert.That(skipped.Over);
+        }
+
+        [Test]
+        public void AConversation_ShowsBothFirst_ThenWhoSpeaks_NearerWhenHeGoesOn()
+        {
+            var film = new Staging();
+            Shot Of(string who, string words = "Words") => film.Next(new Line(who, words));
+            Assert.That(new[] { Of("Ren"), Of("Ume"), Of("Ume"), Of("Ume"), Of("Ren"), Of("Ume", "... No.") },
+                Is.EqualTo(new[] { Shot.Both, Shot.OverShoulder, Shot.Close, Shot.OverShoulder, Shot.OverShoulder, Shot.Close }));
         }
 
         [Test]
@@ -235,7 +362,7 @@ namespace Game.Tests
                 Dialogue talk = BlackClothWords.Talk(scene, who);
                 if (talk != null) foreach (Line line in talk.Lines) Look($"**{line.Who}:** {line.Words}");
             }
-            foreach (string script in new[] { BlackClothWords.JubeiAndTheBoy, BlackClothWords.JubeiAlone }) foreach (Line line in Dialogue.Of(script).Lines) Look($"**{line.Who}:** {line.Words}");
+            foreach (Dialogue talk in new[] { Dialogue.Of(BlackClothWords.JubeiSpeaks), Dialogue.Of(BlackClothWords.TheCageIsOpen), BlackClothWords.BringsMugwort() }) foreach (Line line in talk.Lines) Look($"**{line.Who}:** {line.Words}");
             foreach (string words in BlackClothWords.OnThePath.Values.Concat(BlackClothWords.Dream.Split('\n')).Concat(new[] { BlackClothWords.Opening, BlackClothWords.Title, BlackClothWords.TitleBelow, BlackClothWords.Voice, BlackClothWords.AnswerToVoice, BlackClothWords.JubeiInsists })) Look(words);
             Assert.That(missing, Is.Empty);
         }
