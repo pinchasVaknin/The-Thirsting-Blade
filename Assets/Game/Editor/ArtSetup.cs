@@ -249,7 +249,7 @@ namespace Game.EditorTools
             m.renderQueue = (int)RenderQueue.AlphaTest;
         }
 
-        private static Material Lit(string name, Color color, string texture, float smoothness = -1f, float metallic = 0f)
+        internal static Material Lit(string name, Color color, string texture, float smoothness = -1f, float metallic = 0f)
         {
             Material m = Get(name, "Universal Render Pipeline/Lit");
             m.SetColor("_BaseColor", color);
@@ -345,7 +345,7 @@ namespace Game.EditorTools
             {
                 var importer = (ModelImporter)AssetImporter.GetAtPath(path);
                 bool person = People.Contains(Path.GetFileNameWithoutExtension(path));
-                importer.animationType = person ? ModelImporterAnimationType.Human : ModelImporterAnimationType.None;
+                importer.animationType = person ? ModelImporterAnimationType.Human : HorseSetup.IsModel(path) ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None; // None leaves the skin without its bones
                 if (person)
                 {
                     importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
