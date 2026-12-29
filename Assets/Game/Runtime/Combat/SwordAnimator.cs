@@ -488,7 +488,7 @@ namespace Game
             float crooked = Vector3.SignedAngle(ahead, animator.transform.forward, Vector3.up);
             float moving = Mathf.InverseLerp(.2f, 1.4f, new Vector2(_combatant.Motor.Velocity.x, _combatant.Motor.Velocity.z).magnitude);
             _legs.Shift = _pose.Step;
-            float kicks = dt > 0f && _combatant.Fighter.State == CombatState.Kick ? _combatant.Fighter.StateTime : 0f;
+            float kicks = _combatant.Fighter.State == CombatState.Kick ? _combatant.Fighter.StateTime : 0f;
             (_legs.KickLift, _legs.KickReach) = kicks > 0f ? (Kicking.Lifted(kicks), Kicking.Reaches(kicks)) : (0f, 0f);
             _legs.Hops = HopHeight * Kicking.Hop(kicks);
             _stoops = Mathf.MoveTowards(_stoops, Stoops ? 1f : 0f, Mathf.Max(0f, dt) / .32f);

@@ -25,7 +25,7 @@ namespace Game.EditorTools
             CharacterDefinition ronin = MakeCharacter("Ronin", katana, c => { c.health = 120f; c.flowChance = .5f; });
             // The first man the player ever fights: he gives him a little more time.
             MakeCharacter("Jubei", katana, c => { c.displayName = "Jubei"; c.health = 110f; c.flowChance = .32f; c.guardSkill = .5f; c.feintChance = .06f; c.minPause = 1.3f; c.maxPause = 2.9f; });
-            MakePerson("Player", "Samurai", samurai, body, typeof(PlayerController), hakama: cotton);
+            MakePerson("Player", "Samurai", samurai, body, typeof(PlayerController), hakama: cotton, gear: Gear.Bag);
             MakePerson("Ronin", "Wanderer", ronin, body, typeof(EnemyController), hakama: linen);
             // Not placed in the world: the same two without clothes, for the motion editor, where nothing may hide a wrong joint; and bodies for checks.
             MakePerson("Bare_Player", "Body", samurai, body, typeof(PlayerController), "suit_blue");
@@ -35,6 +35,7 @@ namespace Game.EditorTools
             // People of the village: no sword, no fight.
             Props.MakePrefabs();
             Props.MakeBow();
+            Props.MakeBag();
             // The band on the road. The young one is rash and guards badly; the old one waits for a mistake; the leader is the best of them.
             MakePerson("BanditYoung", "BanditYoung", MakeCharacter("BanditYoung", katana, c => { c.displayName = "Bandit"; c.health = 70f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .3f; c.reactionTime = .30f; c.feintChance = .04f; c.flowChance = .35f; c.minPause = 1.5f; c.maxPause = 2.9f; c.opportunism = 1.4f; c.flanks = .45f; }), body, typeof(Bandit), hakama: linen, gear: root => Gear.Scarf(root, "FaceScarf"));
             MakePerson("BanditOld", "BanditOld", MakeCharacter("BanditOld", kanabo, c => { c.displayName = "Bandit"; c.health = 85f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .5f; c.reactionTime = .25f; c.feintChance = .10f; c.flowChance = .2f; c.minPause = 2.4f; c.maxPause = 4.4f; c.opportunism = 4f; c.flanks = .9f; }), body, typeof(Bandit), hakama: linen);
@@ -315,6 +316,7 @@ namespace Game.EditorTools
             Scenery("CoinString", .0055f, .002f, null);
             foreach (string small in new[] { "KeepBox", "KeepBoxLid" }) Scenery(small, .012f, .004f, null);
             Scenery("Keepsakes", .004f, .001f, null);
+            foreach (string small in new[] { "Comb", "Scroll" }) Scenery(small, .004f, .001f, null);
             MakeCoffer("Coffer", Game.Core.Hoard.Camp, "Strongbox", "StrongboxLid", .30f, .19f, .30f, "CoinString", new Vector3(.03f, .035f, .02f));
             MakeCoffer("KeepsakeBox", Game.Core.Hoard.Ruin, "KeepBox", "KeepBoxLid", .17f, .115f, .15f, "Keepsakes", new Vector3(.01f, .078f, 0f), 24f);
             Scenery("Stall", .067f, .02f, root => { Box(root, new Vector3(.95f, .17f, 0f), new Vector3(.6f, .34f, 1f)); Box(root, new Vector3(-.98f, .2f, 0f), new Vector3(.6f, .4f, 1f)); });

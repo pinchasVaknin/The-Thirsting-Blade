@@ -20,6 +20,10 @@ namespace Game
         private static readonly Vector3 TopRest = new Vector3(0f, .9604f, -.145f), LowRest = new Vector3(0f, -.6076f, -.145f), TopDrawn = new Vector3(0f, .8477f, -.40f), LowDrawn = new Vector3(0f, -.5363f, -.40f);
         // Worn: slanting over the back, the string to it; the quiver at the right hip.
         private static readonly Vector3 OnBack = new Vector3(.02f, 1.20f, -.215f), AtHip = new Vector3(.235f, .93f, -.055f);
+        /// <summary>With a bag on his back it hangs beside it.</summary>
+        private static readonly Vector3 BesideBag = new Vector3(.205f, 1.20f, -.265f);
+        private static readonly Quaternion UprightWay = Quaternion.LookRotation(Vector3.back, new Vector3(.12f, .99f, 0f));
+        private bool _besideBag;
         private static readonly Quaternion BackWay = Quaternion.LookRotation(Vector3.back, new Vector3(.52f, .85f, 0f)), HipWay = Quaternion.LookRotation(new Vector3(.25f, .30f, 1f), new Vector3(.20f, .95f, -.26f));
 
         [SerializeField] private SkinnedMeshRenderer wood;
@@ -89,6 +93,7 @@ namespace Game
             LetGo();
             quiver.gameObject.SetActive(true);
             _body = body;
+            foreach (Transform worn in body.GetComponentsInChildren<Transform>(true)) _besideBag |= worn.name == BagModel.Worn;
             _archer = body.GetComponent<Combatant>();
             _where = inHand ? Where.InHand : Where.OnTheBack;
             Mark = null;
@@ -192,7 +197,7 @@ namespace Game
             }
             _body.Worn(false, AtHip, HipWay, out Vector3 place, out Quaternion way);
             quiver.SetPositionAndRotation(place, way);
-            _body.Worn(true, OnBack, BackWay, out Vector3 back, out Quaternion backWay);
+            _body.Worn(true, _besideBag ? BesideBag : OnBack, _besideBag ? UprightWay : BackWay, out Vector3 back, out Quaternion backWay);
             if (_where == Where.OnTheBack) { bow.SetPositionAndRotation(back, backWay); Bend(0f, null, dt); return; }
 
             Vector3 grip = _body.LeftFist;

@@ -20,9 +20,9 @@ Ideas of the user that are wanted but not yet planned. Nothing here is built. As
 
 ## The bag, and skills (said on 2026-12-29, filled in later the same day)
 
-Not built yet; the points marked (ours) are proposals.
+The bag and the scroll of skills are built (2026-12-30); what they are to hold is not. The points marked (ours) are proposals.
 
-- **The bag** can be opened to see what is in it. It must not feel mechanical.
+- **The bag:** pelts, teeth and fangs do not fit in it: they lie on the mat beside it, many of a kind in one stack with a number, and are carried tied to its outside. (ours) What is too much goes to the horse.
 - **Skills:** all of them can be seen; those without an idea yet are question marks.
 - **Charged cut:** the right button kept down during an attack loads the cut. The sword gives off something like gas mixed with lava. If it is not stopped, it takes more life,
   and for that moment blood is drawn out of the wound into the sword, in the middle of the fight. It does not kill by itself unless he is near his end; then kill or spare as always.

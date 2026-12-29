@@ -70,6 +70,39 @@ namespace Game.EditorTools
             }
         }
 
+        /// <summary>Ren's bag as it stands before him: <see cref="BagModel"/> undoes the knot and opens the mouth.</summary>
+        public static void MakeBag()
+        {
+            var root = new GameObject("Bag");
+            Transform Part(string name)
+            {
+                var part = (GameObject)Object.Instantiate(Paths.Load<GameObject>($"{Paths.Models}/{name}.fbx"));
+                var held = new GameObject(name).transform;
+                held.SetParent(root.transform, false);
+                part.transform.SetParent(held, true);
+                return held;
+            }
+            Transform body = Part("BagBody"), left = Part("BagKnotL"), right = Part("BagKnotR");
+            Part("BagFloor");
+            // What is left and right for Blender need not be so here.
+            if (left.GetComponentInChildren<Renderer>().bounds.center.x > right.GetComponentInChildren<Renderer>().bounds.center.x) (left, right) = (right, left);
+            if (!body.GetComponentInChildren<SkinnedMeshRenderer>())
+            {
+                var plain = body.GetComponentInChildren<MeshRenderer>();
+                (Mesh opens, Material[] slots, GameObject on) = (plain.GetComponent<MeshFilter>().sharedMesh, plain.sharedMaterials, plain.gameObject);
+                Object.DestroyImmediate(plain);
+                Object.DestroyImmediate(on.GetComponent<MeshFilter>());
+                var made = on.AddComponent<SkinnedMeshRenderer>();
+                (made.sharedMesh, made.sharedMaterials) = (opens, slots);
+            }
+            var skin = body.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (skin.sharedMesh.blendShapeCount != 1) throw new System.InvalidOperationException("The bag has lost its shape 'Open'");
+            skin.updateWhenOffscreen = true;
+            Paths.Wire(root.AddComponent<BagModel>(), ("skin", skin), ("left", left), ("right", right));
+            PrefabUtility.SaveAsPrefabAsset(root, $"{Paths.Prefabs}/Bag.prefab");
+            Object.DestroyImmediate(root);
+        }
+
         /// <summary>The bow bends by a shape of its model, so it keeps its skin; with it the quiver, the arrow on the string and the one that flies.</summary>
         public static void MakeBow()
         {

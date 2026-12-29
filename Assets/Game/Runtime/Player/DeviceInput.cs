@@ -25,6 +25,7 @@ namespace Game
                 intent.Kick = keys.qKey.wasPressedThisFrame;
                 intent.ToggleSword = keys.rKey.wasPressedThisFrame;
                 intent.Whistle = keys.cKey.wasPressedThisFrame; // the thrust has the F
+                intent.Bag = keys.bKey.wasPressedThisFrame;
                 intent.Talk = keys.eKey.wasPressedThisFrame;
                 intent.HoldsTalk = keys.eKey.isPressed;
                 intent.Skip = keys.spaceKey.wasPressedThisFrame;
@@ -50,6 +51,7 @@ namespace Game
                 intent.Kick |= pad.rightStickButton.wasPressedThisFrame;
                 intent.ToggleSword |= pad.buttonNorth.wasPressedThisFrame;
                 intent.Whistle |= pad.dpad.up.wasPressedThisFrame;
+                intent.Bag |= pad.dpad.left.wasPressedThisFrame;
                 intent.Stoop |= pad.dpad.down.wasPressedThisFrame;
                 intent.Talk |= pad.buttonWest.wasPressedThisFrame;
                 intent.HoldsTalk |= pad.buttonWest.isPressed;

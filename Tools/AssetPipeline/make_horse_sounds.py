@@ -37,3 +37,10 @@ wav("whistle", (np.sin(phase) + .10 * np.sin(2 * phase) + .10 * band(.95, 1600, 
 # Linen drawn off its roll and pulled tight: a long soft rub, then a short one.
 k = t(.85); weave = 1 + .35 * np.sin(2 * np.pi * (46 * k + 20 * k * k))
 wav("cloth_winds", band(.85, 900, 5200) * weave * (np.exp(-((k - .26) / .14) ** 2) + .8 * np.exp(-((k - .66) / .05) ** 2)) + .3 * band(.85, 180, 600) * np.exp(-((k - .64) / .05) ** 2), .45)
+
+# Paper that burns, for the scroll: a low breath and many small cracks. Its end goes over into its beginning.
+n = int(SR * 3.0); s = .30 * band(3.0, 70, 420) * (1 + .5 * np.sin(2 * np.pi * np.arange(n) / n * 5)) + .10 * band(3.0, 900, 5000)
+for _ in range(150):
+    d = rng.uniform(.002, .018); a = int(rng.uniform(0, n)); c = band(.05, *((1200, 7000) if rng.random() < .7 else (400, 2200))) * np.exp(-t(.05) / d) * rng.uniform(.1, 1) ** 2
+    s[(a + np.arange(len(c))) % n] += c
+wav("paper_burns", s, .6)

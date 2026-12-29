@@ -15,6 +15,65 @@ namespace Game.EditorTools
         /// <summary>A scarf goes with the head at its upper rim, with the chest at its lower one, and with the neck between them.</summary>
         public static void Scarf(GameObject person, string name) => Wear(person, name, .62f, .30f);
 
+        /// <summary>
+        /// The bundle and the mat go with his back as one thing. The strap lies on the kimono and goes with whatever is below it.
+        /// </summary>
+        public static void Bag(GameObject person)
+        {
+            var animator = person.GetComponentInChildren<Animator>();
+            Transform body = animator.transform;
+            HumanBodyBones[] named = { HumanBodyBones.Chest, HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.UpperChest, HumanBodyBones.LeftShoulder, HumanBodyBones.RightShoulder };
+            Transform[] bones = named.Select(b => animator.GetBoneTransform(b)).Where(b => b != null).ToArray();
+            var near = new System.Collections.Generic.List<(Vector3 At, BoneWeight Weight)>();
+            foreach (SkinnedMeshRenderer cloth in person.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                int[] ours = cloth.bones.Select(b => System.Array.IndexOf(bones, b)).ToArray();
+                Matrix4x4[] rest = cloth.sharedMesh.bindposes;
+                Vector3[] places = cloth.sharedMesh.vertices;
+                BoneWeight[] weights = cloth.sharedMesh.boneWeights;
+                for (int i = 0; i < places.Length; i++)
+                {
+                    BoneWeight w = weights[i];
+                    int Of(int bone, float weight) => weight > 0f ? ours[bone] : 0;
+                    (int a, int b, int c, int d) = (Of(w.boneIndex0, w.weight0), Of(w.boneIndex1, w.weight1), Of(w.boneIndex2, w.weight2), Of(w.boneIndex3, w.weight3));
+                    if (a < 0 || b < 0 || c < 0 || d < 0) continue; // sleeves and arms
+                    Vector3 at = body.InverseTransformPoint(cloth.bones[w.boneIndex0].TransformPoint(rest[w.boneIndex0].MultiplyPoint3x4(places[i])));
+                    near.Add((at, new BoneWeight { boneIndex0 = a, weight0 = w.weight0, boneIndex1 = b, weight1 = w.weight1, boneIndex2 = c, weight2 = w.weight2, boneIndex3 = d, weight3 = w.weight3 }));
+                }
+            }
+            var model = (GameObject)Object.Instantiate(Paths.Load<GameObject>($"{Paths.Models}/BagWorn.fbx"), body);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+            var filter = model.GetComponentInChildren<MeshFilter>();
+            Material[] materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
+            Matrix4x4 place = body.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            Mesh mesh = Object.Instantiate(filter.sharedMesh);
+            mesh.name = "BagWorn";
+            mesh.vertices = mesh.vertices.Select(v => place.MultiplyPoint3x4(v)).ToArray();
+            mesh.normals = mesh.normals.Select(n => place.MultiplyVector(n).normalized).ToArray();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            var bound = Enumerable.Repeat(new BoneWeight { boneIndex0 = 0, weight0 = 1f }, mesh.vertexCount).ToArray();
+            Vector3[] all = mesh.vertices;
+            foreach (int i in mesh.GetTriangles(System.Array.FindIndex(materials, m => m.name == "bag_strap")).Distinct())
+            {
+                float least = float.MaxValue;
+                foreach ((Vector3 at, BoneWeight weight) in near) { float off = (at - all[i]).sqrMagnitude; if (off < least) (least, bound[i]) = (off, weight); }
+            }
+            mesh.bindposes = bones.Select(b => b.worldToLocalMatrix * body.localToWorldMatrix).ToArray();
+            mesh.boneWeights = bound;
+            Object.DestroyImmediate(model);
+            string file = $"{Paths.Models}/BagWorn_worn.asset";
+            AssetDatabase.DeleteAsset(file);
+            AssetDatabase.CreateAsset(mesh, file);
+            var worn = new GameObject(BagModel.Worn) { layer = person.layer };
+            worn.transform.SetParent(body, false);
+            var skin = worn.AddComponent<SkinnedMeshRenderer>();
+            (skin.sharedMesh, skin.bones, skin.rootBone, skin.sharedMaterials) = (mesh, bones, bones[0], materials);
+            skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 1.4f);
+        }
+
         /// <param name="head">From this share of its height on it goes with the head; below <paramref name="chest"/> with the chest.</param>
         private static void Wear(GameObject person, string name, float head, float chest)
         {

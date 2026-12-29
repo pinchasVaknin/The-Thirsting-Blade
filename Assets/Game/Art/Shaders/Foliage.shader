@@ -33,6 +33,7 @@ Shader "Game/Foliage"
             float4 _BaseMap_ST; half4 _BaseColor; half4 _RootColor;
             half _Cutoff; float _Wind; float _BendHeight; half _UpNormal; half _Translucency;
         CBUFFER_END
+        float4 _LaidDown; // where something is spread on the ground, and how far round it the grass is pressed down; w 0: nowhere
 
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; half4 shade : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID }; // shade: darker inside the crown; white where a model has none
 
@@ -44,6 +45,8 @@ Shader "Game/Foliage"
             float gust = sin(_Time.y * 0.9 + origin.x * 0.12 + origin.z * 0.09) * 0.6 + 0.7;
             float flutter = sin(_Time.y * 4.3 + p.x * 2.1 + p.z * 1.7) * 0.35;
             p.xz += float2(0.8, 0.55) * ((gust + flutter) * _Wind * height * height);
+            float2 away = origin.xz - _LaidDown.xz;
+            p.y -= saturate((_LaidDown.w * _LaidDown.w - dot(away, away)) * 6) * saturate(1.5 - (p.y - origin.y)) * max(0, p.y - origin.y);
             return p;
         }
         ENDHLSL

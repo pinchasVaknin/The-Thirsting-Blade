@@ -23,6 +23,7 @@ namespace Game
         }
 
         [SerializeField] private Camera view;
+        public Camera View => view;
         [SerializeField] private Combatant player;
         [SerializeField] private Volume snapshotLook;
         [SerializeField] private Framing travel = new Framing { distance = 4.3f, height = 1.55f, side = .35f, fieldOfView = 58f };

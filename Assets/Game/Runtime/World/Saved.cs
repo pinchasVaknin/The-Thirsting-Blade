@@ -19,7 +19,7 @@ namespace Game
             public string scene = "", sofar = "", known = "", pack = "";
         }
 
-        private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure", "-practice", "-banditcheck", "-forest", "-ridecheck", "-roadcheck", "-movecheck", "-tollcheck", "-chestcheck", "-campcheck", "-sandalcheck" };
+        private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure", "-practice", "-banditcheck", "-forest", "-ridecheck", "-roadcheck", "-movecheck", "-tollcheck", "-chestcheck", "-campcheck", "-sandalcheck", "-bagcheck" };
         private static readonly string[] Alone = { "-chapter", "-menucheck" };
         private static Sheet _sheet;
         private static float _hush = 1f;
@@ -29,7 +29,7 @@ namespace Game
         /// <summary>A tool runs that wants the world without a story.</summary>
         public static bool ToolRuns { get; } = Asked(Tools);
         /// <summary>The chapter plays itself: a key pressed by somebody at the computer must not stop it.</summary>
-        public static bool PlaysItself { get; } = Asked(new[] { "-chapter", "-banditcheck", "-roadcheck", "-movecheck", "-tollcheck", "-chestcheck", "-campcheck", "-sandalcheck" });
+        public static bool PlaysItself { get; } = Asked(new[] { "-chapter", "-banditcheck", "-roadcheck", "-movecheck", "-tollcheck", "-chestcheck", "-campcheck", "-sandalcheck", "-bagcheck" });
         private static bool Kept { get; } = (!Asked(Tools) || Asked(new[] { "-forest" })) && !Asked(Alone); // whoever tries a fight plays, with his own mouse
         private static string Where => Path.Combine(Application.persistentDataPath, "saved.json");
 

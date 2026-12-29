@@ -21,6 +21,13 @@ namespace Game.Core
         /// <summary>0..1 through the movement; 0 while he still walks up to it.</summary>
         public float Progress { get; private set; }
 
+        /// <summary>So far it goes for now: something may have to be waited for in the middle.</summary>
+        protected virtual float Stops => 1f;
+        /// <summary>So many times as fast as usual.</summary>
+        protected virtual float Pace => 1f;
+        /// <summary>From here on the second half, from the place in it that looks the same: for what ends as it began.</summary>
+        protected void TurnsRound() { if (Going && Progress > 0f) Progress = Math.Max(Progress, 1f - Progress); else Leave(); }
+
         /// <summary>One of the moments has come, counted from 0.</summary>
         protected abstract void Comes(int moment);
 
@@ -55,7 +62,7 @@ namespace Game.Core
                 if ((_waited += dt) > Patience) Leave(); // something is in the way
                 return;
             }
-            Progress = Math.Min(1f, Progress + dt / _length);
+            Progress = Math.Min(Math.Max(Progress, Stops), Progress + dt * Pace / _length);
             while (_come < _moments.Length && Progress >= _moments[_come]) Comes(_come++);
             if (Progress >= 1f) Leave();
         }

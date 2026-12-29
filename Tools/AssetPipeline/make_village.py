@@ -1108,6 +1108,18 @@ def keepsakes(h):
         h.pole([(-.054, -.046, .0010), (-.044, -.041, .0040), (-.036, -.040, .0068), (.010, -.039, .0085), (.036, -.040, .0072), (.047, -.043, .0020), (.056, -.036, .0010), (.062, -.040, .0010)], [.0009] * 8, "red_cloth", 5)
         h.turned((-.054, -.046, .0), [(.0020, 0), (.0026, .0016), (0, .0032)], "red_cloth", 6)
 
+def comb_alone(h): comb(h)
+
+def scroll(h):
+    """The scroll of the master, rolled up and tied: old paper, a cover of dark silk, two knobs of black wood. It lies along x."""
+    n = 22 if h.near else 9; r = .021; z = r + .001
+    h.pole([(-.118, 0, z), (.118, 0, z)], [r, r], "sack", n)
+    h.pole([(-.112, 0, z), (.112, 0, z)], [r + .0012, r + .0012], "noren", n)
+    for s in (-1, 1):
+        h.pole([(s * .118, 0, z), (s * .124, 0, z), (s * .130, 0, z), (s * .142, 0, z), (s * .146, 0, z)], [.007, .012, .0095, .0125, .008], "box_black", 12 if h.near else 6)
+    for x in (-.010, .0, .010): h.pole([(x + .002 * math.sin(a * 2), math.cos(a) * (r + .0028), z + math.sin(a) * (r + .0028)) for a in [2 * math.pi * k / 18 for k in range(19)]], [.0017] * 19, "red_cloth", 5, cap=False)
+    for s, l in ((1, .034), (-1, .046)): h.pole([(0, -r * .7, z + r * .8), (s * .012, -r - .012, z * .5), (s * .020, -r - l, .003)], [.0018, .0017, .0013], "red_cloth", 5)
+
 def coin_string(h):
     """Copper coins on a cord, tied in a loop, lying flat."""
     n = 40 if h.near else 14; r = .042
@@ -1211,7 +1223,7 @@ THINGS = {
     "ArrowChest": (arrow_chest, False, (-.9, -1.3, .8)), "ArrowChestLid": (arrow_chest_lid, False, (-.9, -1.2, .7)),
     "WatchPost": (watch_post, False, (-3.2, 4.6, 2.1)), "BrushShelter": (brush_shelter, False, (-2.2, -3.6, 1.5)), "StolenRice": (stolen_rice, False, (-1.6, -3.0, 1.6)),
     "TollGate": (toll_gate, False, (-4, -7.5, 1.7)), "TollLeaf": (toll_leaf, False, (-1.5, -3.6, 1.6)), "TollBar": (toll_bar, False, (-.9, -1.6, .5)), "TollWall": (toll_wall, False, (-3, -4.5, 1.7)), "TollBreach": (toll_breach, False, (-2, -4.2, 1.7)),
-    "TollHut": (toll_hut, False, (-2.6, -5.5, 1.7)), "TollTable": (toll_table, False, (-1.2, -2.2, 1.5)), "Strongbox": (strongbox, False, (-.7, -1.1, .8)), "StrongboxLid": (strongbox_lid, False, (-.7, -1.1, .6)), "CoinString": (coin_string, False, (-.10, -.16, .14)), "KeepBox": (keep_box, False, (-.3, -.5, .45)), "KeepBoxLid": (keep_box_lid, False, (-.3, -.6, .4)), "Keepsakes": (keepsakes, False, (-.04, -.10, .11)),
+    "TollHut": (toll_hut, False, (-2.6, -5.5, 1.7)), "TollTable": (toll_table, False, (-1.2, -2.2, 1.5)), "Strongbox": (strongbox, False, (-.7, -1.1, .8)), "StrongboxLid": (strongbox_lid, False, (-.7, -1.1, .6)), "CoinString": (coin_string, False, (-.10, -.16, .14)), "Comb": (comb_alone, False, (-.04, -.10, .11)), "Scroll": (scroll, False, (-.16, -.24, .20)), "KeepBox": (keep_box, False, (-.3, -.5, .45)), "KeepBoxLid": (keep_box_lid, False, (-.3, -.6, .4)), "Keepsakes": (keepsakes, False, (-.04, -.10, .11)),
     "BurnerHut": (burner_hut, False, (-4, -8.5, 1.7)), "HunterHut": (hunter_hut, False, (3.6, -8, 1.7)), "RuinedHouse": (ruined_house, False, (4.5, -10, 1.8)), "Kiln": (kiln, False, (-2.6, -5, 1.7)), "WoodPile": (wood_pile, False, (-1.6, -3.2, 1.5)), "SkinFrame": (skin_frame, False, (-1.6, -3.6, 1.6)),
     "Bridge": (bridge, False, (-6, -8, 2.2)), "Hokora": (hokora, False, (-1.8, -3.2, 1.6)),
     "CageLock": (cage_lock, False, (-.4, -.9, .45)), "TradeGoods": (trade_goods, False, (-2.2, -3.6, 1.8)), "CampFire": (camp_fire, False, (-1.6, -2.9, 1.6)), "CampBed": (camp_bed, False, (-2.4, -3.4, 1.5)), "Grave": (grave, False, (-1.9, -3.2, 1.6)), "Hitch": (hitch, False, (-1.8, 2.8, 1.4)),

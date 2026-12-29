@@ -185,6 +185,11 @@ namespace Game.EditorTools
             Built("old_gold", null, new Color(.85f, .58f, .16f), .6f);
             Built("keep_cloth", "fabric", new Color(.60f, .57f, .50f)); // white once
             Built("sack", "washi", new Color(.60f, .50f, .36f));
+            // Ren's bag (make_bag.py), from the user's Tripo model.
+            Lit("bundle", new Color(1.5f, 1.5f, 1.5f), "bundle", .16f).SetFloat("_Cull", (float)CullMode.Off);
+            Lit("bag_strap", new Color(.10f, .14f, .26f), "fabric", .1f).SetFloat("_Cull", (float)CullMode.Off);
+            Lit("bag_inside", new Color(.44f, .46f, .52f), "fabric", .05f).SetFloat("_Cull", (float)CullMode.Off); // lighter than outside, so that what lies there is seen
+            Lit("bag_mat", new Color(.74f, .71f, .62f), "tatami", .08f).SetFloat("_Cull", (float)CullMode.Off);
             Built("red_cloth", "fabric", new Color(.42f, .10f, .07f));
             Built("canvas", null, new Color(.40f, .36f, .28f)).SetFloat("_Cull", (float)CullMode.Off); // cloth of a trader, seen from both sides
             Built("track", "dirt", new Color(.50f, .47f, .45f));
@@ -238,9 +243,10 @@ namespace Game.EditorTools
             life.SetTexture("_Map", Paths.Load<Texture2D>(Paths.Textures + "/life_map.png"));
             life.SetTexture("_Shards", Paths.Load<Texture2D>(Paths.Textures + "/shards_map.png"));
             Get("chart", "Game/UI/Chart");
+            Get("scroll_sheet", "Game/UI/Scroll").SetTexture("_Paper", Paths.Load<Texture2D>(Paths.Textures + "/chart_paper.png"));
         }
 
-        private static bool OnScreen(string name) => name == "mark" || name == "aim" || name == "book" || name.StartsWith("found_") || name == "life" || name == "life_dark" || name.StartsWith("chart");
+        private static bool OnScreen(string name) => name == "mark" || name == "aim" || name == "book" || name.StartsWith("found_") || name.StartsWith("skill_") || name == "life" || name == "life_dark" || name.StartsWith("chart");
 
         private static bool IsLeaf(string name) => name.StartsWith("spray_") || name.Length > 2 && name[name.Length - 2] == '_' && "1256".IndexOf(name[name.Length - 1]) >= 0;
 

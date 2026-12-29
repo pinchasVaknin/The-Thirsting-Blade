@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -120,6 +121,14 @@ namespace Game.EditorTools
             var homecoming = systems.AddComponent<Homecoming>();
             Paths.Wire(homecoming, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("meeting", meeting), ("hoe", Props.Load("Hoe")));
             Paths.Wire(systems.AddComponent<SandalWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("meeting", meeting), ("homecoming", homecoming));
+            var scroll = new GameObject("Scroll").AddComponent<ScrollView>();
+            Paths.Wire(scroll, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("look", ArtSetup.Material("scroll_sheet")), ("rustles", PrefabSetup.Sound("cloth_winds")), ("burns", PrefabSetup.Sound("paper_burns")),
+                ("films", new[] { "cut", "thrust", "guard", "kick" }.Select(n => (Object)Paths.Load<Texture2D>($"{Paths.Textures}/film_{n}.png")).ToArray()),
+                ("pictures", new[] { "cut", "thrust", "guard", "kick", "charge", "bow", "hunter", "turn", "blot0", "blot1", "blot2", "blot3" }.Select(n => (Object)Paths.Load<Sprite>($"{Paths.Textures}/skill_{n}.png")).ToArray()));
+            var bag = new GameObject("Bag").AddComponent<BagView>();
+            Paths.Wire(bag, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("cameraRig", rig), ("talk", talk), ("meeting", meeting), ("scroll", scroll), ("bag", Props.Load("Bag")), ("straw", ArtSetup.Material("bag_mat")), ("hem", ArtSetup.Material("bag_strap")),
+                ("rolled", Props.Load("Scroll")), ("coins", Props.Load("CoinString")), ("comb", Props.Load("Comb")), ("sandal", Props.Load("SmallSandal")), ("arrow", Props.Load("Arrow")), ("rustles", PrefabSetup.Sound("cloth_winds")), ("clinks", PrefabSetup.Sound("coins")));
+            Paths.Wire(systems.AddComponent<BagWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("bag", bag), ("scroll", scroll));
             Paths.Wire(systems.AddComponent<Savings>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("coins", Props.Load("CoinString")));
             Paths.Wire(systems.AddComponent<Chests>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud));
             Paths.Wire(systems.AddComponent<ChestWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig));

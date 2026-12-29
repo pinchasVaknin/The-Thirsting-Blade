@@ -12,6 +12,8 @@ namespace Game
         public bool Grip;
         /// <summary>Pull a cut back before it falls.</summary>
         public bool Feint;
+        /// <summary>Lays out his bag, or packs it up.</summary>
+        public bool Bag;
         public bool Thrust;
         public bool Dodge;
         public bool Kick;

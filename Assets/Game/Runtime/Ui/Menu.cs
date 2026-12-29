@@ -24,6 +24,7 @@ namespace Game
             "Quick click: a thrust.   Right button: pull back a cut.\n" +
             "Q: a kick, to throw back whoever is too near.\n\n" +
             "With a horse: C   whistle for it.   On it: W   ahead   Shift   gallop   S   stop\n" +
+            "B   open the bag          K   the scroll of what you can do\n" +
             "M   map          H   show or hide the help          Esc   pause";
         private const int Most = 6;
         private const float Left = 150f, High = 58f;

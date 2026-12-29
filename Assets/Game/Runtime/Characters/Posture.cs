@@ -58,7 +58,7 @@ namespace Game
         }
 
         private static Limb Foot(float x, float y, float z, Vector3 knee, float pitch, float yaw = 0f, float roll = 0f) => new Limb { At = new Vector3(x, y, z), Bend = knee, Turn = Quaternion.Euler(pitch, yaw, roll) };
-        private static Limb Hand(float x, float y, float z, Vector3 elbow, float palm = 0f) => new Limb { At = new Vector3(x, y, z), Bend = elbow, Turn = Quaternion.identity, Palm = palm };
+        internal static Limb Hand(float x, float y, float z, Vector3 elbow, float palm = 0f) => new Limb { At = new Vector3(x, y, z), Bend = elbow, Turn = Quaternion.identity, Palm = palm };
 
         /// <summary>Seiza: on the knees, the seat on the heels, hands on the thighs.</summary>
         public static readonly Posture Kneeling = new Posture
@@ -113,7 +113,7 @@ namespace Game
             LeftHand = Hand(-.17f, .53f, .22f, new Vector3(-.8f, .2f, -.6f), -65f), RightHand = Hand(.12f, .13f, .44f, new Vector3(.8f, .1f, -.5f))
         };
 
-        private static readonly Posture Upright = new Posture
+        internal static readonly Posture Upright = new Posture
         {
             Hips = new Vector3(0f, .925f, -.01f), HipsPitch = 0f, ChestPitch = 5f, HeadPitch = 17f, LeftCurl = .3f, RightCurl = .8f,
             LeftFoot = Foot(-.12f, .119f, .10f, new Vector3(-.15f, 0f, 1f), 0f, -8f), RightFoot = Foot(.12f, .119f, -.10f, new Vector3(.15f, 0f, 1f), 0f, 10f),
@@ -134,7 +134,7 @@ namespace Game
         }
 
         /// <summary>Down on both knees, thighs upright, toes on the ground, hands free: before something low that must not be touched by a knee.</summary>
-        private static readonly Posture OnBothKnees = new Posture
+        internal static readonly Posture OnBothKnees = new Posture
         {
             Hips = new Vector3(0f, .55f, -.08f), HipsPitch = 12f, ChestPitch = 34f, HeadPitch = 30f, LeftCurl = .3f, RightCurl = .25f,
             LeftFoot = Foot(-.12f, .21f, -.44f, new Vector3(-.22f, 0f, 1f), 70f, -6f), RightFoot = Foot(.12f, .21f, -.44f, new Vector3(.22f, 0f, 1f), 70f, 6f),

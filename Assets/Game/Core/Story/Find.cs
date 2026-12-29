@@ -15,7 +15,12 @@ namespace Game.Core
             Token = new Find("token", "Wooden token", "A wheel is burned into it, like a mark of ownership. Tetsuzo may know whose."),
             Bow = new Find("bow", "Bow and quiver", "A short bow, black with lacquer, well kept. It has hunted men."),
             Comb = new Find("comb", "Wooden comb", "Two names are cut into it. Somebody left it here, and meant to come back."),
-            Sandal = new Find("sandal", "A child's sandal", "Straw, mended many times. It has come a long way from the Vale.");
+            Sandal = new Find("sandal", "A child's sandal", "Straw, mended many times. It has come a long way from the Vale."),
+            Scroll = new Find("scroll", "The master's scroll", "The ways of the sword, painted by his own hand. More than half of it is bare.");
+
+        /// <summary>All the money he has.</summary>
+        public static Find Purse(int count) => new Find("coins", $"{count} mon", "Copper, worn smooth. It weighs more than it buys.");
+        public static Find Quiver(int count, bool bow) => new Find("arrows", count == 1 ? "One arrow" : $"{count} arrows", bow ? "Hawk feathers, iron points. They belong to the bow on your back." : "Hawk feathers, iron points, and no bow to shoot them with.");
 
         public static Find Coins(int count) => new Find("coins", $"{count} mon", "Copper coins on a string. They were somebody else's before.");
         public static Find Savings(int count) => new Find("coins", $"{count} mon", "Jubei's savings. Nobody will ask for them.");
