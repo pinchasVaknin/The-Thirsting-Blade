@@ -174,6 +174,11 @@ namespace Game.EditorTools
             Built("raw_hide", "washi", new Color(.74f, .62f, .47f)).SetFloat("_Cull", (float)CullMode.Off);
             Built("rope", null, new Color(.42f, .33f, .19f));
             Built("copper", null, new Color(.50f, .25f, .13f));
+            Built("comb_wood", null, new Color(.66f, .47f, .25f)); // boxwood, worn by hands
+            Built("lacquer_box", "lacquer_box", Color.white);
+            Built("box_black", null, new Color(.035f, .020f, .017f), .5f);
+            Built("old_brass", null, new Color(.52f, .36f, .15f), .55f);
+            Built("keep_cloth", "fabric", new Color(.60f, .57f, .50f)); // white once
             Built("sack", "washi", new Color(.60f, .50f, .36f));
             Built("red_cloth", "fabric", new Color(.42f, .10f, .07f));
             Built("canvas", null, new Color(.40f, .36f, .28f)).SetFloat("_Cull", (float)CullMode.Off); // cloth of a trader, seen from both sides

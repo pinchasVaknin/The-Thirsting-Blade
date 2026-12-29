@@ -13,7 +13,8 @@ namespace Game.Core
         public static readonly Find
             Key = new Find("key", "Key to the cage", "Iron, on a loop of rope. It hung on Jubei's belt."),
             Token = new Find("token", "Wooden token", "A wheel is burned into it, like a mark of ownership. Tetsuzo may know whose."),
-            Bow = new Find("bow", "Bow and quiver", "A short bow, black with lacquer, well kept. It has hunted men.");
+            Bow = new Find("bow", "Bow and quiver", "A short bow, black with lacquer, well kept. It has hunted men."),
+            Comb = new Find("comb", "Wooden comb", "Two names are cut into it. Somebody hid it, and meant to come back.");
 
         public static Find Coins(int count) => new Find("coins", $"{count} mon", "Copper coins on a string. They were somebody else's before.");
         public static Find Savings(int count) => new Find("coins", $"{count} mon", "Jubei's savings. Nobody will ask for them.");

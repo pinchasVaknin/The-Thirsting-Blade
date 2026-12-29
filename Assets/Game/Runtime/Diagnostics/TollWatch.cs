@@ -217,15 +217,16 @@ namespace Game
             for (float t = 0f; t < 20f && StoryPlace.IfThere("CampThings") == null; t += Step) { Self.Motor.Teleport(new Vector3(0f, 60f, 0f), Quaternion.identity); yield return null; }
             StoryPlace.Find("CampThings").Show(true);
             yield return null;
-            Transform chest = Coffer.Here.transform;
+            Transform chest = Coffer.In("camp").transform;
             Put(chest.position + chest.forward * 1.2f, chest.position);
             yield return Until(() => talk.Aside.Contains("chest"), 9f);
             Check(talk.Aside.Contains("chest"), "in the camp: " + talk.Aside);
             Snap("chest", chest.position + chest.rotation * new Vector3(1.0f, 1.1f, 1.5f), chest.position + Vector3.up * .15f, 45f);
             yield return Press(new PlayerIntent { Talk = true });
-            yield return Pass(1.5f);
+            yield return Until(() => player.Works, 3f);
+            yield return Pass(2.6f);
             Snap("chest_open", chest.position + chest.rotation * new Vector3(1.0f, 1.3f, 1.5f), chest.position + Vector3.up * .3f, 50f);
-            yield return Pass(3.5f);
+            yield return Until(() => !player.Works, 6f);
             Check(player.Pack.Coins == Toll.InCamp, $"{player.Pack.Coins} mon");
             yield return Pass(1f);
             Check(!talk.Aside.Contains("chest"), "only once");

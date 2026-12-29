@@ -1,13 +1,12 @@
-using System;
 using Game.Core;
 using UnityEngine;
 
 namespace Game
 {
-    /// <summary>Where Ren finds money that nobody misses: the chest in the camp of Jubei, and the little shrine beside the high road, for whoever prays there.</summary>
+    /// <summary>The little shrine beside the high road: whoever prays there finds money that nobody misses.</summary>
     public sealed class Savings : MonoBehaviour
     {
-        private const string Camp = "camp", Shrine = "shrine";
+        private const string Shrine = "shrine";
         private const float Near = 1.7f, Stands = 1.25f;
 
         [SerializeField] private PlayerController player;
@@ -18,18 +17,16 @@ namespace Game
         private readonly Praying _prays = new Praying();
         private Combatant _self;
         private Transform _hand, _lies;
-        private Func<bool> _campIsFree;
+        private bool _open;
         private float _looks;
         private StoryPlace _shrine;
-        private Coffer _coffer;
         private bool _atShrine, _prayed;
 
-        /// <summary>From now on they can be found.</summary>
-        /// <param name="campIsFree">Nobody watches over the chest any more.</param>
-        public void Open(Func<bool> campIsFree)
+        /// <summary>From now on it can be found.</summary>
+        public void Open()
         {
-            if (_campIsFree != null) return;
-            _campIsFree = campIsFree;
+            if (_open) return;
+            _open = true;
             talk.AsideTaken += Take;
         }
 
@@ -39,26 +36,23 @@ namespace Game
             _hand = player.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
         }
 
-        private void Start() { if (TollGate.ByItself) Open(() => true); }
+        private void Start() { if (TollGate.ByItself) Open(); }
 
         private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
         private void Update()
         {
-            if (_campIsFree == null || !player.isActiveAndEnabled || GameTime.Paused) return;
+            if (!_open || !player.isActiveAndEnabled || GameTime.Paused) return;
             if ((_looks -= Time.deltaTime) <= 0f)
             {
                 _looks = .5f;
                 _shrine = StoryPlace.IfThere(CedarRoad.Shrine);
-                if (_coffer != Coffer.Here && Coffer.Here != null && player.Pack.HasEmptied(Camp)) Coffer.Here.IsEmpty();
-                _coffer = Coffer.Here;
             }
             if (_prayed && !player.Works) Rises();
             bool free = !talk.Busy && !player.Works && !player.PicksUp && !player.Labours && !player.Rides && !player.Sits && _self.Target == null && !_self.Fighter.IsDead;
             Vector3 here = player.transform.position;
             _atShrine = _shrine != null && Flat(Before - here) < Near;
-            bool chest = _coffer != null && !player.Pack.HasEmptied(Camp) && _campIsFree() && Flat(_coffer.transform.position - here) < Near;
-            talk.OfferAside(this, !free ? "" : chest ? "E  Open the chest" : !_atShrine ? "" : _lies != null ? "E  Take the coins" : "E  Pray");
+            talk.OfferAside(this, !free || !_atShrine ? "" : _lies != null ? "E  Take the coins" : "E  Pray");
         }
 
         private Vector3 Before => _shrine.transform.position + _shrine.transform.forward * Stands;
@@ -66,16 +60,8 @@ namespace Game
         private void Take()
         {
             if (!talk.IsAsideOf(this)) return;
-            if (!_atShrine) TakeSavings();
-            else if (_lies != null) TakeOffering();
+            if (_lies != null) TakeOffering();
             else if (player.Work(_prays, Before, -_shrine.transform.forward, () => Posture.BeforeAShrine(Praying.Bows(_prays.Progress), Praying.Joins(_prays.Progress), Praying.Palms(_prays.Progress)), () => Praying.Weight(_prays.Progress))) _prayed = true;
-        }
-
-        private void TakeSavings()
-        {
-            Coffer chest = _coffer;
-            if (!player.PickUp(chest.Coins.position, () => Carry(chest.Coins), () => { if (player.Pack.Empties(Camp, Toll.InCamp)) hud.Found(Find.Savings(Toll.InCamp)); chest.IsEmpty(); })) return;
-            chest.Open();
         }
 
         /// <summary>His head was down for a while. Now he sees what lies at the foot of the stone.</summary>
@@ -102,7 +88,7 @@ namespace Game
 
         private void Carry(Transform thing) => InHand(thing, _hand, player.transform);
 
-        /// <summary>The string of coins hangs in the fist.</summary>
+        /// <summary>What he took hangs in the fist.</summary>
         internal static void InHand(Transform thing, Transform hand, Transform body)
         {
             if (thing == null) return;

@@ -143,3 +143,8 @@ save("found_arrows", brush(128, arrows, (.86, .76, .60), wide=3))
 def coins(d, k):
     for x, y in ((40, 82), (66, 60), (92, 84), (62, 98)): q = [v * k for v in (x - 24, y - 24, x + 24, y + 24)]; d.ellipse(q, fill=0); d.ellipse([q[0] + 2 * k, q[1] + 2 * k, q[2] - 2 * k, q[3] - 2 * k], fill=255); d.ellipse([q[0] + 6 * k, q[1] + 6 * k, q[2] - 6 * k, q[3] - 6 * k], outline=120, width=2 * k); d.rectangle([(x - 6) * k, (y - 6) * k, (x + 6) * k, (y + 6) * k], fill=0)
 save("found_coins", brush(128, coins, (.86, .58, .30), wide=3))
+def comb(d, k):
+    d.chord([14 * k, 26 * k, 114 * k, 122 * k], 180, 360, fill=255); d.rectangle([14 * k, 66 * k, 114 * k, 76 * k], fill=255)
+    for i in range(13):
+        if i not in (4, 9): x = 17 + i * 7.6; d.polygon([(x * k, 74 * k), ((x + 4.6) * k, 74 * k), ((x + 3.2) * k, 106 * k), ((x + 1.4) * k, 106 * k)], fill=255)
+save("found_comb", brush(128, comb, (.86, .66, .38), wide=3))

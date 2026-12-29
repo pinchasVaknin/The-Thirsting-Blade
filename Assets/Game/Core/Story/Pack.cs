@@ -27,11 +27,12 @@ namespace Game.Core
             Changed?.Invoke();
         }
 
-        /// <summary>He takes the coins that lie at a place, once.</summary>
-        /// <returns>False when they are gone already.</returns>
-        public bool Empties(string place, int coins)
+        /// <summary>He takes what lies at a place, once. Arrows are carried without a bow too.</summary>
+        /// <returns>False when it is gone already.</returns>
+        public bool Empties(string place, int coins, int arrows = 0)
         {
             if (!_emptied.Add(place)) return false;
+            Arrows = Math.Min(Quiver, Arrows + Math.Max(0, arrows));
             TakeCoins(coins);
             return true;
         }

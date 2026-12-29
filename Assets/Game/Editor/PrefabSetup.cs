@@ -301,7 +301,10 @@ namespace Game.EditorTools
             Scenery("Mugwort", .054f, .012f, null);
             foreach (string small in new[] { "Strongbox", "StrongboxLid" }) Scenery(small, .024f, .008f, null);
             Scenery("CoinString", .0055f, .002f, null);
-            MakeCoffer();
+            foreach (string small in new[] { "KeepBox", "KeepBoxLid" }) Scenery(small, .012f, .004f, null);
+            Scenery("Comb", .004f, .001f, null);
+            MakeCoffer("Coffer", Game.Core.Hoard.Camp, "Strongbox", "StrongboxLid", .30f, .19f, .30f, "CoinString", new Vector3(.03f, .035f, .02f));
+            MakeCoffer("HiddenBox", Game.Core.Hoard.Ruin, "KeepBox", "KeepBoxLid", .17f, .115f, .15f, "Comb", new Vector3(.01f, .078f, 0f), 24f);
             Scenery("Stall", .067f, .02f, root => { Box(root, new Vector3(.95f, .17f, 0f), new Vector3(.6f, .34f, 1f)); Box(root, new Vector3(-.98f, .2f, 0f), new Vector3(.6f, .4f, 1f)); });
             Scenery("Torii", 0f, .01f, root => { Post(root, -1.97f); Post(root, 1.97f); Box(root, new Vector3(0f, 4.1f, 0f), new Vector3(5.4f, 1.4f, .3f)); });
             Scenery("StoneLantern", 0f, .02f, root => Box(root, new Vector3(0f, .95f, 0f), new Vector3(.55f, 1.9f, .55f)));
@@ -313,18 +316,22 @@ namespace Game.EditorTools
         }
 
         /// <summary>The strongbox with its lid on it, hung at the back edge.</summary>
-        private static void MakeCoffer()
+        /// <summary>A box, its lid at the back edge and what is seen in it: to be put anywhere (<see cref="Coffer"/>).</summary>
+        /// <param name="high">Where the lid lies.</param>
+        /// <param name="lies">Where the thing lies in it.</param>
+        private static void MakeCoffer(string name, Game.Core.Hoard hoard, string box, string lid, float half, float deep, float high, string thing, Vector3 lies, float turned = 0f)
         {
-            var root = new GameObject("Coffer");
-            PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/Strongbox.prefab"), root.transform);
+            var root = new GameObject(name);
+            PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/{box}.prefab"), root.transform);
             var hinge = new GameObject("Hinge").transform;
             hinge.SetParent(root.transform);
-            hinge.localPosition = new Vector3(0f, .30f, -.19f);
-            PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/StrongboxLid.prefab"), hinge);
-            var coins = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/CoinString.prefab"), root.transform);
-            coins.transform.localPosition = new Vector3(.03f, .035f, .02f);
-            Paths.Wire(root.AddComponent<Coffer>(), ("hinge", hinge), ("coins", coins), ("creak", Sound("wood_creak")));
-            SavePrefab(root, "Coffer");
+            hinge.localPosition = new Vector3(0f, high, -deep);
+            PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/{lid}.prefab"), hinge);
+            var inside = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/{thing}.prefab"), root.transform);
+            inside.transform.localPosition = lies;
+            inside.transform.localRotation = Quaternion.Euler(0f, turned, 0f);
+            Paths.Wire(root.AddComponent<Coffer>(), ("place", hoard.Place), ("hinge", hinge), ("inside", inside), ("creak", Sound("wood_creak")), ("half", half), ("lid", deep * 2f));
+            SavePrefab(root, name);
         }
 
         /// <summary>A curved blade on a staff: it reaches further than a sword, and is slower to come back.</summary>

@@ -133,6 +133,47 @@ namespace Game
             return p;
         }
 
+        /// <summary>Down on both knees, thighs upright, toes on the ground, hands free: before something low that must not be touched by a knee.</summary>
+        private static readonly Posture OnBothKnees = new Posture
+        {
+            Hips = new Vector3(0f, .55f, -.08f), HipsPitch = 12f, ChestPitch = 34f, HeadPitch = 30f, LeftCurl = .3f, RightCurl = .25f,
+            LeftFoot = Foot(-.12f, .21f, -.44f, new Vector3(-.22f, 0f, 1f), 70f, -6f), RightFoot = Foot(.12f, .21f, -.44f, new Vector3(.22f, 0f, 1f), 70f, 6f),
+            LeftHand = Hand(-.15f, .50f, .16f, new Vector3(-.8f, .1f, -.6f), -65f), RightHand = Hand(.15f, .50f, .16f, new Vector3(.8f, .1f, -.6f), -65f)
+        };
+
+        /// <summary>
+        /// Down on both knees before a chest, lifts its lid with both hands, holds it with the left one and takes something out with the right one: the course of <see cref="ChestOpening"/>.
+        /// The lower it lies, the deeper he bends.
+        /// </summary>
+        /// <param name="edge">The middle of the edge of the lid, seen from him; it moves with the lid.</param>
+        /// <param name="apart">How far to each side the hands take it.</param>
+        /// <param name="thing">Where the thing lies, seen from him.</param>
+        public static Posture OpeningAChest(float progress, Vector3 edge, float apart, Vector3 thing)
+        {
+            float down = Rises(progress, 0f, ChestOpening.Down), grips = Rises(progress, ChestOpening.Down * .6f, ChestOpening.Grips), over = Rises(progress, ChestOpening.Open - .02f, ChestOpening.In), up = Rises(progress, ChestOpening.Has + .03f, ChestOpening.Up), into = Rises(progress, ChestOpening.Up - .04f, ChestOpening.Away);
+            float lid = ChestOpening.Lid(progress), leaves = Rises(progress, ChestOpening.Has, ChestOpening.Has + .10f);
+            Posture p = OnBothKnees;
+            float low = Mathf.InverseLerp(.42f, -.12f, Mathf.Lerp(edge.y, thing.y, over)) * grips;
+            p.HipsPitch += 44f * low;
+            p.ChestPitch += 66f * low;
+            p.HeadPitch += 48f * low;
+            p.Hips += new Vector3(0f, -.06f, -.09f) * low;
+            // Shut he takes it from above, open from before.
+            Vector3 wrist = edge + Vector3.Lerp(new Vector3(0f, .085f, -.085f), new Vector3(0f, -.02f, -.125f), lid);
+            Limb left = Hand(wrist.x - apart, wrist.y, wrist.z, new Vector3(-.8f, .1f, -.5f)), right = Hand(wrist.x + apart, wrist.y, wrist.z, new Vector3(.8f, .1f, -.5f));
+            p.LeftHand = Limb.Lerp(p.LeftHand, left, grips * (1f - leaves));
+            p.LeftCurl = Mathf.Lerp(p.LeftCurl, .55f, grips * (1f - leaves));
+            Limb inside = Hand(thing.x + .02f, thing.y + .115f, thing.z - .05f, new Vector3(.8f, .25f, -.4f));
+            Limb reaches = Limb.Lerp(right, inside, over);
+            reaches.At += Vector3.up * (.08f * Mathf.Sin(Mathf.PI * over)); // over the wall of the chest
+            p.RightHand = Limb.Lerp(p.RightHand, reaches, grips);
+            p = Lerp(p, Upright, Mathf.Max(up, 1f - down));
+            p.RightHand.At += (Vector3.up * .06f + Vector3.forward * .06f) * Mathf.Sin(Mathf.PI * up);
+            p.RightHand.At = Vector3.Lerp(p.RightHand.At, new Vector3(-.01f, 1.17f, .185f), into);
+            p.RightCurl = Mathf.Lerp(Mathf.Lerp(.55f, .2f, Rises(progress, ChestOpening.Open, ChestOpening.Open + .05f)), .85f, Rises(progress, ChestOpening.In, ChestOpening.Has));
+            return p;
+        }
+
         /// <summary>
         /// Opens the lock of the cage and draws the door open: the course of <see cref="Game.Core.Unlocking"/>. The right hand has the key, the left one takes the door.
         /// </summary>

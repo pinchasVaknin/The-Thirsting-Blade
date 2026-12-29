@@ -1013,6 +1013,74 @@ def strongbox_lid(h):
     for x in (-.20, .20): h.box((x - .022, -2 * d - .006, .0), (x + .022, 0, .066), "cast_iron", grain=0)
     h.box((-.03, -2 * d - .014, -.07), (.03, -2 * d - .004, .03), "cast_iron", grain=0)
 
+KEEP = (.170, .115, .150)  # the box of the ruined house: half its width, half its depth, how high the lid lies
+
+def rounded(w, d, r, n):
+    """A rectangle with round corners, from the middle of its back edge round by the left: points, the way out, how far along (0..1)."""
+    pts = [(V((0, d, 0)), V((0, 1, 0)))]
+    for cx, cy, a in ((-w + r, d - r, 90), (-w + r, -d + r, 180), (w - r, -d + r, 270), (w - r, d - r, 360)):
+        for i in range(n + 1): t = math.radians(a + 90 * i / n); o = V((math.cos(t), math.sin(t), 0)); pts.append((V((cx, cy, 0)) + o * r, o))
+    pts.append(pts[0]); far = [0]
+    for (p, _), (q, _) in zip(pts, pts[1:]): far.append(far[-1] + (q - p).length)
+    return [(p, o, f / far[-1]) for (p, o), f in zip(pts, far)]
+
+def hoop(h, ring, rows, mat, uv, part=lambda f: True):
+    """A wall along a ring: rows of (height, how far out, slope of the normal upwards)."""
+    for (p, o, f), (q, u, g) in zip(ring, ring[1:]):
+        if not part((f + g) / 2): continue
+        for (z0, e0, n0), (z1, e1, n1) in zip(rows, rows[1:]):
+            up = lambda k: V((0, 0, k)); h.face([p + o * e0 + up(z0), q + u * e0 + up(z0), q + u * e1 + up(z1), p + o * e1 + up(z1)], [o + up(n0), u + up(n0), u + up(n1), o + up(n1)], [uv(f, z0), uv(g, z0), uv(g, z1), uv(f, z1)], mat)
+
+def keep_box(h):
+    """A box for keepsakes, of red lacquer with fittings of brass, black inside, a cloth folded in it. It opens to -y. Pictures: make_box_textures.py."""
+    w, d, t = KEEP; n = 7 if h.near else 2; ring = rounded(w, d, .030, n); inner = rounded(w - .010, d - .010, .021, n); wall = lambda f, z: (f, .02 + .30 * z / t)
+    hoop(h, ring, [(0, -.003, -.6), (.004, 0, 0), (t - .003, 0, 0), (t, -.003, .8)], "lacquer_box", wall)
+    hoop(h, ring, [(t, -.003, 1), (t, -.010, 1)], "box_black", wall)
+    for (p, o, _), (q, u, _) in zip(inner, inner[1:]): h.face([p + V((0, 0, .02)), q + V((0, 0, .02)), q + V((0, 0, t)), p + V((0, 0, t))], [-o, -u, -u, -o], [(0, 0)] * 4, "box_black")
+    # Brass: caps round the lower corners, a band at the foot, the plate of the lock with its ring.
+    corners = [ring[1 + k * (n + 1) + n // 2][2] for k in range(4)]; near = lambda f: min(abs(f - c) for c in corners) < .040
+    hoop(h, ring, [(0, .0004, 0), (0, .0020, 0), (.034, .0020, .3), (.036, .0004, 1)], "old_brass", wall, near); hoop(h, ring, [(0, .0004, 0), (0, .0014, 0), (.008, .0014, .5), (.009, .0002, 1)], "old_brass", wall)
+    if h.near:
+        for k in range(4):
+            p, o, _ = ring[1 + k * (n + 1) + n // 2]; h.pole([p + o * .001 + V((0, 0, .024)), p + o * .0042 + V((0, 0, .024))], [.0032, .0016], "old_brass", 8)
+    m = 24 if h.near else 8; petals = [V((math.cos(2 * math.pi * i / m) * (.0235 + .0022 * math.cos(16 * math.pi * i / m)), 0, math.sin(2 * math.pi * i / m) * (.0235 + .0022 * math.cos(16 * math.pi * i / m)))) for i in range(m)]; c = V((0, -d - .0026, t - .031))
+    h.face([c + p for p in petals], [(0, -1, 0)] * m, [(0, 0)] * m, "old_brass")
+    for i in range(m): a, b = petals[i], petals[(i + 1) % m]; back = V((0, .0026, 0)); h.face([c + a, c + b, c + b + back, c + a + back], [a, b, b, a], [(0, 0)] * 4, "old_brass")
+    if h.near:
+        h.pole([c + V((0, .001, .004)), c + V((0, -.006, .004))], [.0042, .0036], "old_brass", 10)
+        h.pole([c + V((math.sin(2 * math.pi * i / 18) * .0125, -.0055 + .0012 * math.cos(2 * math.pi * i / 18), -.0085 + math.cos(2 * math.pi * i / 18) * .0125)) for i in range(19)], [.0016] * 19, "old_brass", 6, cap=False)
+    # The cloth: it fills the box and is pressed down in the middle, one corner laid over.
+    k = 22 if h.near else 5; W, D = w - .011, d - .011
+    def cloth(a, b): x, y = a * W, b * D; hollow = max(0, 1 - (a / .62) ** 2 - (b / .66) ** 2); return V((x, y, .092 - .020 * hollow ** .8 + .0045 * math.sin(a * 5.2 + b * 2.1) * (1 - hollow) + .0030 * math.sin(b * 9 - a * 6.5) * (1 - .7 * hollow) + .0016 * math.sin(a * 21 + b * 8)))
+    def drape(at, mat="keep_cloth"):
+        for i in range(k):
+            for j in range(k):
+                ab = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; e = .5 / k; normals = [(at((a + e) / k, b / k) - at((a - e) / k, b / k)).cross(at(a / k, (b + e) / k) - at(a / k, (b - e) / k)) for a, b in ab]; q = [at(a / k, b / k) for a, b in ab]
+                h.face(q, normals, [(v.x * 5, v.y * 5) for v in q], mat)
+    drape(lambda a, b: cloth(a * 2 - 1, b * 2 - 1))
+    drape(lambda a, b: cloth(-1 + a * (1.0 - .85 * b), 1 - b * 1.25) + V((0, 0, .0045 + .004 * math.sin(math.pi * min(1, max(0, b))) - .003 * a)))
+
+def keep_box_lid(h):
+    """Its lid, hung at the back edge: the hinge is the origin, it is shut along -y. A little higher in the middle, two leaves in gold on it."""
+    w, d, _ = KEEP; n = 7 if h.near else 2; go = V((0, -d, 0)); ring = [(p + go, o, f) for p, o, f in rounded(w, d, .030, n)]; inner = [(p + go, o, f) for p, o, f in rounded(w - .010, d - .010, .021, n)]
+    top = lambda p: (.03 + .94 * (p.x + w) / (2 * w), .37 + .60 * (p.y + 2 * d) / (2 * d)); side = lambda f, z: (f, .335 + .3 * (z - .030) / KEEP[2])
+    hoop(h, ring, [(0, -.003, -.8), (.003, 0, 0), (.026, 0, .1)], "lacquer_box", side); hoop(h, ring, [(0, -.010, -1), (0, -.003, -1)], "box_black", side)
+    rows = [(1.0, .026, .3), (.985, .0315, 1.2), (.955, .0345, 4), (.80, .0375, 12), (.55, .040, 20), (.28, .0415, 30), (0, .042, 1e4)]; mid = V((0, -d, 0))
+    for (p, o, _), (q, u, _) in zip(ring, ring[1:]):
+        for (s0, z0, n0), (s1, z1, n1) in zip(rows, rows[1:]):
+            at = lambda v, s, z: mid.lerp(v, s) + V((0, 0, z)); f = [at(p, s0, z0), at(q, s0, z0), at(q, s1, z1), at(p, s1, z1)]; f = f if s1 else f[:3]; h.face(f, [o + V((0, 0, n0)), u + V((0, 0, n0)), u + V((0, 0, n1)), o + V((0, 0, n1))][:len(f)], [top(v) for v in f], "lacquer_box")
+    for (p, o, _), (q, u, _) in zip(inner, inner[1:]): h.face([p, q, q + V((0, 0, .022)), p + V((0, 0, .022))], [-o, -u, -u, -o], [(0, 0)] * 4, "box_black"); h.face([mid + V((0, 0, .022)), p + V((0, 0, .022)), q + V((0, 0, .022))], [(0, 0, -1)] * 3, [(0, 0)] * 3, "box_black")
+    h.box((-.011, -2 * d - .0030, -.020), (.011, -2 * d + .001, .022), "old_brass"); h.box((-.014, -2 * d - .0036, .010), (.014, -2 * d, .020), "old_brass")  # the tongue of the lock
+    for x in (-.095, .095): h.pole([(x - .018, .0028, 0), (x + .018, .0028, 0)], [.0036, .0036], "old_brass", 8); h.box((x - .015, -.001, .002), (x + .015, .0022, .024), "old_brass")
+
+def comb(h):
+    """A half-moon comb of boxwood, lying flat; three of its teeth are gone."""
+    n = 26 if h.near else 7; w = .048
+    for i in range(n):
+        x0, x1 = -w + 2 * w * i / n, -w + 2 * w * (i + 1) / n; m = (x0 + x1) / 2; top = .004 + .024 * max(0, 1 - (m / (w * 1.04)) ** 2) ** .5; g = (x1 - x0) * .22
+        h.box((x0, .002, 0), (x1, top, .0062), "comb_wood", grain=0)
+        if i not in ((7, 8, 17) if h.near else ()): h.box((x0 + g, -.020, .0012), (x1 - g, .002, .0050), "comb_wood", grain=1)
+
 def coin_string(h):
     """Copper coins on a cord, tied in a loop, lying flat."""
     n = 40 if h.near else 14; r = .042
@@ -1023,7 +1091,7 @@ def coin_string(h):
 
 THINGS = {
     "TollGate": (toll_gate, False, (-4, -7.5, 1.7)), "TollLeaf": (toll_leaf, False, (-1.5, -3.6, 1.6)), "TollBar": (toll_bar, False, (-.9, -1.6, .5)), "TollWall": (toll_wall, False, (-3, -4.5, 1.7)), "TollBreach": (toll_breach, False, (-2, -4.2, 1.7)),
-    "TollHut": (toll_hut, False, (-2.6, -5.5, 1.7)), "TollTable": (toll_table, False, (-1.2, -2.2, 1.5)), "Strongbox": (strongbox, False, (-.7, -1.1, .8)), "StrongboxLid": (strongbox_lid, False, (-.7, -1.1, .6)), "CoinString": (coin_string, False, (-.10, -.16, .14)),
+    "TollHut": (toll_hut, False, (-2.6, -5.5, 1.7)), "TollTable": (toll_table, False, (-1.2, -2.2, 1.5)), "Strongbox": (strongbox, False, (-.7, -1.1, .8)), "StrongboxLid": (strongbox_lid, False, (-.7, -1.1, .6)), "CoinString": (coin_string, False, (-.10, -.16, .14)), "KeepBox": (keep_box, False, (-.3, -.5, .45)), "KeepBoxLid": (keep_box_lid, False, (-.3, -.6, .4)), "Comb": (comb, False, (-.04, -.10, .11)),
     "BurnerHut": (burner_hut, False, (-4, -8.5, 1.7)), "HunterHut": (hunter_hut, False, (3.6, -8, 1.7)), "RuinedHouse": (ruined_house, False, (4.5, -10, 1.8)), "Kiln": (kiln, False, (-2.6, -5, 1.7)), "WoodPile": (wood_pile, False, (-1.6, -3.2, 1.5)), "SkinFrame": (skin_frame, False, (-1.6, -3.6, 1.6)),
     "Bridge": (bridge, False, (-6, -8, 2.2)), "Hokora": (hokora, False, (-1.8, -3.2, 1.6)),
     "CageLock": (cage_lock, False, (-.4, -.9, .45)), "TradeGoods": (trade_goods, False, (-2.2, -3.6, 1.8)), "CampFire": (camp_fire, False, (-1.6, -2.9, 1.6)), "CampBed": (camp_bed, False, (-2.4, -3.4, 1.5)), "Grave": (grave, False, (-1.9, -3.2, 1.6)), "Hitch": (hitch, False, (-1.8, 2.8, 1.4)),
@@ -1039,4 +1107,4 @@ THINGS = {
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:
         build, thatched, eye = THINGS[name]; publish(name, build, thatched=thatched)
-        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "VillageGate", "SchoolGate", "TollGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .0 if name in ("Bokken", "CoinString", "StrongboxLid") else .9))
+        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "VillageGate", "SchoolGate", "TollGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .0 if name in ("Bokken", "CoinString", "StrongboxLid", "KeepBox", "KeepBoxLid", "Comb") else .9))

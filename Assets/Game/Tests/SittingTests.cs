@@ -432,7 +432,7 @@ namespace Game.Tests
             finally { Undress(person); Object.DestroyImmediate(bed); Object.DestroyImmediate(baked); }
         }
 
-        private static GameObject Dressed(string who)
+        internal static GameObject Dressed(string who)
         {
             GameObject person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/{who}.prefab"));
             foreach (System.Type part in new[] { typeof(CharacterMotor), typeof(Combatant), typeof(BodyAnimator), typeof(SwordAnimator), typeof(VillagerBody), typeof(GarmentCloth), typeof(HangingCloth) })
@@ -443,7 +443,7 @@ namespace Game.Tests
             return person;
         }
 
-        private static void Undress(GameObject person)
+        internal static void Undress(GameObject person)
         {
             foreach (System.Type part in new[] { typeof(GarmentCloth), typeof(HangingCloth) }) Invoke(person.GetComponent(part), "OnDestroy");
             Object.DestroyImmediate(person);

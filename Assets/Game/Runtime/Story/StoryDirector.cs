@@ -126,7 +126,8 @@ namespace Game
             if (first == Scene.Path) Saved.Known = Saved.Pack = "";
             player.Pack.Remember(Saved.Pack);
             player.Pack.Changed += () => { Saved.Pack = player.Pack.Kept; Keep(); };
-            FindFirstObjectByType<Savings>().Open(() => _story.Scene > Scene.Clearing);
+            FindFirstObjectByType<Savings>().Open();
+            FindFirstObjectByType<Chests>().Open(hoard => hoard != Hoard.Camp || _story.Scene > Scene.Clearing);
             map.Remember(Saved.Known);
             WalkedBefore(first);
             hud.Corruption = _story.Corruption;
