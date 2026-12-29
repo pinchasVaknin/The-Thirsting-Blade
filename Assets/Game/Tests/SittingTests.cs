@@ -329,6 +329,52 @@ namespace Game.Tests
             finally { Undress(person); }
         }
 
+        /// <summary>One talks with him for a long time and looks at his hands.</summary>
+        [Test]
+        public void TheSandalLiesOnHisFingers_AndNoFingerGoesThroughIt()
+        {
+            GameObject person = Dressed("Daikichi");
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                float leftIn = 0f, rightIn = 0f, thumbOff = 1f, fingerOff = 1f;
+                string where = "", held = "";
+                for (int i = 0; i <= 68; i++)
+                {
+                    animator.Update(.05f);
+                    sword.Show(Posture.Mending(.05f * i), 1f);
+                    (Vector3 at, Quaternion turn) = SandalMeeting.InHand(sword, false, 1f);
+                    foreach (bool right in new[] { false, true })
+                    for (int bone = 0; bone < 15; bone++)
+                    {
+                        Transform joint = animator.GetBoneTransform((right ? HumanBodyBones.RightThumbProximal : HumanBodyBones.LeftThumbProximal) + bone);
+                        Vector3 from = joint.position, to = bone % 3 < 2 ? animator.GetBoneTransform((right ? HumanBodyBones.RightThumbProximal : HumanBodyBones.LeftThumbProximal) + bone + 1).position
+                            : from + (from - joint.parent.position) * .8f;
+                        for (float k = 0f; k <= 1f; k += .25f)
+                        {
+                            float off = OffTheSole(Quaternion.Inverse(turn) * (Vector3.Lerp(from, to, k) - at)) - (bone < 3 ? .009f : .0075f);
+                            if (right) { if (off < rightIn) (rightIn, where) = (off, $"right {bone} at {.05f * i:0.00}"); }
+                            else { if (off < leftIn) held = $"{bone} {k}"; leftIn = Mathf.Min(leftIn, off); if (bone < 3) thumbOff = Mathf.Min(thumbOff, off); else fingerOff = Mathf.Min(fingerOff, off); }
+                        }
+                    }
+                }
+                Debug.Log($"SANDAL left {leftIn * 1000f:0.0} mm {held}, right {rightIn * 1000f:0.0} mm {where}, thumb {thumbOff * 1000f:0.0} mm, fingers {fingerOff * 1000f:0.0} mm");
+                Assert.That(leftIn, Is.GreaterThan(-.003f), "the hand that holds it");
+                Assert.That(rightIn, Is.GreaterThan(-.003f), "the hand that works " + where);
+                Assert.That(thumbOff, Is.LessThan(.004f), "the thumb lies on it");
+                Assert.That(fingerOff, Is.LessThan(.004f), "it lies on the fingers");
+            }
+            finally { Undress(person); }
+        }
+
+        /// <summary>How far a point is from the straw sole; minus inside it.</summary>
+        private static float OffTheSole(Vector3 p)
+        {
+            var off = new Vector3(Mathf.Abs(p.x) - .036f, Mathf.Abs(p.y - .0068f) - .0068f, Mathf.Abs(p.z) - .088f);
+            return Vector3.Max(off, Vector3.zero).magnitude + Mathf.Min(0f, Mathf.Max(off.x, Mathf.Max(off.y, off.z)));
+        }
+
         [Test]
         public void ComingOutFromUnderIt_IsHumanlyPossible([Values("BanditOld", "BanditYoung")] string name)
         {

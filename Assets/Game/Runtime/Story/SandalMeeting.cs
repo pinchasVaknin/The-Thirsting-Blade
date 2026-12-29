@@ -38,7 +38,7 @@ namespace Game
         private Horsemanship _horsemanship;
         private Bandit _man;
         private Fighter _fighter;
-        private Transform _sandal, _all, _laid;
+        private Transform _sandal, _straw, _all, _laid;
         private Quaternion _fell;
         private Vector3 _ground, _from;
         private Quaternion _fromWay;
@@ -113,6 +113,7 @@ namespace Game
             _fighter = _man.Self.Fighter;
             _fighter.StrikeReceived += (outcome, contact) => _struck |= outcome != StrikeOutcome.Ignored;
             _sandal = Instantiate(sandal, _all).transform;
+            _straw = Straw(sandal, _all);
             _man.Plays = true;
             Keep(Kept.Hand, true);
             switch (_mender.Stage)
@@ -242,21 +243,52 @@ namespace Game
         /// <summary>The sandal is where his hand is, in the fold of his kimono, or on the ground.</summary>
         private void Carries()
         {
-            if (_man == null || GameTime.Paused) return;
+            if (_man == null) return;
             _moved = Mathf.MoveTowards(_moved, 1f, Time.deltaTime / (_kept == Kept.Ground ? .42f : _kept == Kept.Right ? .18f : .5f));
             Quaternion way = _man.transform.rotation;
             Vector3 at;
             Quaternion turn;
             switch (_kept)
             {
-                case Kept.Hand: at = _man.Body.LeftFist + way * new Vector3(.055f, .035f, .015f); turn = way * Quaternion.Euler(-52f, 62f, 0f); break;
+                case Kept.Hand: (at, turn) = InHand(_man.Body, false, _moved); break;
                 case Kept.Fold: _man.Body.Worn(true, new Vector3(-.02f, 1.20f, .12f), Quaternion.Euler(-80f, 0f, 0f), out at, out turn); break;
-                case Kept.Right: at = _man.Body.RightFist + way * new Vector3(-.01f, -.03f, .03f); turn = way * Quaternion.Euler(-20f, 35f, 0f); break;
+                case Kept.Right: (at, turn) = InHand(_man.Body, true, _moved); break;
                 default: (at, turn) = (_ground, _fell); break;
             }
             float t = _kept == Kept.Ground ? _moved * _moved : Mathf.SmoothStep(0f, 1f, _moved);
             _sandal.SetPositionAndRotation(Vector3.Lerp(_from, at, t), Quaternion.Slerp(_fromWay, turn, t));
+            _straw.gameObject.SetActive(_kept == Kept.Hand && _moved >= 1f && _man.Body.Seated > .98f);
+            if (_straw.gameObject.activeSelf) Stretch(_straw, at, turn, _man.Body.RightPinch);
             if (_kept == Kept.Fold && _moved >= 1f && _sandal.gameObject.activeSelf) _sandal.gameObject.SetActive(false);
+        }
+
+        /// <summary>Thickness of the straw sole, and how far behind its middle, near the heel, the fingers lie under it.</summary>
+        private const float Sole = .0135f, AtHeel = .036f;
+
+        /// <summary>The sandal in a hand: the sole on the fingers, the thumb on the heel, the toes to the little finger.</summary>
+        public static (Vector3 At, Quaternion Turn) InHand(SwordAnimator body, bool right, float weight)
+        {
+            Pose held = body.HoldFlat(right, Sole, weight);
+            return (held.position - held.rotation * Vector3.forward * AtHeel, held.rotation * Quaternion.Euler(0f, 180f, 0f));
+        }
+
+        /// <summary>The straw he mends it with, a metre long and as thick as one; it wants <see cref="Stretch"/>.</summary>
+        public static Transform Straw(GameObject sandal, Transform parent)
+        {
+            GameObject straw = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            straw.name = "Straw";
+            DestroyImmediate(straw.GetComponent<Collider>());
+            straw.transform.SetParent(parent, false);
+            straw.GetComponent<Renderer>().sharedMaterial = Array.Find(sandal.GetComponentInChildren<Renderer>().sharedMaterials, m => m.name.StartsWith("straw"));
+            return straw.transform;
+        }
+
+        /// <summary>From where it comes out of the sole to the fingers that pull it.</summary>
+        public static void Stretch(Transform straw, Vector3 sandal, Quaternion turn, Vector3 fist)
+        {
+            Vector3 from = sandal + turn * new Vector3(-.034f, .009f, -.036f), way = fist - from;
+            straw.SetPositionAndRotation(from + way * .5f, Quaternion.FromToRotation(Vector3.up, way));
+            straw.localScale = new Vector3(.0034f, way.magnitude * .5f, .0034f);
         }
 
         /// <summary>It slips out of his kimono.</summary>

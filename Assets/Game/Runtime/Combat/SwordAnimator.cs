@@ -102,6 +102,10 @@ namespace Game
         /// <summary>The middle of the closed hands.</summary>
         public Vector3 LeftFist => (_fistBones[0].position + _fistBones[1].position) * .5f;
         public Vector3 RightFist => (_fistBones[2].position + _fistBones[3].position) * .5f;
+        /// <summary>A hand holds something thin and flat between fingers and thumb (<see cref="ArmRig.HoldFlat"/>); after the body is posed.</summary>
+        public Pose HoldFlat(bool right, float thick, float weight) => (right ? _right : _left).HoldFlat(thick, weight);
+        /// <summary>Between the tips of the right thumb and the index finger.</summary>
+        public Vector3 RightPinch => (animator.GetBoneTransform(HumanBodyBones.RightThumbDistal).position + animator.GetBoneTransform(HumanBodyBones.RightIndexDistal).position) * .5f;
         private Transform[] _fistBones;
         /// <summary>He holds the sword up and looks at it, while nobody is there to fight.</summary>
         public bool Beholds { get; set; }

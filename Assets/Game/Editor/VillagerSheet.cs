@@ -96,6 +96,29 @@ namespace Game.EditorTools
             foreach ((string who, float down) in new[] { ("Farmer", 1f), ("Smith", 1f), ("Weaver", .44f), ("Weaver", .5f), ("Weaver", .56f), ("Weaver", .62f), ("Weaver", .68f), ("Weaver", .74f), ("Weaver", .8f), ("Weaver", .86f), ("Weaver", .92f), ("Weaver", 1f), ("", 0f) }) Bed(who, down);
             foreach (SeatKind kind in new[] { SeatKind.Kneeling, SeatKind.CrossLegged, SeatKind.Bench }) { Sit(kind, 1f); Sit(kind, .5f); }
 
+            foreach (float when in new[] { .5f, 1.6f, 2.3f }) Mends(when);
+
+            // The man with the sandal: his hands from where Ren stands, from above and from both sides.
+            void Mends(float when)
+            {
+                if (!Wanted("mends")) return;
+                GameObject person = Awake("Daikichi", middle, Quaternion.LookRotation(to));
+                var body = person.GetComponent<SwordAnimator>();
+                body.Show(Posture.Mending(when), 1f);
+                (Vector3 at, Quaternion turn) = SandalMeeting.InHand(body, false, 1f);
+                Vector3 fist = body.RightPinch;
+                GameObject still = PoseSheet.Freeze(person);
+                Object.DestroyImmediate(person);
+                Object.Instantiate(Props.Load("SmallSandal"), at, turn, still.transform);
+                SandalMeeting.Stretch(SandalMeeting.Straw(Props.Load("SmallSandal"), still.transform), at, turn, fist);
+                string picture = $"mends_{when * 10f:0}";
+                photographer.Shoot(picture + "_a", at + Quaternion.Euler(0f, 20f, 0f) * to * .8f + Vector3.up * .45f, at);
+                photographer.Shoot(picture + "_b", at + to * .15f + Vector3.up * .85f, at);
+                photographer.Shoot(picture + "_c", at + Quaternion.Euler(0f, -75f, 0f) * to * .8f + Vector3.up * .15f, at);
+                photographer.Shoot(picture + "_d", at + Quaternion.Euler(0f, 70f, 0f) * to * .8f + Vector3.up * .15f, at);
+                Object.DestroyImmediate(still);
+            }
+
             foreach (string who in new[] { "Player", "Ronin", "Weaver", "Farmer" }) foreach (bool shut in new[] { false, true }) Face(who, shut);
 
             void Face(string who, bool shut)

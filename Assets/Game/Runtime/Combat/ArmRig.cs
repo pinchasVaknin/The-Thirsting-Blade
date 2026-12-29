@@ -266,6 +266,88 @@ namespace Game
                 _fingers[i].localRotation = Quaternion.Slerp(_fingers[i].localRotation, Quaternion.SlerpUnclamped(_openHand[i], _fist[i], _thumb * closed), weight);
         }
 
+        /// <summary>How the fingers bend under something thin and flat, joint by joint.</summary>
+        private static readonly float[] UnderIt = { 26f, 12f, 6f };
+        private float _flatThick = -1f, _thumbTip;
+        private Quaternion _thumbRoot;
+        private Pose _flat; // seen from the hand
+
+        /// <summary>
+        /// Something thin and flat lies on the four fingers and the thumb comes down on it, as one holds a book or the sole of a sandal. To be called after the body is posed.
+        /// </summary>
+        /// <param name="thick">From the side the fingers touch to the one under the thumb, metres.</param>
+        /// <param name="weight">0 a hand half closed, 1 the grip.</param>
+        /// <returns>Where the side on the fingers lies: its middle between them, up from the fingers to the thumb, ahead to where the thumb is.</returns>
+        public Pose HoldFlat(float thick, float weight)
+        {
+            float size = _hand.lossyScale.y;
+            for (int i = 3; i < 15; i++)
+                if (_fingers[i] != null) _fingers[i].localRotation = Quaternion.Slerp(Quaternion.Slerp(_openHand[i], _fist[i], .5f), _straight[i] * Quaternion.AngleAxis(UnderIt[i % 3], _curl[i]), weight);
+            if (_fingers[0] == null) return new Pose(_hand.position, _hand.rotation);
+            if (_flatThick != thick) { _flatThick = thick; LayOnFingers(thick, size); }
+            for (int i = 0; i < 3 && _fingers[i] != null; i++)
+                _fingers[i].localRotation = Quaternion.Slerp(Quaternion.Slerp(_openHand[i], _fist[i], .5f), i == 0 ? _thumbRoot : Quaternion.Slerp(_openHand[i], _fist[i], _thumbTip), weight);
+            return new Pose(_hand.TransformPoint(_flat.position), _hand.rotation * _flat.rotation);
+        }
+
+        /// <summary>Found once: seen from the hand it is always the same.</summary>
+        private void LayOnFingers(float thick, float size)
+        {
+            Vector3 along = Vector3.zero, middle = Vector3.zero;
+            var ends = new Vector3[12];
+            for (int finger = 0; finger < 4; finger++)
+            {
+                Quaternion turn = _hand.rotation;
+                Vector3 at = _fingers[3 + finger * 3].position;
+                for (int k = 0; k < 3; k++)
+                {
+                    int i = 3 + finger * 3 + k;
+                    turn *= _straight[i] * Quaternion.AngleAxis(UnderIt[k], _curl[i]);
+                    if (k == 1) { along += (turn * _next[i]).normalized; middle += (at + turn * _next[i] * .5f) * .25f; }
+                    at += turn * _next[i];
+                    ends[finger * 3 + k] = at;
+                }
+            }
+            along.Normalize();
+            Vector3 ahead = Vector3.ProjectOnPlane(ends[0] - ends[9], along).normalized, up = Vector3.Cross(_right ? along : ahead, _right ? ahead : along); // the thumb is beside the index finger
+            float over = float.MinValue;
+            foreach (Vector3 end in ends) over = Mathf.Max(over, Vector3.Dot(end - middle, up));
+            for (int finger = 3; finger < 15; finger += 3) over = Mathf.Max(over, Vector3.Dot(_fingers[finger].position - middle, up)); // the knuckles stand up too
+            middle += up * (over + FingerRound * size);
+            _flat = new Pose(_hand.InverseTransformPoint(middle), Quaternion.Inverse(_hand.rotation) * Quaternion.LookRotation(ahead, up));
+
+            Vector3 wanted = middle + (ahead * .026f + along * .012f) * size + up * (thick + ThumbRound * size);
+            float best = float.MaxValue, aside = 0f, down = 0f, tip = .5f;
+            for (float step = 15f; step > 1f; step *= .5f)
+            {
+                (float fromAside, float fromDown, float fromTip) = (aside, down, tip);
+                int far = step > 10f ? 3 : 1;
+                for (int a = -far; a <= far; a++)
+                for (int d = -far; d <= far; d++)
+                for (int t = -far; t <= far; t++)
+                {
+                    float tryAside = fromAside + a * step, tryDown = fromDown + d * step, tryTip = Mathf.Clamp(fromTip + t * step / 90f, 0f, 1f);
+                    Quaternion turn = Quaternion.AngleAxis(tryAside, up) * Quaternion.AngleAxis(tryDown, ahead) * _hand.rotation * _openHand[0];
+                    Vector3 at = _fingers[0].position + turn * _next[0];
+                    float sunk = 0f;
+                    for (int i = 1; i < 3 && _fingers[i] != null; i++)
+                    {
+                        turn *= Quaternion.Slerp(_openHand[i], _fist[i], tryTip);
+                        at += turn * _next[i];
+                        if (i == 2 || Vector3.Dot(at - middle, along) > -.034f * size) sunk = Mathf.Max(sunk, thick + ThumbRound * size - Vector3.Dot(at - middle, up));
+                    }
+                    float off = (at - wanted).sqrMagnitude + 9f * sunk * sunk + 2e-9f * (tryAside * tryAside + tryDown * tryDown);
+                    if (off < best) (best, aside, down, tip) = (off, tryAside, tryDown, tryTip);
+                }
+            }
+            _thumbRoot = Quaternion.Inverse(_hand.rotation) * Quaternion.AngleAxis(aside, up) * Quaternion.AngleAxis(down, ahead) * _hand.rotation * _openHand[0];
+            _thumbTip = tip;
+            ThumbTurned = new Vector3(aside, down, tip);
+        }
+
+        /// <summary>For the tests: how far the root of the thumb is turned from the open hand, degrees, and how far its tip is bent.</summary>
+        public Vector3 ThumbTurned { get; private set; }
+
         /// <summary>Whether a piece of a finger is in the oval of the thing that is held.</summary>
         private static bool Touches(Vector3 from, Vector3 along, Vector3 grip, Vector3 over, Vector3 beside)
         {

@@ -75,7 +75,7 @@ namespace Game.EditorTools
         public static void Open() => EditorSceneManager.OpenScene($"{Paths.Scenes}/{MainScene.SceneName}.unity");
 
         [MenuItem("Game/Build For Windows")]
-        public static void BuildWindows() => Build("Builds/Windows", BuildOptions.None);
+        public static void BuildWindows() => Build("Builds/Windows", BuildOptions.CompressWithLz4HC);
 
         /// <summary>Slower, but its self-play report says what every kind of component costs.</summary>
         [MenuItem("Game/Build For Measuring")]

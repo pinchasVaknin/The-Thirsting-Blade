@@ -347,14 +347,14 @@ namespace Game
         };
 
         // ------------------------------------------------ the man with the sandal
-        /// <summary>On a trunk beside the road, bent over a small sandal: the left hand holds it, the right one draws the straw through and pulls.</summary>
+        /// <summary>On a trunk beside the road, bent over a small sandal: it lies on the fingers of the left hand under the thumb, the right one draws the straw through and pulls.</summary>
         public static Posture Mending(float time)
         {
             Posture p = OnABench;
             float t = Mathf.Repeat(time, 3.4f), pulls = Between(t, 1.0f, 2.1f, 2.5f, 3.3f), looks = Between(Mathf.Repeat(time, 19f), 13f, 14.2f, 16f, 17.4f);
             (p.ChestPitch, p.HeadPitch) = (Mathf.Lerp(23f, 15f, looks), Mathf.Lerp(44f, 20f, looks));
-            p.LeftHand = Hand(-.075f, .745f, -.215f, new Vector3(-.9f, -.35f, -.3f), -35f);
-            p.RightHand = Hand(.075f + .10f * pulls + .008f * Mathf.Sin(time * 7f) * (1f - pulls), .765f + .11f * pulls, -.205f - .03f * pulls, new Vector3(.9f, -.35f, -.3f), -20f);
+            p.LeftHand = Hand(-.125f, .745f, -.225f, new Vector3(-.9f, -.35f, -.3f), 85f);
+            p.RightHand = Hand(.178f + .08f * pulls + .006f * Mathf.Sin(time * 7f) * (1f - pulls), .815f + .09f * pulls, -.200f - .03f * pulls, new Vector3(.9f, -.35f, -.3f), -20f);
             (p.LeftCurl, p.RightCurl) = (.55f, .75f);
             return p;
         }
