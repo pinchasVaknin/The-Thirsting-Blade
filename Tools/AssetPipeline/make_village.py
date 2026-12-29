@@ -1081,6 +1081,14 @@ def comb(h):
         h.box((x0, .002, 0), (x1, top, .0062), "comb_wood", grain=0)
         if i not in ((7, 8, 17) if h.near else ()): h.box((x0 + g, -.020, .0012), (x1 - g, .002, .0050), "comb_wood", grain=1)
 
+def keepsakes(h):
+    """What lies in the box: the comb, and before it seven coins on a red thread, fallen over in a row."""
+    comb(h); n = 20 if h.near else 8; r = .0125
+    for i in range(7): c = V((-.036 + .0115 * i, -.040 + .0022 * math.sin(i * 2.2), .0030 + .0012 * (i % 2) + (.0022 if i else 0))); way = V((-.24 if i else 0, .05 * math.sin(i * 1.7), 1)).normalized() * .0009; h.pole([c - way, c + way], [r, r], "old_gold", n)
+    if h.near:
+        h.pole([(-.054, -.046, .0010), (-.044, -.041, .0040), (-.036, -.040, .0068), (.010, -.039, .0085), (.036, -.040, .0072), (.047, -.043, .0020), (.056, -.036, .0010), (.062, -.040, .0010)], [.0009] * 8, "red_cloth", 5)
+        h.turned((-.054, -.046, .0), [(.0020, 0), (.0026, .0016), (0, .0032)], "red_cloth", 6)
+
 def coin_string(h):
     """Copper coins on a cord, tied in a loop, lying flat."""
     n = 40 if h.near else 14; r = .042
@@ -1091,7 +1099,7 @@ def coin_string(h):
 
 THINGS = {
     "TollGate": (toll_gate, False, (-4, -7.5, 1.7)), "TollLeaf": (toll_leaf, False, (-1.5, -3.6, 1.6)), "TollBar": (toll_bar, False, (-.9, -1.6, .5)), "TollWall": (toll_wall, False, (-3, -4.5, 1.7)), "TollBreach": (toll_breach, False, (-2, -4.2, 1.7)),
-    "TollHut": (toll_hut, False, (-2.6, -5.5, 1.7)), "TollTable": (toll_table, False, (-1.2, -2.2, 1.5)), "Strongbox": (strongbox, False, (-.7, -1.1, .8)), "StrongboxLid": (strongbox_lid, False, (-.7, -1.1, .6)), "CoinString": (coin_string, False, (-.10, -.16, .14)), "KeepBox": (keep_box, False, (-.3, -.5, .45)), "KeepBoxLid": (keep_box_lid, False, (-.3, -.6, .4)), "Comb": (comb, False, (-.04, -.10, .11)),
+    "TollHut": (toll_hut, False, (-2.6, -5.5, 1.7)), "TollTable": (toll_table, False, (-1.2, -2.2, 1.5)), "Strongbox": (strongbox, False, (-.7, -1.1, .8)), "StrongboxLid": (strongbox_lid, False, (-.7, -1.1, .6)), "CoinString": (coin_string, False, (-.10, -.16, .14)), "KeepBox": (keep_box, False, (-.3, -.5, .45)), "KeepBoxLid": (keep_box_lid, False, (-.3, -.6, .4)), "Keepsakes": (keepsakes, False, (-.04, -.10, .11)),
     "BurnerHut": (burner_hut, False, (-4, -8.5, 1.7)), "HunterHut": (hunter_hut, False, (3.6, -8, 1.7)), "RuinedHouse": (ruined_house, False, (4.5, -10, 1.8)), "Kiln": (kiln, False, (-2.6, -5, 1.7)), "WoodPile": (wood_pile, False, (-1.6, -3.2, 1.5)), "SkinFrame": (skin_frame, False, (-1.6, -3.6, 1.6)),
     "Bridge": (bridge, False, (-6, -8, 2.2)), "Hokora": (hokora, False, (-1.8, -3.2, 1.6)),
     "CageLock": (cage_lock, False, (-.4, -.9, .45)), "TradeGoods": (trade_goods, False, (-2.2, -3.6, 1.8)), "CampFire": (camp_fire, False, (-1.6, -2.9, 1.6)), "CampBed": (camp_bed, False, (-2.4, -3.4, 1.5)), "Grave": (grave, False, (-1.9, -3.2, 1.6)), "Hitch": (hitch, False, (-1.8, 2.8, 1.4)),
@@ -1107,4 +1115,4 @@ THINGS = {
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:
         build, thatched, eye = THINGS[name]; publish(name, build, thatched=thatched)
-        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "VillageGate", "SchoolGate", "TollGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .0 if name in ("Bokken", "CoinString", "StrongboxLid", "KeepBox", "KeepBoxLid", "Comb") else .9))
+        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "VillageGate", "SchoolGate", "TollGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .0 if name in ("Bokken", "CoinString", "StrongboxLid", "KeepBox", "KeepBoxLid", "Keepsakes") else .9))

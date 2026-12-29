@@ -41,7 +41,7 @@ namespace Game
             _lifts.Taken += () => Savings.InHand(_opens.Inside, _hand, player.transform);
             _lifts.PutAway += () =>
             {
-                if (_opens.Holds.GoesInto(player.Pack)) hud.Found(_opens.Holds.Find);
+                if (_opens.Holds.GoesInto(player.Pack)) hud.Found(_opens.Holds.Finds);
                 _opens.IsEmpty();
             };
         }

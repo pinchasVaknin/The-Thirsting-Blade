@@ -25,10 +25,10 @@ namespace Game.Tests
         }
 
         [Test]
-        public void TheBandits_HaveArrowsAndNoMoney_TheRuinNeither()
+        public void TheBandits_HaveArrowsAndNoMoney_TheRuinAFewCoins()
         {
             Assert.That((Hoard.Bandits.Coins, Hoard.Bandits.Arrows > 0), Is.EqualTo((0, true)));
-            Assert.That((Hoard.Ruin.Coins, Hoard.Ruin.Arrows), Is.EqualTo((0, 0)));
+            Assert.That((Hoard.Ruin.Coins, Hoard.Ruin.Arrows), Is.EqualTo((7, 0)));
             Assert.That(Hoard.All.Select(h => h.Place).Distinct().Count(), Is.EqualTo(Hoard.All.Count));
             Assert.Throws<System.ArgumentException>(() => Hoard.Of("nowhere"));
         }

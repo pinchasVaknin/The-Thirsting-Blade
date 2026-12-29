@@ -302,9 +302,9 @@ namespace Game.EditorTools
             foreach (string small in new[] { "Strongbox", "StrongboxLid" }) Scenery(small, .024f, .008f, null);
             Scenery("CoinString", .0055f, .002f, null);
             foreach (string small in new[] { "KeepBox", "KeepBoxLid" }) Scenery(small, .012f, .004f, null);
-            Scenery("Comb", .004f, .001f, null);
+            Scenery("Keepsakes", .004f, .001f, null);
             MakeCoffer("Coffer", Game.Core.Hoard.Camp, "Strongbox", "StrongboxLid", .30f, .19f, .30f, "CoinString", new Vector3(.03f, .035f, .02f));
-            MakeCoffer("KeepsakeBox", Game.Core.Hoard.Ruin, "KeepBox", "KeepBoxLid", .17f, .115f, .15f, "Comb", new Vector3(.01f, .078f, 0f), 24f);
+            MakeCoffer("KeepsakeBox", Game.Core.Hoard.Ruin, "KeepBox", "KeepBoxLid", .17f, .115f, .15f, "Keepsakes", new Vector3(.01f, .078f, 0f), 24f);
             Scenery("Stall", .067f, .02f, root => { Box(root, new Vector3(.95f, .17f, 0f), new Vector3(.6f, .34f, 1f)); Box(root, new Vector3(-.98f, .2f, 0f), new Vector3(.6f, .4f, 1f)); });
             Scenery("Torii", 0f, .01f, root => { Post(root, -1.97f); Post(root, 1.97f); Box(root, new Vector3(0f, 4.1f, 0f), new Vector3(5.4f, 1.4f, .3f)); });
             Scenery("StoneLantern", 0f, .02f, root => Box(root, new Vector3(0f, .95f, 0f), new Vector3(.55f, 1.9f, .55f)));

@@ -178,6 +178,7 @@ namespace Game.EditorTools
             Built("lacquer_box", "lacquer_box", Color.white);
             Built("box_black", null, new Color(.035f, .020f, .017f), .5f);
             Built("old_brass", null, new Color(.52f, .36f, .15f), .55f);
+            Built("old_gold", null, new Color(.85f, .58f, .16f), .6f);
             Built("keep_cloth", "fabric", new Color(.60f, .57f, .50f)); // white once
             Built("sack", "washi", new Color(.60f, .50f, .36f));
             Built("red_cloth", "fabric", new Color(.42f, .10f, .07f));

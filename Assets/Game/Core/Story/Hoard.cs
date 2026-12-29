@@ -7,19 +7,19 @@ namespace Game.Core
     {
         private readonly string _call;
 
-        private Hoard(string place, string call, int coins, int arrows, Find find) => (Place, _call, Coins, Arrows, Find) = (place, call, coins, arrows, find);
+        private Hoard(string place, string call, int coins, int arrows, params Find[] finds) => (Place, _call, Coins, Arrows, Finds) = (place, call, coins, arrows, finds);
 
         /// <summary>The name of the place, by which it is remembered (<see cref="Pack.HasEmptied"/>).</summary>
         public string Place { get; }
         public int Coins { get; }
         public int Arrows { get; }
-        public Find Find { get; }
+        public Find[] Finds { get; }
         public string Offer => $"E  Open the {_call}";
 
         public static readonly Hoard
             Camp = new Hoard("camp", "chest", Toll.InCamp, 0, Find.Savings(Toll.InCamp)),
             /// <summary>On the floor of the house nobody came back to.</summary>
-            Ruin = new Hoard("ruin", "box", 0, 0, Find.Comb),
+            Ruin = new Hoard("ruin", "box", 7, 0, Find.Comb, Find.Kept(7)),
             /// <summary>In the camp of the bandits: what they shoot with, no money. Its chest is put there when the camp is built.</summary>
             Bandits = new Hoard("bandits", "chest", 0, 12, Find.Arrows(12));
 

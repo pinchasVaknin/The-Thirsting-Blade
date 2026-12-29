@@ -69,7 +69,7 @@ namespace Game
             Check(hold < .30f, $"the left one stays there while the right one reaches in, {hold * 100f:0} cm at most");
             Check(thing < .20f, $"the right one comes to what lies in it, {thing * 100f:0} cm from the wrist");
             Check(box.Emptied && box.Inside == null && player.Pack.HasEmptied("ruin"), "he has it");
-            Check(player.Pack.Coins == 0 && player.Pack.Arrows == 0, "no money and no arrows");
+            Check(player.Pack.Coins == Hoard.Ruin.Coins && player.Pack.Arrows == 0, $"{player.Pack.Coins} mon and no arrows");
             Shoot("found");
             yield return Pass(1f);
             Check(!talk.Aside.Contains("box"), "only once");

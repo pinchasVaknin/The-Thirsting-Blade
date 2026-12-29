@@ -18,6 +18,7 @@ namespace Game.Core
 
         public static Find Coins(int count) => new Find("coins", $"{count} mon", "Copper coins on a string. They were somebody else's before.");
         public static Find Savings(int count) => new Find("coins", $"{count} mon", "Jubei's savings. Nobody will ask for them.");
+        public static Find Kept(int count) => new Find("coins", $"{count} mon", "Seven coins on a red thread. Put aside for a day that did not come.");
         public static Find Offering(int count) => new Find("coins", $"{count} mon", "Under the leaves at the foot of the shrine, as if somebody had left them for you.");
         public static Find Arrows(int count) => new Find("arrows", $"{count} arrows", "Hawk feathers, iron points. There will be no more of them out here.");
     }
