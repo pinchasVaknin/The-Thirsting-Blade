@@ -20,7 +20,7 @@ namespace Game.Core
             Camp = new Hoard("camp", "chest", Toll.InCamp, 0, Find.Savings(Toll.InCamp)),
             /// <summary>On the floor of the house nobody came back to.</summary>
             Ruin = new Hoard("ruin", "box", 7, 0, Find.Comb, Find.Kept(7)),
-            /// <summary>In the camp of the bandits: what they shoot with, no money. Its chest is put there when the camp is built.</summary>
+            /// <summary>In the camp of the bandits: what they shoot with, no money.</summary>
             Bandits = new Hoard("bandits", "chest", 0, 12, Find.Arrows(12));
 
         public static readonly System.Collections.Generic.IReadOnlyList<Hoard> All = new[] { Camp, Ruin, Bandits };

@@ -87,6 +87,7 @@ namespace Game
         public void GiveTo(SwordAnimator body, bool inHand)
         {
             LetGo();
+            quiver.gameObject.SetActive(true);
             _body = body;
             _archer = body.GetComponent<Combatant>();
             _where = inHand ? Where.InHand : Where.OnTheBack;
@@ -97,6 +98,10 @@ namespace Game
             _cycle.Bends += () => _creaks.Play();
             foreach (Arrow one in _shots) if (one != null) { one.transform.SetParent(null); one.gameObject.SetActive(false); }
         }
+
+        public bool IsWornBy(SwordAnimator body) => _body == body && _where == Where.OnTheBack;
+        /// <summary>Its arrows are gone; the bow stays where it lies.</summary>
+        public void IsEmptied() => quiver.gameObject.SetActive(false);
 
         /// <summary>He puts it on his back, to have his hands free.</summary>
         public void Sling() { if (_where == Where.InHand) (_where, _sling, Mark) = (Where.OnTheWay, 0f, null); }

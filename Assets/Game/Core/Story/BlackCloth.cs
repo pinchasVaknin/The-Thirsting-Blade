@@ -84,6 +84,14 @@ namespace Game.Core
         }
         private const string CartIs = "the cart ";
 
+        /// <summary>What has become of the camp of the bandits (<see cref="Encampment.Kept"/>); empty as long as they stand.</summary>
+        public string Camp
+        {
+            get { foreach (string one in _talked) if (one.StartsWith(CampIs)) return one.Substring(CampIs.Length); return ""; }
+            set { if (Scene != Scene.Morning) return; _talked.RemoveWhere(one => one.StartsWith(CampIs)); if (value.Length > 0) _talked.Add(CampIs + value); }
+        }
+        private const string CampIs = "the camp ";
+
         /// <summary>How it stands at the toll gate (<see cref="Core.Toll.Kept"/>); empty before he has been there.</summary>
         public string Toll
         {

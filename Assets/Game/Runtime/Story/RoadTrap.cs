@@ -133,7 +133,7 @@ namespace Game
             {
                 Cart = turned, Stands = stands, Ways = Array.ConvertAll(stands, s => Quaternion.LookRotation(Before(12f).At - new Vector3(s.x, 0f, s.z))),
                 Seats = new[] { cast.At(.90f, -1.72f), cast.At(-1.00f, -1.72f), cast.At(-1.63f, -.62f) }, SeatWays = new[] { cast.Looks(180f), cast.Looks(180f), cast.Looks(-90f) },
-                Was = over ? _trap : null, Lie = lie, LieWays = Array.ConvertAll(lie, s => Vector3.ProjectOnPlane(s - stand, Vector3.up).normalized),
+                Was = over ? _trap : null, BowTaken = _trap.BowTaken, Lie = lie, LieWays = Array.ConvertAll(lie, s => Vector3.ProjectOnPlane(s - stand, Vector3.up).normalized),
                 Placed = i =>
                 {
                     if (i == 0) cast.Young = ambush.Men[0]; else if (i == 1) cast.Old = ambush.Men[1]; else (cast.Leader, cast.Bow) = (ambush.Men[2], ambush.Bow);

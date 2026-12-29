@@ -300,7 +300,7 @@ namespace Game
         private IEnumerator Fight()
         {
             var bot = new DuelBot(player, 11);
-            int both = 0, helped = 0, near = 0, landed = 0;
+            int both = 0, able = 0, helped = 0, near = 0, landed = 0;
             bool kicking = false;
             float close = 9f;
             float fought = 0f, again = 3f;
@@ -327,13 +327,15 @@ namespace Game
                 }
                 if (_self.Fighter.Health.Fraction < .65f) { helped++; _self.Fighter.Health.Restore(_self.Fighter.Health.Max); }
                 near = 0;
-                int cutting = 0;
+                int cutting = 0, stand = 0;
                 foreach (Bandit one in ambush.Men)
                 {
                     if (one.Self.Fighter.IsOut) continue;
+                    if (!one.Self.AtRange && one.Self.SwordDrawn) stand++;
                     if (one.Self.DistanceTo(_self) < 3.2f) near++;
                     if (one.Self.Fighter.State == CombatState.Windup || one.Self.Fighter.State == CombatState.Strike) cutting++;
                 }
+                if (stand > 1) able++;
                 if (near > 1) both++;
                 if (cutting > 1) Once("both_strike");
                 if (near > 1 && fought > 4f) Once("two_at_once");
@@ -353,7 +355,7 @@ namespace Game
             }
             _next = default;
             foreach (KeyValuePair<string, int> one in _blows) _log.AppendLine($"       {one.Key}: {one.Value}");
-            Check(both * Step > 3f, $"two of them near him at once for {both * Step:0.0} s of {fought:0.0} s");
+            Check(both > 0 && both * Step > Mathf.Min(3f, able * Step * .2f), $"two of them near him at once for {both * Step:0.0} s, of {able * Step:0.0} s in which two had their swords out, of {fought:0.0} s"); // he may be quick with the first
             Check(_kicked > 0, $"kicks {_kicks}, landed {_kicked}, thrown against a comrade {_fell}");
             _log.AppendLine($"       his health was given back {helped} times");
         }

@@ -116,6 +116,8 @@ namespace Game.Core
     {
         /// <summary>Metres: so far he sees a man who walks upright, and one who goes stooped.</summary>
         public const float Sees = 18f, SeesStooped = 11f;
+        /// <summary>So much further sees who stands up on something.</summary>
+        public const float FromAbove = 1.35f;
         /// <summary>Degrees to either side.</summary>
         public const float Wide = 58f;
         /// <summary>Metres: so far he hears one who runs, walks, or gets over a wall. Who goes stooped is heard only by whom he could touch.</summary>
@@ -124,7 +126,7 @@ namespace Game.Core
         /// <summary>0 he has noticed nothing, 1 he knows.</summary>
         public float Aware { get; private set; }
 
-        public static bool MaySee(float distance, float angle, bool stooped) => angle < Wide && distance < (stooped ? SeesStooped : Sees);
+        public static bool MaySee(float distance, float angle, bool stooped, bool above = false) => angle < Wide && distance < (stooped ? SeesStooped : Sees) * (above ? FromAbove : 1f);
         public static bool Hears(float distance, float speed, bool stooped) => speed > .3f && distance < (stooped ? HearsStooped : speed > 2.6f ? HearsRunning : HearsWalking);
 
         /// <returns>True in the moment in which he knows.</returns>

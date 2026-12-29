@@ -21,9 +21,10 @@ namespace Game.EditorTools
         private static readonly Vector2[] ToShrine = { new Vector2(57f, 274f), new Vector2(70f, 281f), new Vector2(83f, 292f), new Vector2(93f, 306f), new Vector2(97f, 317f) },
             ToView = { new Vector2(-64f, 925f), new Vector2(-76f, 938f), new Vector2(-88f, 953f), new Vector2(-97f, 970f) },
             ToBurner = { new Vector2(16.5f, 209f), new Vector2(10f, 214.5f), new Vector2(4.5f, 221f), new Vector2(-2f, 226.5f), new Vector2(-8f, 227f), new Vector2(-11.4f, 231.3f) },
+            ToCamp = { new Vector2(45.5f, 633f), new Vector2(51f, 630f), new Vector2(56f, 625f), new Vector2(61.5f, 621.5f), new Vector2(66f, 617f) },
             ToRuin = { new Vector2(57.5f, 757f), new Vector2(50f, 752.5f), new Vector2(43f, 746f), new Vector2(36f, 743f), new Vector2(32f, 740.6f) },
             ToHunter = { new Vector2(43.5f, 1075f), new Vector2(52f, 1078f), new Vector2(61f, 1075f), new Vector2(71f, 1072.5f), new Vector2(78.5f, 1071.4f) };
-        private static readonly Vector2[][] SideWays = { ToShrine, ToView, ToBurner, ToRuin, ToHunter };
+        private static readonly Vector2[][] SideWays = { ToShrine, ToView, ToBurner, ToCamp, ToRuin, ToHunter };
         /// <summary>Level and open: the places on the road, and the lonely ones beside it.</summary>
         private static readonly RoadPlace[] Clearings = CedarRoad.Places.Concat(CedarRoad.Lonely).Append(CedarRoad.Overturned).ToArray();
         /// <summary>Where a floor lies: no grass comes up through it. Place, how far round it.</summary>
@@ -62,6 +63,7 @@ namespace Game.EditorTools
             Floors.Clear();
             Floors.AddRange(LonelyPlaces.Floors());
             Floors.AddRange(TollPlace.Floors());
+            Floors.AddRange(CampPlace.Floors());
             Floors.Add(new Vector3(CedarRoad.Overturned.X + 1f, CedarRoad.Overturned.Z, 4.5f)); // where the cart lies: RoadTrap puts it there
             _terrain = MakeTerrain(piece);
             var wood = new GameObject("Wood").transform;
@@ -262,6 +264,7 @@ namespace Game.EditorTools
                 Put("RedMaple1", Shrine.x + 5.6f, Shrine.y + 5f, 60f, 1.1f, 3f, null);
             }
             TollPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
+            CampPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             LonelyPlaces.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             if (Holds(View.y))
             {

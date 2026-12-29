@@ -50,6 +50,7 @@ namespace Game.Tests
 
         /// <summary>Down, lid, thing, up: for the chest and for the box, also when it stands lower than he.</summary>
         [TestCase("Coffer", 0f)]
+        [TestCase("ArrowCoffer", 0f)]
         [TestCase("KeepsakeBox", 0f)]
         [TestCase("KeepsakeBox", -.24f)]
         public void OpeningIt_IsHumanlyPossible(string prefab, float lies)

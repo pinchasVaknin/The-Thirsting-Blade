@@ -135,4 +135,26 @@ PEOPLE = {
         face={"neck-scale-vert-incr": .3, "neck-scale-horiz-incr": .4, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-round": .5, "head-square": .2, "chin-jaw-drop-incr": .3, "nose-width2-incr": .4, "nose-volume-incr": .2,
               "eyebrows-trans-down": .6, "eyebrows-angle-down": .5, "l-eye-height2-decr": .35, "r-eye-height2-decr": .35, "mouth-angles-down": .3, "mouth-upperlip-volume-incr": .2},
         skin="young_asian_male", hair="ponytail01", brows="eyebrow012", hair_tint=(.30, .26, .24), skin_tint=(.90, .80, .72), outfit=dict(cuff=.94, sleeve=.52, hem=.06, flare=.55)),
+
+    # ---- the camp of the bandits ----
+    # He keeps the fire and the pot: past fifty, heavy, the round face of somebody who was a cook before.
+    "CampCook": dict(
+        build=dict(age=.79, muscle=.60, weight=.90, race=dict(asian=.92, caucasian=.08, african=0.0)), flesh=1.1,
+        face={"neck-scale-vert-incr": .25, "neck-scale-horiz-incr": .7, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .2, "r-ear-lobe-decr": .2, "head-round": .7, "head-fat-incr": .5, "chin-jaw-drop-incr": .6, "nose-width2-incr": .6, "nose-volume-incr": .5,
+              "l-cheek-volume-incr": .5, "r-cheek-volume-incr": .5, "l-eye-bag-incr": .5, "r-eye-bag-incr": .5, "l-eye-height2-decr": .5, "r-eye-height2-decr": .5, "eyebrows-angle-up": .3, "mouth-laugh-lines-in": .5, "mouth-lowerlip-volume-incr": .3},
+        skin="middleage_asian_male", hair="short02", brows="eyebrow009", hair_tint=(.62, .59, .56), skin_tint=(.84, .72, .64), outfit=dict(cuff=.90, sleeve=.54, hem=.06, flare=.50)),
+
+    # He goes his round and is bored: long and bony, thirty, a crooked nose and a hard mouth.
+    "CampGuard": dict(
+        build=dict(age=.60, muscle=.70, weight=.40, race=dict(asian=.92, caucasian=.08, african=0.0)), flesh=1.1,
+        face={"neck-scale-vert-incr": .55, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-rectangular": .8, "chin-height-incr": .5, "chin-prominent-incr": .4, "l-cheek-bones-incr": .7, "r-cheek-bones-incr": .7, "l-cheek-volume-decr": .6, "r-cheek-volume-decr": .6,
+              "nose-hump-incr": .8, "nose-scale-vert-incr": .4, "l-eye-height2-decr": .4, "r-eye-height2-decr": .4, "eyebrows-trans-down": .5, "eyebrows-angle-down": .3, "mouth-scale-horiz-incr": .3, "mouth-upperlip-volume-decr": .5},
+        skin="middleage_asian_male", hair="ponytail01", brows="eyebrow012", hair_tint=(.34, .30, .28), skin_tint=(.80, .69, .60), outfit=dict(cuff=.94, sleeve=.50, hem=.05, flare=.50)),
+
+    # The archer on the watch post: twenty-five, quiet, narrow eyes used to looking far.
+    "CampArcher": dict(
+        build=dict(age=.53, muscle=.72, weight=.44, race=dict(asian=.95, caucasian=.05, african=0.0)), flesh=1.15,
+        face={"neck-scale-vert-incr": .40, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-oval": .5, "l-cheek-bones-incr": .6, "r-cheek-bones-incr": .6, "chin-width-decr": .2, "nose-scale-vert-incr": .2, "nose-hump-incr": .3,
+              "l-eye-height2-decr": .65, "r-eye-height2-decr": .65, "eyebrows-trans-down": .4, "eyebrows-angle-down": .25, "mouth-angles-down": .2, "mouth-upperlip-volume-decr": .2},
+        skin="young_asian_male", hair="ponytail01", brows="eyebrow001", hair_tint=(.24, .21, .20), skin_tint=(.87, .77, .69), outfit=dict(cuff=.92, sleeve=.50, hem=.04, flare=.60)),
 }

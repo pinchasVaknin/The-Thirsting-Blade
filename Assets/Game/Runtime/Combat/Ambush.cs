@@ -13,7 +13,6 @@ namespace Game
     {
         private const float LetsGo = 48f;
         private const float Begins = 11f, Near = 1.75f, Before = .82f;
-        private const int Arrows = 12;
 
         [SerializeField] private PlayerController player;
         [SerializeField] private GameSession session;
@@ -24,6 +23,8 @@ namespace Game
         [SerializeField] private AudioClip pulls, drip, bloodRises, heartbeat;
         [SerializeField] private Material crack, wetBlood;
 
+        [SerializeField, Tooltip("The one with the bow shoots as soon as they attack.")] private bool atOnce;
+        [SerializeField, Tooltip("In his quiver once it is taken.")] private int arrows = 12;
         [SerializeField, Tooltip("What each of them has on him, mon.")] private int[] coins = { 14, 9, 46 };
         [SerializeField] private string ties = "E  Tie him to the cart";
 
@@ -66,6 +67,8 @@ namespace Game
             public Action<int> Placed;
             /// <summary>It was over on another day: what became of them, where they lie and which way. Null while it is still to come.</summary>
             public IFates Was;
+            /// <summary>On that day his bow or his arrows were taken.</summary>
+            public bool BowTaken;
             public Vector3[] Lie, LieWays;
         }
 
@@ -107,7 +110,7 @@ namespace Game
             _size = player.GetComponentInChildren<Animator>().transform.lossyScale.y;
             _rig = FindFirstObjectByType<CameraRig>();
             (Cart, Thirst) = (site.Cart, thirst);
-            _band = new Band(Led ? men.Length - 1 : men.Length, Led);
+            _band = new Band(Led ? men.Length - 1 : men.Length, Led, atOnce);
             if (Led)
             {
                 _bow = Instantiate(bow, into).GetComponent<Bow>();
@@ -124,7 +127,7 @@ namespace Game
                     _ropes[i, k].gameObject.SetActive(false);
                 }
                 if (_men[i].Leads) _bow.gameObject.SetActive(true);
-                if (site.Was != null) WasLeft(site.Was, i, site.Lie[i], site.LieWays[i]);
+                if (site.Was != null) WasLeft(site, i);
                 site.Placed?.Invoke(i);
                 for (int wait = 0; wait < 25; wait++) yield return null;
             }
@@ -135,14 +138,15 @@ namespace Game
         }
 
         /// <summary>It was over on another day: everybody is as he was left.</summary>
-        private void WasLeft(IFates was, int man, Vector3 lies, Vector3 way)
+        private void WasLeft(in Site site, int man)
         {
+            (IFates was, Vector3 lies, Vector3 way) = (site.Was, site.Lie[man], site.LieWays[man]);
             _begun = true;
             _men[man].WasLeft(was.FateOf(man), was.IsSearched(man), lies, way);
             if (_men[man].Tied) for (int k = 0; k <= Core.Tying.Turns; k++) _ropes[man, k].gameObject.SetActive(true);
-            if (!_men[man].Leads || !Pack.Bow) return;
+            if (!_men[man].Leads || !site.BowTaken) return;
             _bowTaken = true;
-            _bow.GiveTo(_body, false);
+            TakesBow();
         }
 
         /// <summary>He was beaten and wakes up: they stand there as before.</summary>
@@ -190,6 +194,14 @@ namespace Game
             _begun = true;
             foreach (Bandit one in _men) one.Plays = false;
             foreach (Bandit one in _men) one.Attack(_self);
+            _band.Attacks();
+        }
+
+        /// <summary>The first bow he carries himself; of any other he takes the arrows.</summary>
+        private void TakesBow()
+        {
+            for (int i = 0; i < Bow.All.Count; i++) if (Bow.All[i].IsWornBy(_body)) { _bow.IsEmptied(); return; }
+            _bow.GiveTo(_body, false);
         }
 
         private void Unbind(Bandit one)
@@ -198,7 +210,11 @@ namespace Game
             for (int k = 0; k <= Core.Tying.Turns; k++) _ropes[Index(one), k].gameObject.SetActive(false);
         }
 
-        private bool BowIsNear => Led && !_bowTaken && _bow.Lies && Flat(_bow.Place) < Near;
+        private bool BowIsNear => Led && !_bowTaken && _bow.Lies && Flat(_bow.Place) < Near && Level(_bow.Place);
+        /// <summary>Not up on a floor while he stands below it.</summary>
+        private bool Level(Vector3 at) => Mathf.Abs(at.y - player.transform.position.y) < .9f;
+        /// <summary>He lies up on something, where nobody can be dragged away.</summary>
+        private static bool IsUp(Bandit one) => one.Lies && one.transform.position.y > one.SeatAt.y + .7f;
         private float Flat(Vector3 at) => Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude;
 
         private static Vector3 Lies(Bandit one) => one.Sits ? one.SeatAt : one.Place;
@@ -215,10 +231,10 @@ namespace Game
                     bool gone = one.Self.Fighter.IsDead;
                     if (!gone && !one.Sits && !one.Lies || gone && one.Searched) continue;
                     float away = Flat(Lies(one));
-                    if (away < nearest) (nearest, _near) = (away, one);
+                    if (away < nearest && Level(Lies(one))) (nearest, _near) = (away, one);
                 }
-                if (_near != null) what = (_near.Searched ? "" : _near.Self.Fighter.IsDead || _near.Tied ? "E  Search him" : ties) + (_near.Self.Fighter.IsDead ? "" : (_near.Searched ? "" : "     ") + (_self.BladeReady ? "Hold left button  Finish him" : "R  Draw the sword"));
-                if (BowIsNear && (_near == null || Flat(_bow.Place) < nearest)) (_near, what) = (null, "E  Take the bow and quiver");
+                if (_near != null) what = (_near.Searched ? "" : _near.Self.Fighter.IsDead || _near.Tied || IsUp(_near) ? "E  Search him" : ties) + (_near.Self.Fighter.IsDead ? "" : (_near.Searched ? "" : "     ") + (_self.BladeReady ? "Hold left button  Finish him" : "R  Draw the sword"));
+                if (BowIsNear && (_near == null || Flat(_bow.Place) < nearest)) (_near, what) = (null, Pack.Bow ? "E  Take the arrows" : "E  Take the bow and quiver");
             }
             talk.OfferAside(this, what);
         }
@@ -230,7 +246,7 @@ namespace Game
             Bandit him = null;
             float nearest = Near + .15f;
             foreach (Bandit one in _men)
-                if ((one.Lies || one.Sits) && one.Self.Fighter.IsBeaten && Flat(Lies(one)) < nearest) (nearest, him) = (Flat(Lies(one)), one);
+                if ((one.Lies || one.Sits) && one.Self.Fighter.IsBeaten && Flat(Lies(one)) < nearest && Level(Lies(one))) (nearest, him) = (Flat(Lies(one)), one);
             return him;
         }
 
@@ -250,12 +266,13 @@ namespace Game
             if (!talk.IsAsideOf(this)) return;
             if (_near == null)
             {
-                if (BowIsNear) player.PickUp(_bow.Place, () => { _bowTaken = true; _bow.GiveTo(_body, false); Pack.TakeBow(Arrows); }, () => hud.Found(Find.Bow, Find.Arrows(Arrows)));
+                bool has = Pack.Bow;
+                if (BowIsNear) player.PickUp(_bow.Place, () => { _bowTaken = true; TakesBow(); Pack.TakeBow(arrows); }, () => { if (has) hud.Found(Find.Arrows(arrows)); else hud.Found(Find.Bow, Find.Arrows(arrows)); });
                 return;
             }
             Bandit one = _near;
             if (one.Searched) return;
-            if (!one.Self.Fighter.IsDead && !one.Tied) 
+            if (!one.Self.Fighter.IsDead && !one.Tied && !IsUp(one))
             {
                 // The two who sit on the same side leave no room between them: Ren steps away to the outer side.
                 if (one.Sits) TieUp(one);

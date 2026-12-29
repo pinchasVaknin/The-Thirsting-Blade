@@ -76,7 +76,14 @@ def rope_knot(h):
     for a, b, r in (((-.030, 0, .014), (.030, -.008, -.012), .012), ((-.028, -.006, -.014), (.028, 0, .016), .012), ((0, -.016, -.022), (.003, -.014, .024), .011)): h.pole([a, V(a).lerp(V(b), .5) + V((0, -.010, 0)), b], [r, r * 1.15, r], "dummy_rope", 8)
     for s, long in ((-1, .20), (1, .15)): h.pole([(s * .01, -.012, -.01), (s * .035, -.022, -.05), (s * .040, -.012, -long * .7), (s * .046, -.010, -long)], [.0085, .0085, .008, .0095], "dummy_rope", 7)
 
-THINGS = {"Bow": (bow, (-1.6, -1.6, .3), .2), "Arrow": (arrow, (-.5, -.6, .3), 0), "ArrowHalf": (arrow_half, (-.5, -.6, .3), 0), "Quiver": (quiver, (-.6, -.9, .4), .05), "RopeTurn": (rope_turn, (-.5, -.7, .5), 0), "RopeKnot": (rope_knot, (-.15, -.35, .1), -.05)}
+def arrow_bundle(h):
+    """Twelve arrows tied together, as they lie in the chest of the camp: y along them, heads and feathers by turns."""
+    for i in range(12):
+        x, z, s = -.055 + (i % 5) * .026 + (.013 if i // 5 % 2 else 0), .012 + (i // 5) * .021, -1 if i % 3 == 1 else 1; slip = h.rng.uniform(-.02, .02)
+        shaft(h, (x + h.rng.uniform(-.006, .006), s * .44 + slip, z), (x, -s * .44 + slip, z), 5)
+    for y in (-.17, .19): h.pole([(-.075, y, .012), (-.05, y, .066), (.05, y, .068), (.078, y, .012), (0, y, -.004), (-.075, y, .012)], [.006] * 6, "rope", 5, False)
+
+THINGS = {"ArrowBundle": (arrow_bundle, (-.6, -.7, .5), 0), "Bow": (bow, (-1.6, -1.6, .3), .2), "Arrow": (arrow, (-.5, -.6, .3), 0), "ArrowHalf": (arrow_half, (-.5, -.6, .3), 0), "Quiver": (quiver, (-.6, -.9, .4), .05), "RopeTurn": (rope_turn, (-.5, -.7, .5), 0), "RopeKnot": (rope_knot, (-.15, -.35, .1), -.05)}
 
 def write(name):
     bpy.ops.wm.read_factory_settings(use_empty=True); h = Build(0); THINGS[name][0](h); o = mesh(f"{name}_LOD0", h)

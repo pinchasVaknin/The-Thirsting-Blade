@@ -46,7 +46,7 @@ namespace Game
             };
         }
 
-        private void Start() { if (TollGate.ByItself || ChestWatch.Runs) Open(_ => true); }
+        private void Start() { if (TollGate.ByItself || BanditCamp.ByItself || ChestWatch.Runs) Open(_ => true); }
 
         private void Update()
         {

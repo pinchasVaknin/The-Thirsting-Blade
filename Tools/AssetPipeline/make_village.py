@@ -1013,6 +1013,25 @@ def strongbox_lid(h):
     for x in (-.20, .20): h.box((x - .022, -2 * d - .006, .0), (x + .022, 0, .066), "cast_iron", grain=0)
     h.box((-.03, -2 * d - .014, -.07), (.03, -2 * d - .004, .03), "cast_iron", grain=0)
 
+ARROWS = (.54, .20, .28)  # the chest for arrows: half its length, half its depth, how high the lid lies
+
+def arrow_chest(h):
+    """A long box of rough boards with handles of rope, made for arrows. It opens to -y."""
+    w, d, t = ARROWS
+    for y0, y1 in ((-d, -d + .022), (d - .022, d)):
+        for k in range(2): h.box((-w, y0, .03 + k * (t - .03) / 2 + .002), (w, y1, .03 + (k + 1) * (t - .03) / 2 - .002), "dark_boards", grain=0)
+    for x0, x1 in ((-w, -w + .022), (w - .022, w)): h.box((x0, -d + .022, .03), (x1, d - .022, t), "dark_boards", grain=1)
+    h.box((-w, -d, 0), (w, d, .03), "dark_boards", grain=0)
+    for x in (-w * .72, w * .72): h.box((x - .028, -d - .014, 0), (x + .028, -d, t), "timber", grain=2); h.box((x - .028, d, 0), (x + .028, d + .014, t), "timber", grain=2)
+    for s in (-1, 1): h.pole([(s * w, -.09, t - .06), (s * (w + .035), -.05, t - .11), (s * (w + .035), .05, t - .11), (s * w, .09, t - .06)], [.011] * 4, "rope", 7 if h.near else 4)
+    h.stop((-w, -d, 0), (w, d, t + .05))
+
+def arrow_chest_lid(h):
+    """Its lid, hung at the back edge: the hinge is the origin, it is shut along -y."""
+    w, d, _ = ARROWS
+    for i in range(3): h.box((-w - .012, -2 * d * (i + 1) / 3 - (.012 if i == 2 else 0) + .002, 0), (w + .012, -2 * d * i / 3 - .002, .024), "dark_boards", grain=0)
+    for x in (-w * .72, w * .72): h.box((x - .028, -2 * d - .004, .024), (x + .028, -.02, .044), "timber", grain=1)
+
 KEEP = (.170, .115, .150)  # the box of the ruined house: half its width, half its depth, how high the lid lies
 
 def rounded(w, d, r, n):
@@ -1097,7 +1116,64 @@ def coin_string(h):
         a = 2 * math.pi * i / (n + 3); c = V((math.cos(a) * r, math.sin(a) * r, .0125)); way = V((-math.sin(a), math.cos(a), .35 * math.sin(i * 2.3))).normalized() * .0011; h.pole([c - way, c + way], [.012, .012], "copper", 12 if h.near else 7)
     for s in (-1, 1): h.pole([(r + .002, -.012, .010), (r + .03, -.02 * s - .012, .004), (r + .05, -.03 * s - .01, .003)], [.002, .002, .0015], "rope", 5)
 
+# ---------------------------------------------------------------- the camp of the bandits
+POST, STEPS = 1.40, 7  # how high the floor of the watch post lies, and the steps up to it: BanditCamp.cs knows both
+
+def watch_post(h):
+    """A floor on four trunks, just high enough to see over the ferns: a rail on three sides, steps up from behind, a board to beat when somebody comes. Rough wood, made in two days."""
+    h.weather = V((3, 7, 1)); W, D = 1.15, 1.05
+    for x in (-W + .08, W - .08):
+        for y in (-D + .08, D - .08): h.pole([(x * 1.06, y * 1.06, -.4), (x, y, POST + (.98 if y < 0 else 1.0))], [.085, .062], "log", 9 if h.near else 6)
+        h.pole([(x * 1.09, -D, .18), (x * 1.03, D, POST - .22)], [.034, .030], "log", 6); h.pole([(x, -D - .06, POST - .09), (x, D + .06, POST - .08)], [.06, .055], "log", 8 if h.near else 5)
+        h.pole([(x * 1.02, -D - .05, POST + .88), (x * 1.02, D + .10, POST + .90)], [.036, .032], "log", 7 if h.near else 5); h.pole([(x * 1.02, -D, POST + .45), (x * 1.02, D, POST + .47)], [.026, .024], "log", 6 if h.near else 4)
+        h.stop((min(x, x * 1.04) - .05, -D, POST), (max(x, x * 1.04) + .05, D, POST + .92))
+    h.pole([(-W * 1.05, -D + .06, .20), (W * 1.05, -D + .06, POST - .25)], [.034, .030], "log", 6)
+    h.pole([(-W - .10, -D + .07, POST + .90), (W + .12, -D + .07, POST + .89)], [.037, .033], "log", 7 if h.near else 5); h.pole([(-W, -D + .07, POST + .46), (W, -D + .07, POST + .45)], [.026, .024], "log", 6 if h.near else 4)
+    h.stop((-W, -D, POST), (W, -D + .10, POST + .92)); n = 11
+    for i in range(n): x0 = -W + 2 * W * i / n; h.box((x0 + .008, -D + h.rng.uniform(-.05, .02), POST - .035), (x0 + 2 * W / n - .008, D + h.rng.uniform(-.02, .05), POST + h.rng.uniform(-.006, .004)), "dark_boards", grain=1)
+    h.stop((-W, -D, POST - .12), (W, D, POST))
+    # Half trunks on two leaning poles.
+    going = .40
+    for x in (-.42, .42): h.pole([(x, D + going * STEPS + .02, -.06), (x, D - .02, POST - .10)], [.058, .052], "log", 8 if h.near else 5)
+    for k in range(1, STEPS):
+        z, y = POST * (1 - k / STEPS), D + going * k - going * .5; h.beam((-.52, y, z - .035), (.52, y + h.rng.uniform(-.015, .015), z - .035), going * .72, .07, "timber", soft=.3); h.stop((-.52, y - going / 2, 0), (.52, y + going / 2, z))
+    # The board hangs beside the steps, the mallet on a cord with it.
+    h.pole([(W - .08, D - .08, POST + .98), (W - .05, D + .02, POST + 1.62)], [.05, .036], "log", 7); h.pole([(W + .16, D - .02, POST + 1.50), (W - .62, D - .02, POST + 1.53)], [.026, .022], "log", 6)
+    for x in (-.16, .16): h.pole([(W - .38 + x, D - .02, POST + 1.50), (W - .38 + x, D - .02, POST + 1.30)], [.005, .005], "rope", 4)
+    h.box((W - .62, D - .04, POST + 1.06), (W - .14, D - .005, POST + 1.31), "timber", grain=0); h.pole([(W - .06, D, POST + 1.18), (W - .06, D, POST + .94)], [.013, .012], "timber", 6); h.pole([(W - .11, D, POST + .93), (W - .01, D, POST + .93)], [.026, .026], "timber", 8)
+
+def brush_shelter(h):
+    """A roof of branches and straw leaning on a pole between two forked trunks, open to the fire (-y). Two can lie in it."""
+    h.weather = V((6, 2, 5)); W, top = 1.45, 1.50; front, back = -.55, 1.30
+    for x in (-W, W):
+        h.pole([(x, front, -.3), (x * 1.01, front, top + .02)], [.055, .043], "log", 8 if h.near else 5)
+        for s in (-1, 1): h.pole([(x * 1.01, front, top - .06), (x * 1.01, front + s * .11, top + .16)], [.034, .018], "log", 5)
+        h.pole([(x * 1.02, front - .03, top - .02), (x * 1.08, back + .05, -.05)], [.036, .034], "log", 6)
+    h.pole([(-W - .22, front, top + .04), (W + .2, front + .02, top + .05)], [.045, .036], "log", 8 if h.near else 5)
+    at = lambda x, t, off=0: V((x, front + (back - front) * t, top * (1 - t))) + V((0, top, back - front)).normalized() * off
+    for i in range(1, 6): x = -W + 2 * W * i / 6; h.pole([at(x, -.06, .03), at(x, 1.0, .02)], [.020, .024], "log", 5 if h.near else 3)
+    rows, many = (5, 17) if h.near else (3, 8)
+    for r in range(rows):
+        for i in range(many):
+            x = -W + 2 * W * (i + (.5 if r % 2 else .15)) / many; t = 1 - r / rows; wild = h.rng.uniform(-.05, .05); up = max(-.05, t - 1.30 / rows - .06)
+            q = h.rng.uniform(.095, .125) if h.near else .2; low, high = at(x + wild, min(1.02, t + .02), .06), at(x, up, .10); h.pole([low, low.lerp(high, .5), high], [q, q * .85, q * .30], "straw", 8 if h.near else 5)
+    for t in (.16, .52, .86): h.pole([at(-W - .1, t, .17), at(W + .1, t + .02, .17)], [.022, .020], "log", 6 if h.near else 4)
+    for x in (-.70, .68): h.box((x - .46, -.72, -.03), (x + .46, .78, .07), "straw", grain=1); h.pole([(x - .24, .62, .14), (x + .24, .60, .14)], [.085, .085], "noren", 9 if h.near else 6)
+    h.stop((-W, .35, 0), (W, back, .95))
+
+def stolen_rice(h):
+    """What was carried off out of the Vale: bales on two poles, so that they stay dry, and a few sacks leaning on them."""
+    for y in (-.22, .22): h.pole([(-1.25, y, .03), (1.25, y + .02, .03)], [.05, .05], "log", 7)
+    for level, (count, start) in enumerate(((3, -.78), (2, -.40), (1, .02))):
+        for i in range(count):
+            for y in ((0,) if level else (0,)): bale(h, start + i * .78, y + h.rng.uniform(-.04, .04), .08 + level * .37, 0)
+    for i in range(3): bale(h, -.62 + i * .46, .47, .0, 1)
+    for x, y in ((-1.45, -.12), (1.42, .10), (1.20, -.52)): sack(h, x, y, 0)
+    h.stop((-1.2, -.26, 0), (1.2, .85, .5)); h.stop((-.8, -.24, 0), (.8, .24, 1.0)); h.stop((-1.68, -.38, 0), (-1.2, .14, .5)); h.stop((1.0, -.76, 0), (1.66, .34, .5))
+
 THINGS = {
+    "ArrowChest": (arrow_chest, False, (-.9, -1.3, .8)), "ArrowChestLid": (arrow_chest_lid, False, (-.9, -1.2, .7)),
+    "WatchPost": (watch_post, False, (-3.2, 4.6, 2.1)), "BrushShelter": (brush_shelter, False, (-2.2, -3.6, 1.5)), "StolenRice": (stolen_rice, False, (-1.6, -3.0, 1.6)),
     "TollGate": (toll_gate, False, (-4, -7.5, 1.7)), "TollLeaf": (toll_leaf, False, (-1.5, -3.6, 1.6)), "TollBar": (toll_bar, False, (-.9, -1.6, .5)), "TollWall": (toll_wall, False, (-3, -4.5, 1.7)), "TollBreach": (toll_breach, False, (-2, -4.2, 1.7)),
     "TollHut": (toll_hut, False, (-2.6, -5.5, 1.7)), "TollTable": (toll_table, False, (-1.2, -2.2, 1.5)), "Strongbox": (strongbox, False, (-.7, -1.1, .8)), "StrongboxLid": (strongbox_lid, False, (-.7, -1.1, .6)), "CoinString": (coin_string, False, (-.10, -.16, .14)), "KeepBox": (keep_box, False, (-.3, -.5, .45)), "KeepBoxLid": (keep_box_lid, False, (-.3, -.6, .4)), "Keepsakes": (keepsakes, False, (-.04, -.10, .11)),
     "BurnerHut": (burner_hut, False, (-4, -8.5, 1.7)), "HunterHut": (hunter_hut, False, (3.6, -8, 1.7)), "RuinedHouse": (ruined_house, False, (4.5, -10, 1.8)), "Kiln": (kiln, False, (-2.6, -5, 1.7)), "WoodPile": (wood_pile, False, (-1.6, -3.2, 1.5)), "SkinFrame": (skin_frame, False, (-1.6, -3.6, 1.6)),

@@ -454,6 +454,7 @@ namespace Game
                     else horse.Healed += () => { _story.HealsHorse(); Keep(); };
                     StoryPlace.Find("Stick").Show(true);
                     FindFirstObjectByType<TollGate>().Open(_thirst, _story.Toll, kept => { _story.Toll = kept; Keep(); });
+                    FindFirstObjectByType<BanditCamp>().Open(_thirst, _story.Camp, kept => { _story.Camp = kept; Keep(); });
                     FindFirstObjectByType<RoadTrap>().Open(_thirst, _story.Cart, kept => { _story.Cart = kept; Keep(); });
                     LowerFire(false);
                     sun.transform.rotation = Quaternion.Euler(morningSun);

@@ -108,6 +108,13 @@ namespace Game.EditorTools
             var gate = systems.AddComponent<TollGate>();
             Paths.Wire(gate, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("guards", pair),
                 ("leaf", Props.Load("TollLeaf")), ("bar", Props.Load("TollBar")), ("coins", Props.Load("CoinString")), ("opens", PrefabSetup.Sound("gate_opens")), ("knocks", PrefabSetup.Sound("wood_knock")), ("clinks", PrefabSetup.Sound("coins")));
+            var three = systems.AddComponent<Ambush>();
+            Paths.Wire(three, ("player", player.GetComponent<PlayerController>()), ("session", session), ("talk", talk), ("hud", hud), ("bow", Props.Load("BowAndQuiver")), ("ropeTurn", Props.Load("RopeTurn")), ("ropeKnot", Props.Load("RopeKnot")),
+                ("men", new Object[] { Props.Load("CampCook"), Props.Load("CampGuard"), Props.Load("CampArcher") }), ("coins", new[] { 9, 13, 16 }), ("atOnce", true), ("arrows", 6), ("ties", "E  Tie him to the watch post"), ("pulls", PrefabSetup.Sound("wood_creak")), ("drip", PrefabSetup.Sound("drip")), ("bloodRises", PrefabSetup.Sound("blood_rises")), ("heartbeat", PrefabSetup.Sound("heartbeat")),
+                ("crack", ArtSetup.Material("crack")), ("wetBlood", ArtSetup.Material("wet_blood")));
+            var camp = systems.AddComponent<BanditCamp>();
+            Paths.Wire(camp, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("men", three), ("knocks", PrefabSetup.Sound("wood_knock")));
+            Paths.Wire(systems.AddComponent<CampWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("camp", camp));
             Paths.Wire(systems.AddComponent<Savings>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("coins", Props.Load("CoinString")));
             Paths.Wire(systems.AddComponent<Chests>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud));
             Paths.Wire(systems.AddComponent<ChestWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig));

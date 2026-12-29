@@ -6,7 +6,7 @@ namespace Game.Core
     /// <summary>What Ren carries with him, beside his sword, and where he has already taken what was there. It is kept when the game is closed.</summary>
     public sealed class Pack
     {
-        public const int Quiver = 24;
+        public const int Quiver = 30;
 
         private readonly SortedSet<string> _emptied = new SortedSet<string>(StringComparer.Ordinal);
 

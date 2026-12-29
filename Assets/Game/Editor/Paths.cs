@@ -60,6 +60,7 @@ namespace Game.EditorTools
                         break;
                     case bool yes: property.boolValue = yes; break;
                     case float number: property.floatValue = number; break;
+                    case int whole: property.intValue = whole; break;
                     case string text: property.stringValue = text; break;
                     case System.Enum choice: property.enumValueIndex = System.Convert.ToInt32(choice); break;
                     case int[] numbers:

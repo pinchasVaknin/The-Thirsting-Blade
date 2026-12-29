@@ -59,6 +59,9 @@ namespace Game.Core
             float step = Apart(from, to);
             GateAhead = ((to.X - from.X) / step, (to.Z - from.Z) / step);
             Camp = On("BanditCamp", 650f, 27f, -20f, 15f);
+            (float X, float Z) road = At(650f);
+            step = Apart((Camp.X, Camp.Z), road);
+            CampAhead = ((road.X - Camp.X) / step, (road.Z - Camp.Z) / step);
             Village = On("ForestVillage", 950f, 0f, 0f, 33f);
             Fort = On("Fort", 1300f, -14f, 37f, 35f);
             Places = new[] { TollGate, Camp, Village, Fort };
@@ -86,6 +89,20 @@ namespace Game.Core
         {
             float dx = x - TollGate.X, dz = z - TollGate.Z;
             return (dx * GateAhead.Z - dz * GateAhead.X, dx * GateAhead.X + dz * GateAhead.Z);
+        }
+
+        /// <summary>From the middle of the camp of the bandits to the road.</summary>
+        private static readonly (float X, float Z) CampAhead;
+        public static float CampYaw => (float)(Math.Atan2(CampAhead.X, CampAhead.Z) * 180.0 / Math.PI);
+
+        /// <summary>A place in the camp of the bandits: metres to the right of its middle, and ahead of it, where the road is.</summary>
+        public static (float X, float Z) AtCamp(float right, float ahead) => (Camp.X + CampAhead.Z * right + CampAhead.X * ahead, Camp.Z - CampAhead.X * right + CampAhead.Z * ahead);
+
+        /// <summary>The same the other way round.</summary>
+        public static (float Right, float Ahead) FromCamp(float x, float z)
+        {
+            float dx = x - Camp.X, dz = z - Camp.Z;
+            return (dx * CampAhead.Z - dz * CampAhead.X, dx * CampAhead.X + dz * CampAhead.Z);
         }
 
         public static float Length => Far[Far.Count - 1];

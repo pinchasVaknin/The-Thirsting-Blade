@@ -10,7 +10,7 @@ namespace Game
     [RequireComponent(typeof(Combatant))]
     public sealed class Bandit : MonoBehaviour
     {
-        private const float FallsDown = 1.5f, Stunned = .45f, TooNear = 1.9f, KeepsAway = 7.5f, Watches = 6.5f, FarOff = 6f;
+        private const float FallsDown = 1.5f, Stunned = .45f, TooNear = 1.9f, KeepsAway = 7.5f, BelowHim = 3.6f, Watches = 6.5f, FarOff = 6f;
 
         private enum Doing { Waits, Plays, Fights, Hurt, Falls, Lies, Hauled, Sits }
 
@@ -27,6 +27,10 @@ namespace Game
         private Transform _hipsBone;
         private Bow _bow;
         private Band _band;
+        private Vector3? _foot;
+        private Vector3 _top;
+        private float _sat;
+        private Posture _seatPose;
 
         public Combatant Self => _self;
         public Bow Bow => _bow;
@@ -86,6 +90,10 @@ namespace Game
             if (_bow != null) _bow.Mark = null;
         }
 
+        /// <summary>He stands up on something: its middle, and the foot of the steps that lead straight down from it. He does not leave it as long as he shoots.</summary>
+        public void Perches(Vector3 top, Vector3 foot) => (_top, _foot) = (top, foot);
+        private bool IsUp => _foot.HasValue && transform.position.y > _foot.Value.y + .12f && _doing <= Doing.Fights;
+
         public void Tie() => Tied = true;
 
         /// <summary>The story leads him; false leaves him standing where he is.</summary>
@@ -127,6 +135,7 @@ namespace Game
         public void Again()
         {
             (_doing, _time, _fall, _raised, _leans, _bound, _dead, _arms) = (Doing.Waits, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+            _sat = 0f;
             _bleeding.Clean();
             (Tied, Searched, _self.Spared, _self.AtRange) = (false, false, false, false);
             (_foe, _self.Target) = (null, null);
@@ -142,7 +151,7 @@ namespace Game
 
         private void Beaten()
         {
-            (_doing, _time) = (Doing.Hurt, 0f);
+            (_doing, _time, _sat, _seatPose) = (Doing.Hurt, 0f, _body.Bends.HasValue ? 0f : _body.Seated, Posture.Of(_body.Seat));
             _self.Spared = true;
             Drops();
             if (Leads) _band.LeaderOut(); else _band.ManOut();
@@ -193,8 +202,10 @@ namespace Game
 
         private void Fight(float dt)
         {
+            if (GetsUp(dt)) return;
             _self.SwordDrawn = true;
             _self.AtRange = false;
+            if (IsUp && _foe.transform.position.y < transform.position.y - .55f) { GoesDownTheSteps(); return; }
             Fighter fighter = _self.Fighter;
             DuelSight sight = Look();
             DuelIntent intent = _brain.Tick(dt, fighter, _foe.Fighter, sight);
@@ -210,13 +221,34 @@ namespace Game
             _self.Motor.Face(ahead);
         }
 
+        /// <summary>He sat, and has to get on his feet first.</summary>
+        private bool GetsUp(float dt)
+        {
+            if (_body.Seated <= 0f || _body.Bends.HasValue) return false;
+            _body.Seated = Mathf.MoveTowards(_body.Seated, 0f, dt / .75f);
+            _self.SwordDrawn = false;
+            _self.Motor.Move(Vector3.zero);
+            return true;
+        }
+
+        private void GoesDownTheSteps()
+        {
+            _self.Fighter.LowerGuard();
+            Vector3 way = Vector3.ProjectOnPlane(_foot.Value - _top, Vector3.up).normalized, from = Vector3.ProjectOnPlane(transform.position - _top, Vector3.up), aside = from - way * Vector3.Dot(from, way);
+            bool onTop = transform.position.y > _top.y - .1f && aside.magnitude > .16f;
+            Vector3 to = onTop ? -aside : Vector3.ProjectOnPlane(_foot.Value + way * .3f - transform.position, Vector3.up);
+            _self.Motor.Move(to.normalized * 1.7f);
+            _self.Motor.Face(way);
+        }
+
         // ------------------------------------------------ with the bow
         private void Leading(float dt)
         {
+            if (GetsUp(dt)) return;
             _self.SwordDrawn = false;
             Vector3 to = Vector3.ProjectOnPlane(_foe.transform.position - transform.position, Vector3.up);
             float distance = to.magnitude;
-            if (distance < TooNear) _band.LeaderPressed();
+            if (distance < (IsUp ? BelowHim : TooNear)) _band.LeaderPressed();
             bool shoots = _band.Leader == LeaderOrder.Shoots;
             _self.AtRange = shoots;
             _bow.Mark = shoots ? _foe : null;
@@ -233,7 +265,7 @@ namespace Game
             }
             // He gives ground while he has not begun to draw; who draws a bow stands.
             bool gives = shoots && distance < KeepsAway && _bow.Cycle.Drawn <= 0f || _band.Leader == LeaderOrder.PutsBowAway && distance < 5f || _band.Leader == LeaderOrder.Watches && distance < Watches;
-            _self.Motor.Move(gives ? -to.normalized * 1.5f : Vector3.zero);
+            _self.Motor.Move(gives && !IsUp ? -to.normalized * 1.5f : Vector3.zero);
             _self.Motor.Face(shoots ? Quaternion.Euler(0f, Bow.Aside, 0f) * to : to);
         }
 
@@ -280,10 +312,16 @@ namespace Game
             writhes += 1.3f * starts;
             Posture pose = Posture.StruckDown(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.42f, 1f, _fall)), _dead * _dead * (3f - 2f * _dead), breath, writhes);
             if (_raised > 0f) pose = Posture.Lerp(pose, Posture.Dragged(Mathf.Sin(now * 1.7f)), _raised);
+            if (_sat > 0f) // he was struck where he sat, and sinks back from there
+            {
+                float down = Mathf.SmoothStep(0f, 1f, _fall * 1.6f);
+                pose = Posture.Lerp(_seatPose, pose, down);
+                if (_fall >= 1f) _sat = 0f;
+            }
             if (_leans > 0f) pose = Posture.SetAgainst(pose, Posture.Against(Mathf.SmoothStep(0f, 1f, _bound), _dead * _dead * (3f - 2f * _dead), breath), _leans);
             _body.Bends = pose;
             _body.LapLaid = _leans;
-            _body.Seated = Mathf.Min(1f, _fall * 2.1f);
+            _body.Seated = _sat > 0f ? 1f : Mathf.Min(1f, _fall * 2.1f);
         }
 
         /// <summary>Lying he is as steep as the ground; what stands on it does not count.</summary>

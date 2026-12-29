@@ -41,6 +41,10 @@ namespace Game.EditorTools
             MakePerson("GuardYoung", "GuardYoung", MakeCharacter("GuardYoung", MakeNaginata(), c => { c.displayName = "Young guard"; c.health = 80f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .4f; c.reactionTime = .27f; c.feintChance = .05f; c.flowChance = .3f; c.minPause = 1.4f; c.maxPause = 2.8f; c.opportunism = 1.6f; c.flanks = .4f; }), body, typeof(Bandit), hakama: linen);
             MakePerson("GuardOld", "GuardOld", MakeCharacter("GuardOld", katana, c => { c.displayName = "Old guard"; c.health = 65f; c.heals = 0f; c.yieldsBelow = .4f; c.guardSkill = .65f; c.reactionTime = .24f; c.feintChance = .08f; c.flowChance = .15f; c.minPause = 2.8f; c.maxPause = 4.8f; c.opportunism = 3f; c.flanks = .7f; }), body, typeof(Bandit), hakama: linen);
             MakePerson("BanditBoss", "BanditBoss", MakeCharacter("BanditBoss", nodachi, c => { c.displayName = "Leader of the bandits"; c.health = 110f; c.heals = 0f; c.yieldsBelow = .25f; c.guardSkill = .6f; c.feintChance = .14f; c.flowChance = .45f; c.minPause = 1.0f; c.maxPause = 2.4f; }), body, typeof(Bandit), hakama: cotton, gear: root => Gear.Mask(root, "OniMask"));
+            // The camp of the bandits: the cook waits and hits hard, the other one is quick, the archer hardly knows how to fence.
+            MakePerson("CampCook", "CampCook", MakeCharacter("CampCook", katana, c => { c.displayName = "Bandit"; c.health = 80f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .45f; c.reactionTime = .27f; c.feintChance = .05f; c.flowChance = .2f; c.minPause = 2.2f; c.maxPause = 4.0f; c.opportunism = 2.6f; c.flanks = .7f; }), body, typeof(Bandit), hakama: linen);
+            MakePerson("CampGuard", "CampGuard", MakeCharacter("CampGuard", katana, c => { c.displayName = "Bandit"; c.health = 75f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .5f; c.reactionTime = .25f; c.feintChance = .10f; c.flowChance = .4f; c.minPause = 1.4f; c.maxPause = 2.7f; c.opportunism = 1.6f; c.flanks = .5f; }), body, typeof(Bandit), hakama: linen);
+            MakePerson("CampArcher", "CampArcher", MakeCharacter("CampArcher", katana, c => { c.displayName = "Archer"; c.health = 55f; c.heals = 0f; c.yieldsBelow = .35f; c.guardSkill = .3f; c.reactionTime = .31f; c.feintChance = .03f; c.flowChance = .2f; c.minPause = 1.8f; c.maxPause = 3.4f; }), body, typeof(Bandit), hakama: linen);
             MakeVillager("Farmer", body, linen, .96f, 9f);
             MakeVillager("Weaver", body, cotton, .92f, 1f);
             MakeVillager("Merchant", body, cotton, .97f, 2f);
@@ -293,6 +297,10 @@ namespace Game.EditorTools
             foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .073f, .02f, null);
             Scenery("CageCart", .073f, .015f, null);
             foreach (string thing in new[] { "TradeGoods", "CampFire", "CampBed", "Hitch", "Grave", "Bridge", "Hokora", "TollHut" }) Scenery(thing, .073f, .015f, null);
+            Scenery("WatchPost", .10f, .012f, null);
+            foreach (string thing in new[] { "BrushShelter", "StolenRice" }) Scenery(thing, .073f, .015f, null);
+            foreach (string small in new[] { "ArrowChest", "ArrowChestLid" }) Scenery(small, .030f, .009f, null);
+            MakeCoffer("ArrowCoffer", Game.Core.Hoard.Bandits, "ArrowChest", "ArrowChestLid", .54f, .20f, .28f, "ArrowBundle", new Vector3(.01f, .034f, 0f), 90f);
             Scenery("TollTable", .05f, .015f, null);
             // As high as a house and more: gone where the mist of the wood (WoodMist) is thick.
             foreach ((string cedar, float thick) in new[] { ("Cedar0", .46f), ("Cedar1", .37f), ("Cedar2", .68f) }) Scenery(cedar, .75f, .175f, root => { Trunk(root, thick, 6f); PlainShadow(root); });

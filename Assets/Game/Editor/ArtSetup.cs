@@ -11,7 +11,7 @@ namespace Game.EditorTools
     internal static class ArtSetup
     {
         private const float RunOffset = -34f, DuelWalkOffset = -41f;
-        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung" };
+        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung", "CampCook", "CampGuard", "CampArcher" };
         private static readonly string[] Textured = { "rock", "wood", "lacquer", "plaster", "thatch", "bamboo", "shoji", "tsuka", "steel", "bark_pine", "bark_maple", "bark_cedar" };
 
         public static void Apply()
@@ -79,7 +79,7 @@ namespace Game.EditorTools
             Glow("lantern_glow", new Color(1f, .62f, .25f), 3.2f);
 
             // People made by Tools/AssetPipeline/make_human.py on the shared body.
-            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung" })
+            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung", "CampCook", "CampGuard", "CampArcher" })
             {
                 Lit(who + "_skin", Color.white, who + "_skin", .38f);
                 Lit(who + "_eye", Color.white, who + "_eye", .85f);
@@ -125,6 +125,9 @@ namespace Game.EditorTools
             Garments("BanditBoss", new Color(.17f, .13f, .13f), new Color(.62f, .52f, .52f), "kimono_plain"); // nearly black, taken from somebody richer
             Garments("GuardOld", new Color(.36f, .40f, .36f), new Color(.95f, .90f, .80f), "kimono_plain"); // grey-green, washed many times
             Garments("GuardYoung", new Color(.46f, .24f, .17f), new Color(.85f, .80f, .78f), "kimono_plain"); // rust red, to be seen
+            Garments("CampCook", new Color(.50f, .41f, .28f), new Color(1.0f, .86f, .70f), "kimono_plain"); // ochre under grease and smoke
+            Garments("CampGuard", new Color(.25f, .30f, .36f), new Color(1.25f, 1.05f, .85f), "kimono_plain"); // faded blue over brown
+            Garments("CampArcher", new Color(.27f, .33f, .22f), new Color(.80f, .78f, .66f), "kimono_plain"); // moss green: he does not want to be seen
             Garments("Burner", new Color(.27f, .26f, .25f), new Color(.95f, .85f, .75f), "kimono_plain"); // whatever colour it was, the smoke has taken it
             Lit("Wanderer_hat", new Color(.72f, .60f, .38f), "thatch", .1f).SetFloat("_Cull", (float)CullMode.Off);
             // Characters imported whole (Tools/AssetPipeline/import_character.py) carry one textured material.
