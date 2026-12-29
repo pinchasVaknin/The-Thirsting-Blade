@@ -41,6 +41,8 @@ namespace Game.Core
         public static readonly IReadOnlyList<RoadPlace> Lonely;
         /// <summary>Where a cart lies on its back and blocks half of the road: <see cref="CartTrap"/>. No name for it on the map.</summary>
         public static readonly RoadPlace Overturned;
+        /// <summary>A fallen trunk beside the road, where somebody mends a sandal: <see cref="Core.Mender"/>. No name for it on the map either.</summary>
+        public static readonly RoadPlace Mender;
 
         static CedarRoad()
         {
@@ -70,6 +72,13 @@ namespace Game.Core
             Hunter = Beside("Hunter", 78f, 1072f, 9f);
             Lonely = new[] { Burner, Ruin, Hunter };
             Overturned = On("Overturned", 510f, 1.5f, -.7f, 11f);
+            (float X, float Z) south = At(584f), north = At(592f), beside = At(588f);
+            step = Apart(south, north);
+            Mender = On("Mender", 588f, -(north.Z - south.Z) / step * 5f, (north.X - south.X) / step * 5f, 5.5f);
+            // He looks across the road and a little to the south, where people come from.
+            (float X, float Z) looks = (beside.X - (north.X - south.X) / step * 2f - Mender.X, beside.Z - (north.Z - south.Z) / step * 2f - Mender.Z);
+            step = Apart((0f, 0f), looks);
+            MenderAhead = (looks.X / step, looks.Z / step);
         }
 
         /// <summary>The little shrine beside the road, as the story calls it.</summary>
@@ -103,6 +112,20 @@ namespace Game.Core
         {
             float dx = x - Camp.X, dz = z - Camp.Z;
             return (dx * CampAhead.Z - dz * CampAhead.X, dx * CampAhead.X + dz * CampAhead.Z);
+        }
+
+        /// <summary>From the trunk where he mends the sandal, the way he looks when he sits there.</summary>
+        private static readonly (float X, float Z) MenderAhead;
+        public static float MenderYaw => (float)(Math.Atan2(MenderAhead.X, MenderAhead.Z) * 180.0 / Math.PI);
+
+        /// <summary>A place at that trunk: metres to its right and ahead of it, as he sees it who sits there.</summary>
+        public static (float X, float Z) AtMender(float right, float ahead) => (Mender.X + MenderAhead.Z * right + MenderAhead.X * ahead, Mender.Z - MenderAhead.X * right + MenderAhead.Z * ahead);
+
+        /// <summary>The same the other way round.</summary>
+        public static (float Right, float Ahead) FromMender(float x, float z)
+        {
+            float dx = x - Mender.X, dz = z - Mender.Z;
+            return (dx * MenderAhead.Z - dz * MenderAhead.X, dx * MenderAhead.X + dz * MenderAhead.Z);
         }
 
         public static float Length => Far[Far.Count - 1];

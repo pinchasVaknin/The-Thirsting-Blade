@@ -99,13 +99,19 @@ namespace Game
         {
             if (InTheAir || _day.Activity == Activity.Sleep) return;
             bool bent = VillagerDay.IsLeft(_day.Activity) && _day.Settled > 0f;
-            Vector3 goal = bent ? Spot.transform.forward : Ahead;
+            Vector3 goal = bent ? Faces ?? Spot.transform.forward : _day.Attends ? Ahead : Faces ?? Ahead;
             float yaw = Mathf.MoveTowardsAngle(transform.eulerAngles.y, Quaternion.LookRotation(goal).eulerAngles.y, (OnTheirFeet ? 260f : 80f) * dt);
             _motor.Face(Quaternion.Euler(0f, yaw, 0f) * Vector3.forward);
         }
         public bool WantsToRemark => _curiosity.WantsToRemark;
         public void HasRemarked() => _curiosity.HasRemarked();
-        public bool CanTalk => isActiveAndEnabled && !(_day.Activity == Activity.Sleep && _day.State != DayState.Walking);
+        /// <summary>They have nothing to do with him any more: no word, not even a look.</summary>
+        public bool Shuns { get; set; }
+        /// <summary>Where they turn while they stand at their place, instead of the way it looks; null for that.</summary>
+        public Vector3? Faces { get; set; }
+        /// <summary>They stand where they were going.</summary>
+        public bool IsThere => _day.State != DayState.Walking;
+        public bool CanTalk => isActiveAndEnabled && !Shuns && !(_day.Activity == Activity.Sleep && _day.State != DayState.Walking);
         public Vector3 Head => transform.position + Vector3.up * (_day.Settled > .5f && _day.Activity != Activity.Field && _day.Activity != Activity.Forge ? 1.05f : 1.65f);
 
         /// <summary>For the tests: ways that were barred, times somebody had to be lifted onto a place, places reached.</summary>
@@ -208,7 +214,7 @@ namespace Game
             if (InTheAir && _day.State == DayState.Rising) SlideOff(_day.Settled);
             if (_day.State != _was)
             {
-                if (_day.State == DayState.Walking) { _motor.SetSolid(true); SetOut(); }
+                if (_day.State == DayState.Walking) { Faces = null; _motor.SetSolid(true); SetOut(); }
                 if (_day.State == DayState.Settling) Visits++;
                 _was = _day.State;
             }

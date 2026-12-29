@@ -38,15 +38,19 @@ namespace Game
         /// <summary>He lies where he was struck down.</summary>
         public bool Lies => _doing == Doing.Lies;
         /// <summary>He sits against the cart.</summary>
-        public bool Sits => _doing == Doing.Sits;
+        public bool Sits => _doing == Doing.Sits || Kneels;
+        /// <summary>Beaten he does not fall: the story leads him, on his knees (<see cref="SandalMeeting"/>).</summary>
+        public bool Yields { get; set; }
+        /// <summary>He is on his knees or sits, where he is; whoever kills him does it from the front.</summary>
+        public bool Kneels { get; set; }
         /// <summary>Where the middle of him is.</summary>
         public Vector3 Place => _hipsBone.position;
         public bool Tied { get; private set; }
         public bool Searched { get; set; }
         /// <summary>How far his arms are behind him, 0..1.</summary>
         public float Bound { get => _bound; set => _bound = value; }
-        public Vector3 SeatAt => _seat;
-        public Quaternion SeatWay => _seatWay;
+        public Vector3 SeatAt => Kneels ? transform.position : _seat;
+        public Quaternion SeatWay => Kneels ? transform.rotation : _seatWay;
         public SwordAnimator Body => _body;
 
         private void Awake()
@@ -135,7 +139,7 @@ namespace Game
         public void Again()
         {
             (_doing, _time, _fall, _raised, _leans, _bound, _dead, _arms) = (Doing.Waits, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
-            _sat = 0f;
+            (_sat, Kneels) = (0f, false);
             _bleeding.Clean();
             (Tied, Searched, _self.Spared, _self.AtRange) = (false, false, false, false);
             (_foe, _self.Target) = (null, null);
@@ -154,11 +158,13 @@ namespace Game
             (_doing, _time, _sat, _seatPose) = (Doing.Hurt, 0f, _body.Bends.HasValue ? 0f : _body.Seated, Posture.Of(_body.Seat));
             _self.Spared = true;
             Drops();
+            if (Yields) { _doing = Doing.Plays; return; }
             if (Leads) _band.LeaderOut(); else _band.ManOut();
         }
 
         private void Dies()
         {
+            if (Yields && _doing == Doing.Plays) { (_self.Target, _jerk) = (null, 1f); return; }
             if (_doing <= Doing.Fights)
             {
                 Drops();
@@ -166,6 +172,15 @@ namespace Game
                 if (Leads) _band.LeaderOut(); else _band.ManOut();
             }
             else (_self.Target, _jerk) = (null, 1f);
+        }
+
+        /// <summary>The blade is out of him: he sinks from his knees, or from where he sat, to the ground.</summary>
+        /// <param name="lies">Where the middle of him comes to lie, and which way his feet are.</param>
+        public void Sinks(in Posture from, Vector3 lies, Vector3 way)
+        {
+            (_doing, _time, _sat, _seatPose, _fall, _lies, _way, Kneels) = (Doing.Falls, 0f, 1f, from, .02f, lies, way, false);
+            _self.Motor.SetSolid(false);
+            _body.OnTheGround = true;
         }
 
         private void Drops()

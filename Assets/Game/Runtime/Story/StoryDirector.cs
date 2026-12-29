@@ -378,7 +378,7 @@ namespace Game
         private bool MayChange() =>
             !talk.Busy && Unseen(Person("Sota").Head) && Unseen(_cage.transform.position + Vector3.up * 1.4f) && Unseen(StoryPlace.Find("CampThings").transform.position + Vector3.up) && Unseen(_jubei.transform.position + Vector3.up);
 
-        private static bool Unseen(Vector3 point)
+        internal static bool Unseen(Vector3 point)
         {
             Transform eye = Camera.main.transform;
             Vector3 to = point - eye.position;
@@ -455,6 +455,8 @@ namespace Game
                     StoryPlace.Find("Stick").Show(true);
                     FindFirstObjectByType<TollGate>().Open(_thirst, _story.Toll, kept => { _story.Toll = kept; Keep(); });
                     FindFirstObjectByType<BanditCamp>().Open(_thirst, _story.Camp, kept => { _story.Camp = kept; Keep(); });
+                    FindFirstObjectByType<SandalMeeting>().Open(_thirst, _story.Daikichi, kept => { _story.Daikichi = kept; Keep(); });
+                    FindFirstObjectByType<Homecoming>().Open(_story.HasTalkedWith, Keep);
                     FindFirstObjectByType<RoadTrap>().Open(_thirst, _story.Cart, kept => { _story.Cart = kept; Keep(); });
                     LowerFire(false);
                     sun.transform.rotation = Quaternion.Euler(morningSun);

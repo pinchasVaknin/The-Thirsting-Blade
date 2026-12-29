@@ -26,7 +26,7 @@ namespace Game.EditorTools
             ToHunter = { new Vector2(43.5f, 1075f), new Vector2(52f, 1078f), new Vector2(61f, 1075f), new Vector2(71f, 1072.5f), new Vector2(78.5f, 1071.4f) };
         private static readonly Vector2[][] SideWays = { ToShrine, ToView, ToBurner, ToCamp, ToRuin, ToHunter };
         /// <summary>Level and open: the places on the road, and the lonely ones beside it.</summary>
-        private static readonly RoadPlace[] Clearings = CedarRoad.Places.Concat(CedarRoad.Lonely).Append(CedarRoad.Overturned).ToArray();
+        private static readonly RoadPlace[] Clearings = CedarRoad.Places.Concat(CedarRoad.Lonely).Append(CedarRoad.Overturned).Append(CedarRoad.Mender).ToArray();
         /// <summary>Where a floor lies: no grass comes up through it. Place, how far round it.</summary>
         private static readonly List<Vector3> Floors = new List<Vector3>();
         private static readonly Vector2 Shrine = new Vector2(98f, 322f), View = new Vector2(-98f, 975f);
@@ -65,6 +65,8 @@ namespace Game.EditorTools
             Floors.AddRange(TollPlace.Floors());
             Floors.AddRange(CampPlace.Floors());
             Floors.Add(new Vector3(CedarRoad.Overturned.X + 1f, CedarRoad.Overturned.Z, 4.5f)); // where the cart lies: RoadTrap puts it there
+            (float mx, float mz) = CedarRoad.AtMender(0f, .8f);
+            Floors.Add(new Vector3(mx, mz, 1.9f)); // where the man with the sandal has his feet
             _terrain = MakeTerrain(piece);
             var wood = new GameObject("Wood").transform;
             PlaceThings();
@@ -265,6 +267,14 @@ namespace Game.EditorTools
             }
             TollPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             CampPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
+            if (Holds(CedarRoad.Mender.Z))
+            {
+                Put("FallenTrunk", CedarRoad.Mender.X, CedarRoad.Mender.Z, CedarRoad.MenderYaw, 1f, 2.6f, null);
+                (float fx, float fz) = CedarRoad.AtMender(-2.5f, -.7f);
+                Put("WoodFern0", fx, fz, 40f, 1f, .8f, null);
+                (fx, fz) = CedarRoad.AtMender(1.3f, -.95f);
+                Put("WoodFern1", fx, fz, 150f, .85f, .8f, null);
+            }
             LonelyPlaces.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             if (Holds(View.y))
             {

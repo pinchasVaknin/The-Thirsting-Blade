@@ -92,6 +92,14 @@ namespace Game.Core
         }
         private const string CampIs = "the camp ";
 
+        /// <summary>What has become of the man with the sandal (<see cref="Mender.Kept"/>); empty before Ren has met him.</summary>
+        public string Daikichi
+        {
+            get { foreach (string one in _talked) if (one.StartsWith(DaikichiIs)) return one.Substring(DaikichiIs.Length); return ""; }
+            set { if (Scene != Scene.Morning) return; _talked.RemoveWhere(one => one.StartsWith(DaikichiIs)); if (value.Length > 0) _talked.Add(DaikichiIs + value); }
+        }
+        private const string DaikichiIs = "the sandal ";
+
         /// <summary>How it stands at the toll gate (<see cref="Core.Toll.Kept"/>); empty before he has been there.</summary>
         public string Toll
         {

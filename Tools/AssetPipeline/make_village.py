@@ -1171,7 +1171,43 @@ def stolen_rice(h):
     for x, y in ((-1.45, -.12), (1.42, .10), (1.20, -.52)): sack(h, x, y, 0)
     h.stop((-1.2, -.26, 0), (1.2, .85, .5)); h.stop((-.8, -.24, 0), (.8, .24, 1.0)); h.stop((-1.68, -.38, 0), (-1.2, .14, .5)); h.stop((1.0, -.76, 0), (1.66, .34, .5))
 
+# ---------------------------------------------------------------- the man with the sandal
+def fallen_trunk(h):
+    """A trunk that came down long ago beside the road, as high as a seat; bark gone on top where people sit. Its broken end on the right, the front looks to -y."""
+    h.weather = V((3, 8, 2)); m = 16 if h.near else 9 if h.version == 1 else 6; n = 9 if h.near else 5
+    path = [V((-1.75 + 3.5 * i / n, .05 * math.sin(i * 1.3), .235 + .012 * math.sin(i * 2.1))) for i in range(n + 1)]
+    h.pole(path, [.262 - .035 * i / n + .008 * math.sin(i * 3.7) for i in range(n + 1)], "log", m)
+    h.stop((-1.75, -.21, 0), (1.75, .21, .50))
+    if h.version == 2: return
+    for i in range(9): a = i * .7; r = .06 + .13 * h.rng.random(); p = V((1.72, .05 * math.sin(n * 1.3) + math.cos(a) * r, .24 + math.sin(a) * r)); h.pole([p, p + V((h.rng.uniform(.06, .24), h.rng.uniform(-.02, .02), h.rng.uniform(-.03, .05)))], [.030, .006], "timber", 5)
+    for x, y, z, l in ((-1.15, .8, .62, .5), (.95, .62, .75, .34), (-.2, .9, .2, .30)): d = V((.35, y, z)).normalized(); p = V((x, .04, .25)); h.pole([p + d * .16, p + d * (.24 + l * .5), p + d * (.24 + l) + V((.03, 0, .03))], [.050, .038, .020], "log", 7)
+
+def small_sandal(h):
+    """A child's sandal of straw, a good hand long, with a loose end where it is mended. It lies on its sole, the toes to -y."""
+    long_, wide, rows = .088, .034, 15 if h.near else 8
+    outline = lambda t: wide * (1 - abs(t) ** 3.2) ** .5 * (1 + .10 * -t)
+    for i in range(rows):
+        t = -.95 + 1.9 * i / (rows - 1); w = outline(t); s = 1 if i % 2 else -1
+        h.pole([(-w, t * long_, .006), (-w * .4, t * long_, .0085 + .001 * s), (w * .4, t * long_, .0085 - .001 * s), (w, t * long_, .006)], [.0062] * 4, "straw", 7 if h.near else 5)
+    rim = [(math.copysign(outline(math.sin(a)), math.cos(a)) * 1.03 if abs(math.cos(a)) > .02 else 0, math.sin(a) * long_, .007) for a in [2 * math.pi * k / 20 for k in range(21)]]
+    h.pole(rim, [.0052] * 21, "straw", 6 if h.near else 4, cap=False)
+    toe = V((0, -.058, .012))
+    for s in (-1, 1): h.pole([toe, V((s * .013, -.030, .030)), V((s * .029, .010, .026)), V((s * .035, .036, .010))], [.0032, .0036, .0034, .0030], "rope", 6)
+    h.pole([toe - V((0, 0, .008)), toe + V((0, 0, .010))], [.004, .0045], "rope", 6)
+    for s, l in ((1, .040), (-1, .026)): h.pole([(s * .034, .036, .010), (s * .045, .052, .012), (s * .040 + .012, .058 + l, .003)], [.0022, .0019, .0010], "straw", 5)
+
+def hoe(h):
+    """A hoe for the field: a long handle and a broad blade that looks back to whoever holds it. It lies along y, the blade at -y, its middle at the lower hand."""
+    h.pole([(0, .60, 0), (0, 0, 0), (0, -.60, 0)], [.0145, .0155, .0170], "hammer_wood", 10 if h.near else 6)
+    h.box((-.030, -.640, -.030), (.030, -.560, .022), "hammer_wood", grain=1)
+    a, b = V((0, -.612, -.012)), V((0, -.500, -.275)); side = V((1, 0, 0)); n = (b - a).cross(side).normalized() * .004
+    for k, (w0, w1, t0, t1, mat) in enumerate(((.050, .072, 0, .55, "hammer_wood"), (.075, .078, .50, 1, "hammer_iron"))):
+        p, q = a.lerp(b, t0), a.lerp(b, t1); g = n * (1.6 if k else 1)
+        for f in (1, -1): h.face([p - side * w0 + g * f, p + side * w0 + g * f, q + side * w1 + g * f, q - side * w1 + g * f][::f], [tuple(n.normalized() * f)] * 4, [(0, 0), (.1, 0), (.1, .15), (0, .15)][::f], mat)
+        h.face([q - side * w1 + g, q + side * w1 + g, q + side * w1 - g, q - side * w1 - g], [tuple((b - a).normalized())] * 4, [(0, 0)] * 4, mat)
+
 THINGS = {
+    "FallenTrunk": (fallen_trunk, False, (-1.6, -2.9, 1.3)), "SmallSandal": (small_sandal, False, (-.16, -.24, .20)), "Hoe": (hoe, False, (-.9, -1.1, .7)),
     "ArrowChest": (arrow_chest, False, (-.9, -1.3, .8)), "ArrowChestLid": (arrow_chest_lid, False, (-.9, -1.2, .7)),
     "WatchPost": (watch_post, False, (-3.2, 4.6, 2.1)), "BrushShelter": (brush_shelter, False, (-2.2, -3.6, 1.5)), "StolenRice": (stolen_rice, False, (-1.6, -3.0, 1.6)),
     "TollGate": (toll_gate, False, (-4, -7.5, 1.7)), "TollLeaf": (toll_leaf, False, (-1.5, -3.6, 1.6)), "TollBar": (toll_bar, False, (-.9, -1.6, .5)), "TollWall": (toll_wall, False, (-3, -4.5, 1.7)), "TollBreach": (toll_breach, False, (-2, -4.2, 1.7)),
@@ -1191,4 +1227,4 @@ THINGS = {
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:
         build, thatched, eye = THINGS[name]; publish(name, build, thatched=thatched)
-        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "VillageGate", "SchoolGate", "TollGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .0 if name in ("Bokken", "CoinString", "StrongboxLid", "KeepBox", "KeepBoxLid", "Keepsakes") else .9))
+        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "VillageGate", "SchoolGate", "TollGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .3 if name == "FallenTrunk" else .0 if name in ("SmallSandal", "Hoe", "Bokken", "CoinString", "StrongboxLid", "KeepBox", "KeepBoxLid", "Keepsakes") else .9))

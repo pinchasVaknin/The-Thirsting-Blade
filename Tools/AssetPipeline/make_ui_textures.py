@@ -148,3 +148,9 @@ def comb(d, k):
     for i in range(13):
         if i not in (4, 9): x = 17 + i * 7.6; d.polygon([(x * k, 74 * k), ((x + 4.6) * k, 74 * k), ((x + 3.2) * k, 106 * k), ((x + 1.4) * k, 106 * k)], fill=255)
 save("found_comb", brush(128, comb, (.86, .66, .38), wide=3))
+def sandal(d, k):
+    p = [((64 + 27 * np.sin(a) * (1 + .12 * np.cos(a))) * k, (66 - 52 * np.cos(a)) * k) for a in np.linspace(0, 2 * np.pi, 40)]; d.polygon(p, fill=255)
+def straws(d, k):
+    for i in range(12): y = 24 + i * 7.6; w = 24 * (1 - abs((y - 66) / 54) ** 3) ** .5; d.line([(64 - w) * k, (y + 1.5) * k, (64 + w) * k, (y - 1.5) * k], fill=190, width=int(1.7 * k))
+    for s in (-1, 1): d.line([64 * k, 34 * k, (64 + s * 17) * k, 54 * k, (64 + s * 25) * k, 82 * k], fill=255, width=6 * k, joint="curve")
+img = brush(128, sandal, (.86, .72, .44), wide=3); b = brush(128, straws, (0, 0, 0), wide=3); over(img, np.array((.24, .15, .06)), b[..., 3] * .85); save("found_sandal", img)

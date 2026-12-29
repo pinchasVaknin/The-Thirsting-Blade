@@ -101,6 +101,9 @@ namespace Game.EditorTools
             Person("Weaver", "Weaver", "Oyuki", 1.15f, new[] { well, cottageTea, square, furrows[3], cottageBed, east });
             Person("Smith", "Farmer", "Tetsuzo", 1.2f, new[] { anvil, west, byTheGate, oldBed }, beside);
             Person("Grandmother", "Weaver", "Ume", .75f, new[] { minkaTeaToo, mapleToo, oldTea, shop }, square2);
+            // The son of Gohei, once he is back: not in the world before that (Homecoming).
+            Person("DaikichiAtHome", "Farmer", "Daikichi", 1.1f, new[] { Called("table", Inside("Minka", Activity.Tea, .05f, 1.12f, new Vector2(0f, -1f))), furrows[2], maple, Outside("Before the house", Activity.Stand, 12.4f, 38.2f, 200f) });
+            all.Find("Daikichi").gameObject.SetActive(false);
             if (System.IO.File.Exists($"{Paths.Prefabs}/Boy.prefab"))
                 Person("Boy", "Boy", "Sota", 1.2f, new[] { Outside("Play", Activity.Play, -11.5f, 46.6f, 90f), Outside("Play", Activity.Play, -24f, 44.6f, 80f), Outside("Play", Activity.Play, -7.4f, 41.5f, 0f), Outside("Play", Activity.Play, 1f, 41.2f, 300f), Outside("Play", Activity.Play, -10.5f, 50.6f, 180f), Outside("Play", Activity.Play, -17.5f, 47.3f, 120f) }, caged, home, morning, farewell, leaves, away);
         }

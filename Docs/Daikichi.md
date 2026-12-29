@@ -1,6 +1,6 @@
 # Daikichi and Gohei: the words
 
-A proposal, written 2026-12-29, waiting for the user. Nothing of it is in the game yet.
+Written 2026-12-29 and approved by the user the same day. `MenderWords` (Core) has them letter by letter (`MenderTests`).
 
 ## By the road, before the camp
 

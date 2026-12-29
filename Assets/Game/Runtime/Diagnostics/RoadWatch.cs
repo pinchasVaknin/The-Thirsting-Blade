@@ -294,6 +294,7 @@ namespace Game
             foreach (int i in new[] { 2, 0, 1 }) // the leader first: his bow lies under him
             {
                 Bandit one = trap.Band.Men[i];
+                if (i == 1 && Asked("-behind")) { one.WasLeft(Fate.Lies, false, RoadTrap.Feet(trap.Cast.At(-1.3f, .9f)), trap.Cast.Looks(90f) * Vector3.forward); yield return Pass(.5f); } // between the cart and the bales, where no way leads out with him
                 Put(one.Place + Vector3.right * .7f, one.Place);
                 yield return Offered("Tie him");
                 Check(talk.Aside.Contains("Tie him to the cart"), $"{one.name}: {talk.Aside}");

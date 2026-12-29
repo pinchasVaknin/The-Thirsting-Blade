@@ -92,6 +92,7 @@ namespace Game
         public float Corruption { get; set; }
 
         /// <summary>What the player can do here and now.</summary>
+        public string Offered => _offer.text;
         public void Offer(string what) { if (_offer.text != what) _offer.text = what; }
 
         /// <summary>Words on the black screen, and smaller ones below; empty takes them away.</summary>

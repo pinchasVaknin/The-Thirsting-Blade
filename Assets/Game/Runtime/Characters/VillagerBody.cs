@@ -267,7 +267,8 @@ namespace Game
             _lids.Tick(dt, Activity == Activity.Sleep && Down > .8f);
         }
 
-        private Vector3 PalmOf(int side) => _hand[side].position + (_hand[side].position - _lower[side].position).normalized * (Palm * animator.transform.lossyScale.y);
+        /// <summary>The palm of a hand; 0 is the left one.</summary>
+        public Vector3 PalmOf(int side) => _hand[side].position + (_hand[side].position - _lower[side].position).normalized * (Palm * animator.transform.lossyScale.y);
 
         /// <summary>
         /// The hands close round the handle where it lies, and from then on the sword is where the right fist is: it cannot leave the hand, whatever the body does. It ends upright before

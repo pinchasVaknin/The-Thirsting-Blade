@@ -380,7 +380,7 @@ namespace Game
             foreach (Bandit one in new[] { gate.Old, gate.Young })
             {
                 if (one.Self.Fighter.IsDead) { Say(one.name + " is dead already"); continue; }
-                Put(one.Place + Vector3.right * .7f, one.Place);
+                Put(FreeBeside(one.Place), one.Place);
                 yield return Until(() => talk.Aside.Contains("Tie him to the wall"), 5f);
                 Check(talk.Aside.Contains("Tie him to the wall"), $"{one.name}: {talk.Aside}");
                 yield return Press(new PlayerIntent { Talk = true });
@@ -401,6 +401,18 @@ namespace Game
             yield return Pass(4f);
             yield return GoesTo(At(0f, 12f), true, null, 12f);
             Check(gate.Toll.IsOpen && Here.y > 10f, $"he opens it himself and goes through: {Here}");
+        }
+
+        /// <summary>Beside him, where neither the table nor the hut stands.</summary>
+        private static Vector3 FreeBeside(Vector3 place)
+        {
+            Vector3 ground = TollGate.Earth(place);
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 at = ground + Quaternion.Euler(0f, 30f * i, 0f) * Vector3.right * .8f;
+                if (!Physics.CheckCapsule(at + Vector3.up * .5f, at + Vector3.up * 1.4f, .3f, Layers.Scenery, QueryTriggerInteraction.Ignore)) return at;
+            }
+            return ground + Vector3.right * .8f;
         }
 
         private IEnumerator Beaten()

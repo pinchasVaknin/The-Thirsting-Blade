@@ -10,7 +10,7 @@ namespace Game
     /// </summary>
     public sealed class Drag : PlayerController.ILabour
     {
-        private const float Takes = 1.15f, Heaves = 1.35f, Rises = .7f, Speed = .95f, Before = 1.55f, AtSeat = .22f, Turns = 75f, Patience = 25f, Long = 9f, Shown = 3.2f, Again = 3.8f;
+        private const float Takes = 1.15f, Heaves = 1.35f, Rises = .7f, Speed = .95f, Before = 1.55f, AtSeat = .22f, Turns = 75f, Patience = 25f, Long = 9f, Shown = 3.2f, Stuck = 13f, Again = 3.8f;
 
         private enum Step { ToHim, Takes, Pulls, Turns, Backs, Heaves, Rises }
 
@@ -24,7 +24,7 @@ namespace Game
         private readonly float _side, _size;
         private Step _step;
         private float _time, _walked;
-        private bool _round, _dark;
+        private bool _round, _dark, _spared;
         private Vector3 _hips, _was, _from;
 
         /// <param name="side">1 or -1: to which side of the man, seen from the man, Ren steps away at the seat.</param>
@@ -65,7 +65,8 @@ namespace Game
                     _walked += moved.magnitude;
                     bool there = _walker.Go(_self, _man.SeatAt + Out * Before, Speed * Hauling.Heave(_walked), .15f) || _time > Patience;
                     Pull(at);
-                    if (!_dark && _time > Shown && Flat(_man.SeatAt - at).magnitude > Long) { _dark = true; _hud.FadeOut(); }
+                    // Too far, or no way through with him: he may have fallen behind the cart.
+                    if (!_dark && (_time > Shown && Flat(_man.SeatAt - at).magnitude > Long || _time > Stuck && !_spared)) { _dark = true; _hud.FadeOut(); }
                     if (_dark && _hud.IsDark) Arrive();
                     if (there) Next(Step.Turns);
                     return true;
@@ -126,6 +127,7 @@ namespace Game
             _man.Haul(_hips, Out, 1f);
             _hud.FadeIn();
             _dark = false;
+            _spared = true;
             _time = 0f;
         }
 

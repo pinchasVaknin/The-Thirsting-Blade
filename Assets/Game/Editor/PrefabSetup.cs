@@ -45,6 +45,9 @@ namespace Game.EditorTools
             MakePerson("CampCook", "CampCook", MakeCharacter("CampCook", katana, c => { c.displayName = "Bandit"; c.health = 80f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .45f; c.reactionTime = .27f; c.feintChance = .05f; c.flowChance = .2f; c.minPause = 2.2f; c.maxPause = 4.0f; c.opportunism = 2.6f; c.flanks = .7f; }), body, typeof(Bandit), hakama: linen);
             MakePerson("CampGuard", "CampGuard", MakeCharacter("CampGuard", katana, c => { c.displayName = "Bandit"; c.health = 75f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .5f; c.reactionTime = .25f; c.feintChance = .10f; c.flowChance = .4f; c.minPause = 1.4f; c.maxPause = 2.7f; c.opportunism = 1.6f; c.flanks = .5f; }), body, typeof(Bandit), hakama: linen);
             MakePerson("CampArcher", "CampArcher", MakeCharacter("CampArcher", katana, c => { c.displayName = "Archer"; c.health = 55f; c.heals = 0f; c.yieldsBelow = .35f; c.guardSkill = .3f; c.reactionTime = .31f; c.feintChance = .03f; c.flowChance = .2f; c.minPause = 1.8f; c.maxPause = 3.4f; }), body, typeof(Bandit), hakama: linen);
+            // The man with the sandal: he can hold a sword, and has no heart for it. The same one again without it, for the hearth of his father.
+            MakePerson("Daikichi", "Daikichi", MakeCharacter("Daikichi", katana, c => { c.displayName = "Daikichi"; c.health = 60f; c.heals = 0f; c.yieldsBelow = .40f; c.guardSkill = .35f; c.reactionTime = .30f; c.feintChance = .02f; c.flowChance = .15f; c.minPause = 2.4f; c.maxPause = 4.4f; c.opportunism = 1.2f; }), body, typeof(Bandit), hakama: linen);
+            MakeVillager("DaikichiAtHome", body, linen, .99f, 4f, model: "Daikichi");
             MakeVillager("Farmer", body, linen, .96f, 9f);
             MakeVillager("Weaver", body, cotton, .92f, 1f);
             MakeVillager("Merchant", body, cotton, .97f, 2f);
@@ -238,10 +241,11 @@ namespace Game.EditorTools
 
         private static Texture2D Lid(string who) => Paths.Load<Texture2D>($"{Paths.Textures}/{(who == "Ronin" ? "Wanderer" : who)}_lid.png");
 
-        private static void MakeVillager(string name, RuntimeAnimatorController controller, FabricDefinition hakama, float size, float stoop, bool child = false)
+        private static void MakeVillager(string name, RuntimeAnimatorController controller, FabricDefinition hakama, float size, float stoop, bool child = false, string model = null)
         {
-            GameObject root = MakeBody(name, name, controller, size, out Animator animator);
-            Paths.Wire(root.AddComponent<VillagerBody>(), ("animator", animator), ("lid", Lid(name)), ("stoop", stoop));
+            model ??= name;
+            GameObject root = MakeBody(name, model, controller, size, out Animator animator);
+            Paths.Wire(root.AddComponent<VillagerBody>(), ("animator", animator), ("lid", Lid(model)), ("stoop", stoop));
             Paths.Wire(root.AddComponent<VillagerMind>(), ("bowl", Props.Load("TeaBowl")), ("hammer", Props.Load("Hammer")));
             Paths.Wire(root.GetComponent<CharacterMotor>(), ("acceleration", 6f), ("turnSpeed", 230f)); // nobody here is in a hurry
             Dress(root, animator, hakama);
@@ -298,7 +302,7 @@ namespace Game.EditorTools
             Scenery("CageCart", .073f, .015f, null);
             foreach (string thing in new[] { "TradeGoods", "CampFire", "CampBed", "Hitch", "Grave", "Bridge", "Hokora", "TollHut" }) Scenery(thing, .073f, .015f, null);
             Scenery("WatchPost", .10f, .012f, null);
-            foreach (string thing in new[] { "BrushShelter", "StolenRice" }) Scenery(thing, .073f, .015f, null);
+            foreach (string thing in new[] { "BrushShelter", "StolenRice", "FallenTrunk" }) Scenery(thing, .073f, .015f, null);
             foreach (string small in new[] { "ArrowChest", "ArrowChestLid" }) Scenery(small, .030f, .009f, null);
             MakeCoffer("ArrowCoffer", Game.Core.Hoard.Bandits, "ArrowChest", "ArrowChestLid", .54f, .20f, .28f, "ArrowBundle", new Vector3(.01f, .034f, 0f), 90f);
             Scenery("TollTable", .05f, .015f, null);

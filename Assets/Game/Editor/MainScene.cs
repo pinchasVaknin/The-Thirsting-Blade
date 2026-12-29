@@ -79,7 +79,7 @@ namespace Game.EditorTools
             Sprite mark = Paths.Load<Sprite>(Paths.Textures + "/mark.png");
             Sprite book = Paths.Load<Sprite>(Paths.Textures + "/book.png");
             Paths.Wire(hud, ("player", combatant), ("view", view), ("life", ArtSetup.Material("life")), ("shards", Paths.Load<TextAsset>(Paths.Textures + "/life_shards.txt")), ("way", mark), ("book", book), ("aim", Paths.Load<Sprite>(Paths.Textures + "/aim.png")),
-                ("found", new Object[] { Paths.Load<Sprite>(Paths.Textures + "/found_key.png"), Paths.Load<Sprite>(Paths.Textures + "/found_token.png"), Paths.Load<Sprite>(Paths.Textures + "/found_bow.png"), Paths.Load<Sprite>(Paths.Textures + "/found_arrows.png"), Paths.Load<Sprite>(Paths.Textures + "/found_coins.png"), Paths.Load<Sprite>(Paths.Textures + "/found_comb.png") }));
+                ("found", new Object[] { Paths.Load<Sprite>(Paths.Textures + "/found_key.png"), Paths.Load<Sprite>(Paths.Textures + "/found_token.png"), Paths.Load<Sprite>(Paths.Textures + "/found_bow.png"), Paths.Load<Sprite>(Paths.Textures + "/found_arrows.png"), Paths.Load<Sprite>(Paths.Textures + "/found_coins.png"), Paths.Load<Sprite>(Paths.Textures + "/found_comb.png"), Paths.Load<Sprite>(Paths.Textures + "/found_sandal.png") }));
             var menu = new GameObject("Menu").AddComponent<Menu>();
             var map = new GameObject("Map").AddComponent<MapView>();
             Paths.Wire(map, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("region", regions[0]), ("chart", ArtSetup.Material("chart")), ("paper", Paths.Load<Texture2D>(Paths.Textures + "/chart_paper.png")), ("mark", mark), ("book", book));
@@ -115,6 +115,11 @@ namespace Game.EditorTools
             var camp = systems.AddComponent<BanditCamp>();
             Paths.Wire(camp, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("men", three), ("knocks", PrefabSetup.Sound("wood_knock")));
             Paths.Wire(systems.AddComponent<CampWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("camp", camp));
+            var meeting = systems.AddComponent<SandalMeeting>();
+            Paths.Wire(meeting, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("ambush", three), ("man", Props.Load("Daikichi")), ("sandal", Props.Load("SmallSandal")));
+            var homecoming = systems.AddComponent<Homecoming>();
+            Paths.Wire(homecoming, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("meeting", meeting), ("hoe", Props.Load("Hoe")));
+            Paths.Wire(systems.AddComponent<SandalWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("meeting", meeting), ("homecoming", homecoming));
             Paths.Wire(systems.AddComponent<Savings>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("coins", Props.Load("CoinString")));
             Paths.Wire(systems.AddComponent<Chests>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud));
             Paths.Wire(systems.AddComponent<ChestWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig));

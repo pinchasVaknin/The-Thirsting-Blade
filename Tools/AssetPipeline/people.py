@@ -157,4 +157,11 @@ PEOPLE = {
         face={"neck-scale-vert-incr": .40, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-oval": .5, "l-cheek-bones-incr": .6, "r-cheek-bones-incr": .6, "chin-width-decr": .2, "nose-scale-vert-incr": .2, "nose-hump-incr": .3,
               "l-eye-height2-decr": .65, "r-eye-height2-decr": .65, "eyebrows-trans-down": .4, "eyebrows-angle-down": .25, "mouth-angles-down": .2, "mouth-upperlip-volume-decr": .2},
         skin="young_asian_male", hair="ponytail01", brows="eyebrow001", hair_tint=(.24, .21, .20), skin_tint=(.87, .77, .69), outfit=dict(cuff=.92, sleeve=.50, hem=.04, flare=.60)),
+
+    # Daikichi, the son of the farmer and the father of the boy: thirty-four, thin like the one, the wide eyes and short nose of the other, tired, badly shaven hair tied back.
+    "Daikichi": dict(
+        build=dict(age=.64, muscle=.60, weight=.38, race=dict(asian=.95, caucasian=.05, african=0.0)),
+        face={"neck-scale-vert-incr": .40, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6, "head-oval": .5, "l-cheek-volume-decr": .5, "r-cheek-volume-decr": .5, "l-cheek-bones-incr": .5, "r-cheek-bones-incr": .5, "l-eye-bag-incr": .8, "r-eye-bag-incr": .8,
+              "l-eye-scale-incr": .25, "r-eye-scale-incr": .25, "eyebrows-angle-up": .6, "eyebrows-trans-down": .15, "mouth-angles-down": .30, "mouth-laugh-lines-in": .35, "mouth-upperlip-volume-decr": .3, "nose-width2-incr": .4, "nose-volume-incr": .15, "nose-scale-vert-decr": .15, "chin-width-decr": .35, "forehead-scale-vert-incr": .25},
+        skin="middleage_asian_male", hair="short04", brows="eyebrow009", hair_tint=(.30, .26, .24), skin_tint=(.87, .80, .73), outfit=dict(cuff=.94, sleeve=.50, hem=.06, flare=.50)),
 }

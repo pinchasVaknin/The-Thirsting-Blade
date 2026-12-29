@@ -296,6 +296,40 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheManWithTheSandal_AndHisFather_AreHumanlyPossible([Values("mends", "sits wounded", "kneels", "dies", "takes it up", "gives a hand", "hoes", "lays it down")] string what)
+        {
+            string name = what is "gives a hand" or "hoes" or "lays it down" ? "Player" : "Daikichi";
+            GameObject person = Dressed(name);
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                var report = new System.Text.StringBuilder();
+                for (int i = 0; i <= 60; i++)
+                {
+                    float t = i / 60f;
+                    animator.Update(.05f);
+                    sword.Joints.Worst = 0f;
+                    sword.Show(what switch
+                    {
+                        "mends" => Posture.Mending(19f * t),
+                        "sits wounded" => Posture.HurtOnABench(Mathf.Sin(9f * t)),
+                        "kneels" => Posture.OnHisKnees(Mathf.Sin(9f * t), 0f),
+                        "dies" => Posture.OnHisKnees(0f, t),
+                        "takes it up" => Posture.TakesUp(Posture.OnHisKnees(0f, 0f), new Vector3(.2f, .02f, .52f), t < .5f ? 2f * t : 2f - 2f * t, Mathf.Clamp01(2f * t - 1f)),
+                        "gives a hand" => Posture.Lending(new Vector3(.03f, Mathf.Lerp(.70f, 1.02f, t), .45f)),
+                        "hoes" => Posture.Hoeing(Posture.HoeStroke * t),
+                        "lays it down" => Posture.LayingTheHoe(t),
+                        _ => default
+                    }, 1f);
+                    if (sword.Joints.Worst > 12f) report.AppendLine($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at {t:0.00}");
+                }
+                Assert.That(report.ToString(), Is.Empty);
+            }
+            finally { Undress(person); }
+        }
+
+        [Test]
         public void ComingOutFromUnderIt_IsHumanlyPossible([Values("BanditOld", "BanditYoung")] string name)
         {
             GameObject person = Dressed(name);

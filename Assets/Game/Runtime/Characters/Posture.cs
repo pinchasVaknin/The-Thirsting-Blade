@@ -346,6 +346,90 @@ namespace Game
             LeftHand = Hand(.06f, 1.04f, .20f, new Vector3(-.8f, -.5f, -.1f), -50f), RightHand = Hand(.27f, .80f, .17f, new Vector3(.6f, 0f, -.8f))
         };
 
+        // ------------------------------------------------ the man with the sandal
+        /// <summary>On a trunk beside the road, bent over a small sandal: the left hand holds it, the right one draws the straw through and pulls.</summary>
+        public static Posture Mending(float time)
+        {
+            Posture p = OnABench;
+            float t = Mathf.Repeat(time, 3.4f), pulls = Between(t, 1.0f, 2.1f, 2.5f, 3.3f), looks = Between(Mathf.Repeat(time, 19f), 13f, 14.2f, 16f, 17.4f);
+            (p.ChestPitch, p.HeadPitch) = (Mathf.Lerp(23f, 15f, looks), Mathf.Lerp(44f, 20f, looks));
+            p.LeftHand = Hand(-.075f, .745f, -.215f, new Vector3(-.9f, -.35f, -.3f), -35f);
+            p.RightHand = Hand(.075f + .10f * pulls + .008f * Mathf.Sin(time * 7f) * (1f - pulls), .765f + .11f * pulls, -.205f - .03f * pulls, new Vector3(.9f, -.35f, -.3f), -20f);
+            (p.LeftCurl, p.RightCurl) = (.55f, .75f);
+            return p;
+        }
+
+        /// <summary>He sits there wounded, the left hand on his side.</summary>
+        public static Posture HurtOnABench(float breath)
+        {
+            Posture p = OnABench;
+            (p.ChestPitch, p.HeadPitch) = (21f + 1.8f * breath, 27f + breath);
+            p.LeftHand = Hand(.03f, .765f + .005f * breath, -.395f, new Vector3(-.9f, -.4f, .1f), -50f);
+            p.LeftCurl = .35f;
+            return p;
+        }
+
+        /// <summary>Beaten, on his knees: the seat sinks on the heels, one hand on the wound, the other lies open on the thigh. Dead only the back still holds him.</summary>
+        public static Posture OnHisKnees(float breath, float dead)
+        {
+            Posture p = Kneeling;
+            (p.ChestPitch, p.HeadPitch) = (Mathf.Lerp(17f, 27f, dead) + 2f * breath * (1f - dead), Mathf.Lerp(26f, 52f, dead));
+            p.LeftHand = Limb.Lerp(Hand(.05f, .51f + .006f * breath, .095f, new Vector3(-.9f, -.4f, .1f), -50f), p.LeftHand, dead);
+            (p.LeftCurl, p.RightCurl) = (.35f, .12f);
+            return p;
+        }
+
+        /// <summary>On his knees he bends to something before him, and brings it to the fold of his kimono.</summary>
+        /// <param name="lies">Where it lies, seen from him.</param>
+        public static Posture TakesUp(Posture knees, Vector3 lies, float down, float up)
+        {
+            knees.ChestPitch += 26f * down; knees.HipsPitch += 9f * down; knees.HeadPitch += 10f * down;
+            Limb rests = knees.RightHand, low = Hand(lies.x + .02f, lies.y + .13f, lies.z - .10f, new Vector3(.9f, .1f, -.5f), 10f), fold = Hand(.03f, .74f, .17f, new Vector3(.9f, -.4f, -.2f), -30f);
+            knees.RightHand = Limb.Lerp(Limb.Lerp(rests, low, down), fold, up);
+            knees.RightCurl = Mathf.Lerp(knees.RightCurl, .6f, Mathf.Max(down, up));
+            return knees;
+        }
+
+        /// <summary>The right hand goes out to somebody lower, or higher, and the back with it.</summary>
+        /// <param name="wrist">Where the wrist is, seen from him.</param>
+        public static Posture Lending(Vector3 wrist)
+        {
+            Posture p = Reaching(wrist, .45f);
+            float low = Mathf.InverseLerp(1.05f, .60f, wrist.y);
+            p.HipsPitch += 11f * low; p.ChestPitch += 20f * low; p.HeadPitch += 6f * low;
+            p.Hips += new Vector3(0f, -.05f, -.07f) * low;
+            return p;
+        }
+
+        /// <summary>In the field with a hoe: it is lifted slowly, falls, and is drawn back through the earth.</summary>
+        public static Posture Hoeing(float time)
+        {
+            float t = Mathf.Repeat(time, HoeStroke) / HoeStroke, up = t < .55f ? Mathf.SmoothStep(0f, 1f, t / .55f) : 1f - Mathf.Pow(Mathf.InverseLerp(.55f, .70f, t), 2f), drawn = Between(t, .74f, .98f, .99f, 1f) * (1f - up);
+            Posture p = BentOver;
+            (p.Hips, p.HipsPitch, p.ChestPitch, p.HeadPitch) = (new Vector3(0f, .83f, -.13f), 21f, Mathf.Lerp(45f, 23f, up), Mathf.Lerp(40f, 30f, up));
+            p.LeftFoot = Foot(-.13f, .119f, .16f, new Vector3(-.2f, 0f, 1f), 0f, -8f);
+            p.RightFoot = Foot(.15f, .119f, -.16f, new Vector3(.2f, 0f, 1f), 0f, 14f);
+            p.RightHand = Limb.Lerp(Hand(.11f, .80f, .17f, new Vector3(.9f, .1f, -.5f)), Hand(.13f, .93f, .22f, new Vector3(.9f, -.2f, -.4f)), up);
+            p.LeftHand = Limb.Lerp(Hand(-.03f, .60f, .42f, new Vector3(-.8f, .1f, -.4f)), Hand(-.02f, 1.00f, .53f, new Vector3(-.8f, -.5f, -.2f)), up);
+            Vector3 back = new Vector3(0f, .015f, -.09f) * drawn;
+            p.RightHand.At += back; p.LeftHand.At += back;
+            p.LeftCurl = p.RightCurl = .85f;
+            return p;
+        }
+        /// <summary>Seconds from one blow of the hoe to the next.</summary>
+        public const float HoeStroke = 3.1f;
+
+        /// <summary>From standing with the hoe to laying it on the ground before him, and the same backwards.</summary>
+        public static Posture LayingTheHoe(float down)
+        {
+            Posture low = BentOver;
+            (low.Hips, low.HipsPitch, low.ChestPitch, low.HeadPitch) = (new Vector3(0f, .70f, -.24f), 42f, 78f, 50f);
+            low.RightHand = Hand(.15f, .24f, .30f, new Vector3(.8f, .2f, -.5f));
+            low.LeftHand = Hand(-.12f, .22f, .52f, new Vector3(-.8f, .2f, -.5f));
+            low.LeftCurl = low.RightCurl = .8f;
+            return Lerp(Hoeing(0f), low, Mathf.SmoothStep(0f, 1f, down));
+        }
+
         private static readonly Posture Dropped = new Posture
         {
             Hips = new Vector3(0f, .15f, 0f), HipsPitch = -16f, ChestPitch = 8f, HeadPitch = 20f, LeftCurl = .35f, RightCurl = .1f,
