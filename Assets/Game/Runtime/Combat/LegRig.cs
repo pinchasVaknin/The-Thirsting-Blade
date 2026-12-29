@@ -76,6 +76,13 @@ namespace Game
             if (Gait.Weight > 0f && weight < 1f) Walk(twist, ref hips, ref turn);
             if (weight > 0f) TakeStance(stance, weight, sink, hipYaw, forward, ref hips, ref turn);
 
+            if (Stoops > 0f)
+            {
+                Vector3 facing = _root.forward;
+                hips += (Vector3.down * .20f - facing * .07f) * (_root.lossyScale.y * Stoops);
+                turn = Quaternion.AngleAxis(20f * Stoops, _root.right) * turn;
+                for (int i = 0; i < 2; i++) _bend[i] = Vector3.Slerp(_bend[i].normalized, (facing + _root.right * (i == 0 ? -.12f : .12f)).normalized, Stoops);
+            }
             if (Seated > 0f) TakeSeat(ref hips, ref turn);
             else if (KickLift > 0f) Kick(ref hips, ref turn);
 
@@ -112,6 +119,8 @@ namespace Game
 
         /// <summary>The right leg is lifted for a kick, 0..1, and the foot is out from the folded knee, 0..1.</summary>
         public float KickLift { get; set; }
+        /// <summary>How far he goes stooped, on soft knees, 0..1.</summary>
+        public float Stoops { get; set; }
         public float KickReach { get; set; }
         /// <summary>How high he has jumped, metres.</summary>
         public float Hops { get; set; }

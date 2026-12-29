@@ -28,6 +28,7 @@ namespace Game
                 intent.Talk = keys.eKey.wasPressedThisFrame;
                 intent.HoldsTalk = keys.eKey.isPressed;
                 intent.Skip = keys.spaceKey.wasPressedThisFrame;
+                intent.Stoop = keys.leftCtrlKey.wasPressedThisFrame;
             }
             if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
             {
@@ -49,6 +50,7 @@ namespace Game
                 intent.Kick |= pad.rightStickButton.wasPressedThisFrame;
                 intent.ToggleSword |= pad.buttonNorth.wasPressedThisFrame;
                 intent.Whistle |= pad.dpad.up.wasPressedThisFrame;
+                intent.Stoop |= pad.dpad.down.wasPressedThisFrame;
                 intent.Talk |= pad.buttonWest.wasPressedThisFrame;
                 intent.HoldsTalk |= pad.buttonWest.isPressed;
                 intent.Skip |= pad.buttonSouth.wasPressedThisFrame;

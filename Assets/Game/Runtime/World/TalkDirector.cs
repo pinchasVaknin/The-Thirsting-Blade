@@ -122,8 +122,18 @@ namespace Game
             if (seat != null) hud.Offer(NameOfSeat?.Invoke(seat) ?? "E  Sit down");
             else if (near != null && _partner == near && near.Talk != null && near.Talk.Going) hud.Offer(GoesOn);
             else if (near != null && near.HasMuchToSay) hud.Offer(near.Offer);
-            else hud.Offer(player.Seated && !player.StandsStill ? "Move  Get up" : "");
+            else hud.Offer(player.Seated && !player.StandsStill ? "Move  Get up" : _left <= 0f && Fence() ? "Space  Over it" : "");
         }
+
+        /// <summary>He stands before something he can get over. Felt for some times a second only.</summary>
+        private bool Fence()
+        {
+            if ((_feels -= Time.deltaTime) > 0f) return _fence;
+            _feels = .12f;
+            return _fence = player.isActiveAndEnabled && player.MayVault(out _);
+        }
+        private float _feels;
+        private bool _fence;
 
         private void Speak()
         {

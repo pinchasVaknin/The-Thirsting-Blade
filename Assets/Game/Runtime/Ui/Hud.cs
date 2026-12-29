@@ -15,7 +15,7 @@ namespace Game
             "The mouse is your sword hand: the blade guards wherever you hold it\n" +
             "Hold left button and sweep to cut in any direction     Quick click  Thrust\n" +
             "Right button  Pull back a cut\n" +
-            "WASD  Move     Shift  Run     Space  Dodge     Q  Kick\n" +
+            "WASD  Move     Shift  Run     Space  Dodge, over a fence     Q  Kick     Ctrl  Stoop\n" +
             "E  Talk, sit down     R  Draw sword     M  Map     H  Hide help     Esc  Pause";
         private const string RiderControls = "W  Ahead     Shift  Gallop     S  Slow down, stop\nA D  Turn     E  Get off     M  Map     H  Hide help     Esc  Pause";
         private const string Whistle = "\nC  Whistle for the horse";

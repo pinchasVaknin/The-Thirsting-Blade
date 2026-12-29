@@ -41,6 +41,14 @@ namespace Game.EditorTools
             Debug.Log("World rebuilt");
         }
 
+        /// <summary>Only the scene that never unloads: player, story, tools.</summary>
+        [MenuItem("Game/Rebuild Main Scene Only")]
+        public static void RebuildMain()
+        {
+            BuildMain();
+            AssetDatabase.SaveAssets();
+        }
+
         private static void BuildMain() => MainScene.Build(new[] { ValeRegion.DefinitionPath }.Concat(CedarRegion.Definitions).ToArray());
 
         /// <summary>Only the cedar forest, when nothing else has changed.</summary>

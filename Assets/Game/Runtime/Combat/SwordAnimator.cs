@@ -119,6 +119,9 @@ namespace Game
         public float Crouches { get; set; }
         public Vector3? LooksAt { get; set; }
         private bool _wielded;
+        /// <summary>He goes bent and on soft knees, so as not to be seen.</summary>
+        public bool Stoops { get; set; }
+        private float _stoops;
         /// <summary>The sword is in the scabbard and both hands are free of it.</summary>
         public bool Sheathed => _drawn <= 0f;
         private float Down => Mathf.SmoothStep(0f, 1f, Seated);
@@ -484,6 +487,8 @@ namespace Game
             float kicks = dt > 0f && _combatant.Fighter.State == CombatState.Kick ? _combatant.Fighter.StateTime : 0f;
             (_legs.KickLift, _legs.KickReach) = kicks > 0f ? (Kicking.Lifted(kicks), Kicking.Reaches(kicks)) : (0f, 0f);
             _legs.Hops = HopHeight * Kicking.Hop(kicks);
+            _stoops = Mathf.MoveTowards(_stoops, Stoops ? 1f : 0f, Mathf.Max(0f, dt) / .32f);
+            _legs.Stoops = Mathf.SmoothStep(0f, 1f, _stoops);
             TakeSeat();
             _legs.Pose(_feet, stance, _sink * held, facing + StanceYaw + _hipTwist, _hipTwist + crooked * .85f, crooked * .8f * moving, _hipTwist, transform.forward);
         }
@@ -514,6 +519,7 @@ namespace Game
             float free = 1f - held;
             float run = _legs.Gait.Running * (1f - _body.Footing), walk = _legs.Gait.Weight * (1f - _body.Footing);
             float forward = Mathf.Lerp(2f * walk, RunLean, run), counter = -_legs.Gait.Swing * walk * Mathf.Lerp(6f, CounterTurn, run) * Mathf.Lerp(.6f, 1f, free);
+            forward += 36f * _legs.Stoops * (1f - run);
             forward -= 9f * _legs.KickReach; // the back is the weight against the leg
             float arms = Mathf.Max(LeftGiven, RightGiven);
             forward = Mathf.Lerp(forward + Arms.ChestPitch * arms, _legs.Seat.ChestPitch, Down);
@@ -690,7 +696,7 @@ namespace Game
                 foreach (Renderer part in _sword.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = false;
             }
             (Bends, OnTheGround, Astride, LapLaid, Seated, LeftGiven, RightGiven) = (null, false, false, 0f, 0f, 0f, 0f);
-            (Wields, DrawsInto, LooksAt, Crouches, Knife) = (null, null, null, 0f, 0f);
+            (Wields, DrawsInto, LooksAt, Crouches, Knife, Stoops) = (null, null, null, 0f, 0f, false);
             if (_sword.parent == transform) { if (_drawn > 0f && !_combatant.SwordDrawn) _drawn = 0f; return; }
             Destroy(_sword.GetComponent<BoxCollider>());
             Destroy(_sword.GetComponent<Rigidbody>());

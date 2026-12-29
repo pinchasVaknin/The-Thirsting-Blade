@@ -21,10 +21,12 @@ namespace Game
             public float Palm;
             /// <summary>How far the hand lies flat against something ahead: the wrist bent back, the palm to it, the fingers up. 0 as the arm hangs.</summary>
             public float Flat;
+            /// <summary>Of a hand that lies flat: 0 against something ahead, 1 on top of something, the palm down and the fingers ahead.</summary>
+            public float Pressed;
 
             public static Limb Lerp(in Limb a, in Limb b, float t) => new Limb
             {
-                At = Vector3.Lerp(a.At, b.At, t), Bend = Vector3.Slerp(a.Bend, b.Bend, t), Turn = Quaternion.Slerp(a.Turn, b.Turn, t), Palm = Mathf.Lerp(a.Palm, b.Palm, t), Flat = Mathf.Lerp(a.Flat, b.Flat, t)
+                At = Vector3.Lerp(a.At, b.At, t), Bend = Vector3.Slerp(a.Bend, b.Bend, t), Turn = Quaternion.Slerp(a.Turn, b.Turn, t), Palm = Mathf.Lerp(a.Palm, b.Palm, t), Flat = Mathf.Lerp(a.Flat, b.Flat, t), Pressed = Mathf.Lerp(a.Pressed, b.Pressed, t)
             };
         }
 

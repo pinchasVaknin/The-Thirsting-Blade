@@ -106,6 +106,7 @@ namespace Game.EditorTools
                 ("cart", Props.Load("CapsizedCart")), ("load", Props.Load("SpilledLoad")), ("half", Props.Load("ArrowHalf")), ("cutCheek", Paths.Load<Texture2D>(Paths.Textures + "/Samurai_skin_cut.png")), ("grazedCheek", Paths.Load<Texture2D>(Paths.Textures + "/Samurai_skin_grazed.png")),
                 ("creaks", PrefabSetup.Sound("wood_creak")), ("knocks", PrefabSetup.Sound("wood_knock")), ("thuds", PrefabSetup.Sound("straw_thud")), ("rings", PrefabSetup.Sound("parry")), ("grazes", PrefabSetup.Sound("pluck")));
             Paths.Wire(systems.AddComponent<RoadWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("trap", trap), ("talk", talk), ("hud", hud), ("cameraRig", rig));
+            Paths.Wire(systems.AddComponent<MoveWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig));
             Paths.Wire(systems.AddComponent<StoryWatch>(), ("player", player.GetComponent<PlayerController>()), ("cameraRig", rig), ("story", story), ("talk", talk));
             Paths.Wire(systems.AddComponent<MenuWatch>(), ("player", player.GetComponent<PlayerController>()), ("menu", menu));
             Paths.Wire(systems.AddComponent<PeopleWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));

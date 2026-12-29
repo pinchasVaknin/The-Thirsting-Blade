@@ -17,3 +17,8 @@ Ideas of the user that are wanted but not yet planned. Nothing here is built. As
 
 - Ren bandages the bleeding leg of the horse in the first morning. The white cloth stays on it while the game goes on.
 - At some later point of the story it is taken off. When and how is still open.
+
+## The bag, and skills (said on 2026-12-29)
+
+- A bag that can be opened: things, money and the like in it. Until then money shows only where it matters (the toll gate, and when some is found).
+- Skills belong there too, later.

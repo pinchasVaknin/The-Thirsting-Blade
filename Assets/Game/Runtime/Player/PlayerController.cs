@@ -86,6 +86,18 @@ namespace Game
         }
 
         public bool Labours => _labour != null;
+        /// <summary>He is getting over something; null otherwise.</summary>
+        public Vault Vaults => _labour as Vault;
+        /// <summary>He goes stooped and quietly.</summary>
+        public bool Stoops { get; private set; }
+        private const float StoopSpeed = 1.2f;
+
+        /// <summary>Something before him that he can get over, when nobody fights him.</summary>
+        public bool MayVault(out Ledge ledge)
+        {
+            ledge = default;
+            return !Labours && !Works && !_picking.Going && !_sitting.Going && !Rides && _self.Target == null && _self.Fighter.CanAct && Partner == null && !StandsStill && Ledge.Find(transform.position, transform.forward, out ledge);
+        }
         private ILabour _labour;
         /// <summary>He is asked to go somewhere else while he labours.</summary>
         public bool WantsAway { get; private set; }
@@ -159,6 +171,9 @@ namespace Game
                 return;
             }
 
+            if (intent.Stoop && _self.Target == null) Stoops = !Stoops;
+            if (_self.Target != null || Labours || Works || Rides || _sitting.Going || Partner != null || intent.Run && intent.Move.sqrMagnitude > .1f) Stoops = false;
+            _body.Stoops = Stoops;
             if (Labours)
             {
                 WantsAway = intent.Move.sqrMagnitude > .1f || intent.Dodge;
@@ -193,6 +208,7 @@ namespace Game
                 if (Partner != null) _self.Motor.Face(Vector3.ProjectOnPlane(Partner.position - transform.position, Vector3.up)); // it may have ended with this key
                 return;
             }
+            if (intent.Dodge && MayVault(out Ledge ledge) && Begin(new Vault(this, cameraRig, ledge))) { _labour.Goes(Time.deltaTime); return; }
             HandleSword(intent, fighter);
             HandleMovement(intent, fighter);
         }
@@ -286,7 +302,7 @@ namespace Game
 
             if (intent.Kick && fighter.TryKick()) _self.Motor.Push(transform.forward * KickStep);
 
-            float speed = _self.Target != null && !intent.Run ? body.duelSpeed : intent.Run ? body.runSpeed : body.walkSpeed;
+            float speed = _self.Target != null && !intent.Run ? body.duelSpeed : intent.Run ? body.runSpeed : Stoops ? StoopSpeed : body.walkSpeed;
             _self.Motor.Move(move * (speed * Footing(fighter.State)));
             if (_self.Target != null) _self.Motor.Face(toTarget);
             else if (move.sqrMagnitude > .01f) _self.Motor.Face(move);

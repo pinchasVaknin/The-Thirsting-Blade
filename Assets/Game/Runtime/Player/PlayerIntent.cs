@@ -22,6 +22,8 @@ namespace Game
         /// <summary>The same key is kept down.</summary>
         public bool HoldsTalk;
         public bool Skip;
+        /// <summary>Begins or ends going stooped.</summary>
+        public bool Stoop;
     }
 
     public interface IPlayerIntentSource

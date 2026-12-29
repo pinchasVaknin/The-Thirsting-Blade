@@ -41,7 +41,7 @@ namespace Game
                 Vector3 upper = Vector3.Slerp(wasUpper.normalized, (elbow - shoulder).normalized, weight), lower = Vector3.Slerp(wasLower.normalized, (wrist - elbow).normalized, weight);
                 _arm.Hang(facing, inverse * upper, inverse * lower, Mathf.Lerp(.4f, curl, weight));
             }
-            if (hand.Flat > 0f) LayFlat(facing, hand.Flat * weight);
+            if (hand.Flat > 0f) LayFlat(facing * Quaternion.Euler(90f * hand.Pressed, 0f, 0f), hand.Flat * weight);
             if (hand.Palm == 0f) return;
             _lower.rotation = Quaternion.AngleAxis(hand.Palm * weight * _turn, _hand.position - _lower.position) * _lower.rotation;
             _joints.Limit(_forearm);
