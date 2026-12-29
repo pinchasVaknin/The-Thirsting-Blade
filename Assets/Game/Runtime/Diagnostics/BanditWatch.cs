@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>"-banditcheck folder": fights the band by itself, ties two, kills one, robs them, and photographs it. FAILED must be 0 in bandits.txt.</summary>
+    /// <summary>"-banditcheck folder": fights the band at the overturned cart (<see cref="RoadTrap"/>) without the film before it, ties two, kills one, robs them, and photographs it. FAILED must be 0 in bandits.txt.</summary>
     public sealed class BanditWatch : MonoBehaviour, IPlayerIntentSource
     {
         private const float Step = 1f / 60f, LongestFight = 130f;
@@ -41,6 +41,9 @@ namespace Game
             int at = Array.IndexOf(args, "-banditcheck");
             if (at < 0 || at + 1 >= args.Length) { enabled = false; return; }
             _folder = args[at + 1];
+            (Vector3 from, Quaternion way) = RoadTrap.Before(48f);
+            player.transform.SetPositionAndRotation(from + Vector3.up * 40f, way);
+            FindFirstObjectByType<GameSession>().WakeAt(from + Vector3.up * 40f, way); // it has looked already where he stands
             Directory.CreateDirectory(_folder);
             Application.logMessageReceived += (message, stack, type) => { if (type != LogType.Log && type != LogType.Warning && ++_errors < 10) _log.AppendLine(message + "\n" + stack); };
             StartCoroutine(Watch());
@@ -55,8 +58,9 @@ namespace Game
         private IEnumerator Watch()
         {
             float began = Time.realtimeSinceStartup;
-            while (!ambush.Ready && Time.realtimeSinceStartup - began < 40f) yield return null;
-            if (!ambush.Ready) { Check(false, "they are there"); End(); yield break; }
+            var trap = FindFirstObjectByType<RoadTrap>();
+            while (!trap.Ready && Time.realtimeSinceStartup - began < 40f) yield return null;
+            if (!trap.Ready) { Check(false, "they are there"); End(); yield break; }
             _self = player.GetComponent<Combatant>();
             _body = player.GetComponent<SwordAnimator>();
             _rig = FindFirstObjectByType<CameraRig>();
@@ -69,7 +73,11 @@ namespace Game
             Arrow.Slowed += (one, aside) => { _slow.Add(Time.time); _slowed = one; _slowedHit = false; _log.AppendLine($"       {Time.time:0.0} time runs slowly for an arrow, {aside:0} degrees aside of where he looks"); if (aside > LastMoment.Sees) Check(false, "only for an arrow he sees"); };
             Arrow.Ended += (who, aside) => { if (who == _self) _log.AppendLine($"       {Time.time:0.0} an arrow {(aside ? "is turned aside" : "hits him")}, {Vector3.Angle(_self.transform.forward, Vector3.ProjectOnPlane(ambush.Men[2].transform.position - _self.transform.position, Vector3.up)):0} degrees aside, {(_slowed != null ? "slowly" : "no slow moment")}"); if (_slowed != null && !_slowed.Flies) { _slowedHit = who == _self && !aside; _slowed = null; } _arrows++; if (who == _self) { if (aside) _turned++; else _hits++; } else if (who != null) _comrades++; };
             Combatant.BladeContact += (from, to, outcome, point) => { string blow = $"{(from == _self ? "Ren" : "they")} {outcome}"; _blows.TryGetValue(blow, out int n); _blows[blow] = n + 1; if (from.Definition.faction == Faction.Bandit && to.Definition.faction == Faction.Bandit) _friendly++; };
+            hud.FadeIn();
+            Put(RoadTrap.Feet(RoadTrap.Before(15f).At), trap.Cast.Place);
+            trap.StandReady();
             yield return Pass(2f);
+            Check(Vector3.Distance(_self.transform.position, RoadTrap.Feet(_self.transform.position)) < .3f, "he stands on the road");
             Shoot("before");
             bool only = Array.IndexOf(Environment.GetCommandLineArgs(), "-fight") >= 0;
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-afterwards") >= 0)

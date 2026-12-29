@@ -66,7 +66,7 @@ namespace Game
         }
 
         /// <summary>Tools that begin on the road, where no story opens it.</summary>
-        private static bool ByItself => Asked("-roadcheck") || Asked("-forest") && !Asked("-costs") && !Asked("-pictures") && !ForestWatch.Measures;
+        private static bool ByItself => Asked("-roadcheck") || Asked("-banditcheck") || Asked("-forest") && !Asked("-costs") && !Asked("-pictures") && !ForestWatch.Measures;
         private static bool Asked(string what) => Array.IndexOf(Environment.GetCommandLineArgs(), what) >= 0;
 
         private void Awake()
@@ -77,7 +77,7 @@ namespace Game
             _gate = GetComponent<TollGate>();
         }
 
-        private void Start() { if (ByItself && !Ambush.Asked) Open(null, Asked("-left") ? "TlD:60:1:12" : "", null); }
+        private void Start() { if (ByItself) Open(null, Asked("-left") ? "TlD:60:1:12" : "", null); }
 
         /// <summary>From now on it waits for him.</summary>
         /// <param name="thirst">How the sword drinks; null when nobody has seen to it yet.</param>
@@ -317,6 +317,14 @@ namespace Game
             ambush.Lurks = false;
             _body.Wields = null;
             player.KeepsSword = false;
+        }
+
+        /// <summary>For the tool that looks at the fight alone: the three stand there, as after a defeat.</summary>
+        public void StandReady()
+        {
+            _trap.Lifts();
+            BrokenOff();
+            foreach (Bandit one in ambush.Men) one.Again();
         }
 
         private void Remember()

@@ -91,8 +91,8 @@ namespace Game.EditorTools
             Paths.Wire(practice, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("talk", talk), ("cameraRig", rig), ("wooden", Props.Load("Bokken")), ("learned", PrefabSetup.Sound("opened")));
             Paths.Wire(systems.AddComponent<PracticeWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("practice", practice), ("talk", talk), ("hud", hud));
             var ambush = systems.AddComponent<Ambush>();
-            Paths.Wire(ambush, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("menu", menu),
-                ("cart", Props.Load("Cart")), ("bow", Props.Load("BowAndQuiver")), ("ropeTurn", Props.Load("RopeTurn")), ("ropeKnot", Props.Load("RopeKnot")),
+            Paths.Wire(ambush, ("player", player.GetComponent<PlayerController>()), ("session", session), ("talk", talk), ("hud", hud),
+                ("bow", Props.Load("BowAndQuiver")), ("ropeTurn", Props.Load("RopeTurn")), ("ropeKnot", Props.Load("RopeKnot")),
                 ("men", new Object[] { Props.Load("BanditYoung"), Props.Load("BanditOld"), Props.Load("BanditBoss") }), ("pulls", PrefabSetup.Sound("wood_creak")), ("drip", PrefabSetup.Sound("drip")), ("bloodRises", PrefabSetup.Sound("blood_rises")), ("heartbeat", PrefabSetup.Sound("heartbeat")),
                 ("crack", ArtSetup.Material("crack")), ("wetBlood", ArtSetup.Material("wet_blood")));
             Paths.Wire(systems.AddComponent<BanditWatch>(), ("player", player.GetComponent<PlayerController>()), ("ambush", ambush), ("talk", talk), ("hud", hud));
@@ -102,7 +102,7 @@ namespace Game.EditorTools
                 ("heartbeat", PrefabSetup.Sound("heartbeat")), ("wakes", PrefabSetup.Sound("sword_wakes")), ("pluck", PrefabSetup.Sound("pluck")), ("lockOpens", PrefabSetup.Sound("lock_opens")), ("cageOpens", PrefabSetup.Sound("cage_opens")),
                 ("drip", PrefabSetup.Sound("drip")), ("bloodRises", PrefabSetup.Sound("blood_rises")), ("steelBreaks", PrefabSetup.Sound("steel_breaks")));
             var pair = systems.AddComponent<Ambush>();
-            Paths.Wire(pair, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("menu", menu), ("ropeTurn", Props.Load("RopeTurn")), ("ropeKnot", Props.Load("RopeKnot")),
+            Paths.Wire(pair, ("player", player.GetComponent<PlayerController>()), ("session", session), ("talk", talk), ("hud", hud), ("ropeTurn", Props.Load("RopeTurn")), ("ropeKnot", Props.Load("RopeKnot")),
                 ("men", new Object[] { Props.Load("GuardOld"), Props.Load("GuardYoung") }), ("coins", new[] { 11, 7 }), ("ties", "E  Tie him to the wall"), ("pulls", PrefabSetup.Sound("wood_creak")), ("drip", PrefabSetup.Sound("drip")), ("bloodRises", PrefabSetup.Sound("blood_rises")), ("heartbeat", PrefabSetup.Sound("heartbeat")),
                 ("crack", ArtSetup.Material("crack")), ("wetBlood", ArtSetup.Material("wet_blood")));
             var gate = systems.AddComponent<TollGate>();

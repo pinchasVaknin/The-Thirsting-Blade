@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using Game.Core;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace Game
 {
@@ -17,23 +16,14 @@ namespace Game
         private const int Arrows = 12;
 
         [SerializeField] private PlayerController player;
-        [SerializeField] private RegionStreamer streamer;
         [SerializeField] private GameSession session;
         [SerializeField] private TalkDirector talk;
         [SerializeField] private Hud hud;
-        [SerializeField] private Menu menu;
-        [SerializeField, Tooltip("The bow is for the last of them, who leads; without one nobody does.")] private GameObject cart, bow, ropeTurn, ropeKnot;
+        [SerializeField, Tooltip("The bow is for the last of them, who leads; without one nobody does.")] private GameObject bow, ropeTurn, ropeKnot;
         [SerializeField] private GameObject[] men;
         [SerializeField] private AudioClip pulls, drip, bloodRises, heartbeat;
         [SerializeField] private Material crack, wetBlood;
 
-        // Where they sit, seen from the cart: against the one wheel, against the other, against the side of the bed.
-        private static readonly Vector3[] Seats = { new Vector3(.97f, 0f, -.25f), new Vector3(-.97f, 0f, -.25f), new Vector3(.86f, 0f, .66f) };
-        private static readonly float[] SeatYaws = { 90f, -90f, 90f };
-        // Where they stand when he comes, and where he comes from.
-        private static readonly Vector3[] Stands = { new Vector3(-1.5f, 0f, -.4f), new Vector3(1.6f, 0f, .2f), new Vector3(.5f, 0f, 4.4f) };
-        private static readonly Vector3 CartAt = new Vector3(-3.6f, 0f, 3.6f), Comes = new Vector3(0f, 0f, -12.5f);
-        private const float CartYaw = 25f;
         [SerializeField, Tooltip("What each of them has on him, mon.")] private int[] coins = { 14, 9, 46 };
         [SerializeField] private string ties = "E  Tie him to the cart";
 
@@ -79,9 +69,6 @@ namespace Game
             public Vector3[] Lie, LieWays;
         }
 
-        /// <summary>"-bandits": the trial in the clearing, without the story.</summary>
-        public static bool Asked => Array.Exists(Environment.GetCommandLineArgs(), a => a == "-bandits" || a == "-banditcheck");
-
         private void Awake()
         {
             _tying.Round += n => { if (n <= Core.Tying.Turns) _ropes[Index(_tied), n - 1].gameObject.SetActive(true); };
@@ -93,40 +80,12 @@ namespace Game
             };
             _men = new Bandit[men.Length];
             _ropes = new Transform[men.Length, Core.Tying.Turns + 1];
-            if (Asked && Led) StartCoroutine(Prepare());
         }
 
         private int Index(Bandit one) => Array.IndexOf(_men, one);
 
         private static Vector3 Ground(Vector3 at) =>
             Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 9f, Layers.Scenery, QueryTriggerInteraction.Ignore) ? hit.point : at;
-
-        private IEnumerator Prepare()
-        {
-            while (!streamer.Ready || !player.isActiveAndEnabled) yield return null;
-            _self = player.GetComponent<Combatant>();
-            _body = player.GetComponent<SwordAnimator>();
-            _size = player.GetComponentInChildren<Animator>().transform.lossyScale.y;
-            foreach (EnemyController other in FindObjectsByType<EnemyController>(FindObjectsSortMode.None)) other.gameObject.SetActive(false);
-            Vector3 middle = StoryPlace.Find("EmptyClearing").transform.position;
-
-            Vector3[] stands = Array.ConvertAll(Stands, s => Ground(middle + s));
-            Vector3 comes = Ground(middle + Comes);
-            Quaternion way = Quaternion.Euler(0f, CartYaw, 0f);
-            Vector3 cartAt = Ground(middle + CartAt);
-            Vector3[] seats = Array.ConvertAll(Seats, s => Ground(cartAt + way * s));
-            Transform stands_ = Instantiate(cart, cartAt, way).transform;
-            var hole = stands_.gameObject.AddComponent<NavMeshObstacle>();
-            (hole.shape, hole.center, hole.size, hole.carving) = (NavMeshObstacleShape.Box, new Vector3(0f, .5f, .4f), new Vector3(1.4f, 1f, 3.4f), true);
-
-            Quaternion looks = Quaternion.LookRotation(Vector3.ProjectOnPlane(middle - comes, Vector3.up));
-            session.WakeAt(comes, looks);
-            _self.Motor.Teleport(comes + Vector3.up * .04f, looks);
-            FindFirstObjectByType<CameraRig>().LookAlong(looks.eulerAngles.y);
-            var site = new Site { Cart = stands_, Stands = stands, Seats = seats, Ways = Array.ConvertAll(stands, s => Quaternion.LookRotation(Vector3.ProjectOnPlane(comes - s, Vector3.up))), SeatWays = Array.ConvertAll(SeatYaws, yaw => way * Quaternion.Euler(0f, yaw, 0f)) };
-            yield return Set(site, WakesSword(), null);
-            menu.MayPause = true;
-        }
 
         /// <summary>As it is after the first chapter: the sword has woken. For whoever tries something without the story.</summary>
         public SwordThirst WakesSword()
@@ -189,7 +148,7 @@ namespace Game
         /// <summary>He was beaten and wakes up: they stand there as before.</summary>
         private void Again()
         {
-            if (IsOver && !Asked) return; // it is over for good; what beat him now was somebody else
+            if (IsOver) return; // it is over for good; what beat him now was somebody else
             _band.Begin();
             (_begun, _toTie, _tied) = (false, null, null);
             Thirst.Clean();

@@ -154,7 +154,7 @@ namespace Game
 
             Fighter me = player.Fighter;
             _life.Tick(dt, me, Corruption, away);
-            _help.enabled = Saved.Help && !Quiet && !Film && !GameTime.Paused && player.Target == null && _speech.text.Length == 0; // the words of people come first
+            _help.enabled = Saved.Help && !Quiet && !Film && !GameTime.Paused && player.Target == null && _speech.text.Length == 0 && _offer.text.Length < 40; // the words of people come first, and a long offer reaches into it
             float hurt = 1f - me.Health.Fraction;
             if (hurt > _pain + .01f) _pain = Mathf.Min(1f, hurt + .45f);
             _pain = Mathf.MoveTowards(_pain, hurt, dt * .6f);
