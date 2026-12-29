@@ -382,6 +382,7 @@ namespace Game
             _met += dt;
             SwordPose goal = DrawsInto ?? Evaluate(fighter);
             if (_drawn < 1f) { goal = _draw.Sweep(_drawn, goal); stiffness = 26f; follows = false; }
+            else if (DrawsInto.HasValue) follows = false; // it is led, frame by frame
             if (_wielded && _drawn >= 1f) { goal = Wields.Value; follows = false; stiffness = 9f; }
             _motion.Move(goal, entered || follows || wasInside, stiffness, dt);
             _pose = _motion.Value;

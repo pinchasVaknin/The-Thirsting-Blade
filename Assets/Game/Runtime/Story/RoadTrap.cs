@@ -6,15 +6,18 @@ using UnityEngine.AI;
 namespace Game
 {
     /// <summary>
-    /// The overturned cart on the high road (<see cref="CartTrap"/>): puts it and the three men there while Ren is far away, lets the man under it call, begins the film (<see cref="CartSnare"/>),
+    /// The overturned cart on the high road (<see cref="CartTrap"/>): puts it and the three men there while Ren is far away, lets the man under it call, begins the film (<see cref="CartSnare"/>, or <see cref="RoadBlock"/> when he goes on without helping),
     /// the talk and the fight, which is that of <see cref="Ambush"/>, and remembers what has become of everybody.
+    /// Until a film begins nobody can be found: the leader is not in the world at all, and no blade or foot reaches the two under the cart.
     /// </summary>
     [DefaultExecutionOrder(-5)] // after the player has moved, before the men think
     public sealed class RoadTrap : MonoBehaviour
     {
         /// <summary>Metres from the cart: it is set up, or awake again; it sleeps. The land under it is there from much further on.</summary>
         private const float Wakes = 150f, Sleeps = 185f;
-        private const float Reach = 1.15f, Waits = 21f, Yaw = 25f, Springs = 2.5f;
+        private const float Reach = 1.15f, Yaw = 25f;
+        /// <summary>So near the cart the sword stays in its scabbard: he comes to help.</summary>
+        private const float Calm = 7f;
 
         [SerializeField] private PlayerController player;
         [SerializeField] private RegionStreamer streamer;
@@ -29,7 +32,8 @@ namespace Game
 
         private CartTrap _trap;
         private CartSnare.Cast _cast;
-        private CartSnare _snare;
+        private IRoadFilm _film;
+        private Horsemanship _horsemanship;
         private SwordThirst _thirst;
         private Action<string> _keeps;
         private Combatant _self;
@@ -37,12 +41,13 @@ namespace Game
         private Transform _all;
         private Vector3 _middle, _place;
         private Quaternion _way;
-        private float _along, _look, _springs = -1f, _angle, _dropped, _sinceDrop, _creptOld, _creptYoung;
+        private float _along, _look;
         private int _shouts;
-        private bool _shoots;
+        private bool _calm;
 
         public CartTrap Trap => _trap;
-        public CartSnare Snare_ => _snare;
+        public CartSnare Snare_ => _film as CartSnare;
+        public RoadBlock Block => _film as RoadBlock;
         public CartSnare.Cast Cast => _cast;
         public Ambush Band => ambush;
         /// <summary>It lies there and everybody is in his place.</summary>
@@ -65,6 +70,7 @@ namespace Game
         {
             _self = player.GetComponent<Combatant>();
             _body = player.GetComponent<SwordAnimator>();
+            _horsemanship = FindFirstObjectByType<Horsemanship>();
         }
 
         private void Start() { if (ByItself && !Ambush.Asked) Open(null, Asked("-left") ? "TlD:60:1:12" : "", null); }
@@ -86,7 +92,7 @@ namespace Game
             if (_trap.Stage == TrapStage.Over) CutCheek();
         }
 
-        private void OnDestroy() { if (_snare != null) _snare.GivesBack(); }
+        private void OnDestroy() { if (_film != null) _film.GivesBack(); }
 
         // ------------------------------------------------ setting it up
         private static bool Ground(Vector3 at, out Vector3 point)
@@ -111,26 +117,28 @@ namespace Game
             if (_thirst == null) _thirst = ambush.WakesSword();
 
             yield return null;
-            var cast = new CartSnare.Cast { Player = player, Rig = cameraRig, Hud = hud, Says = (who, words) => { if (words.Length > 0) talk.Murmur(words, who); else hud.Say("", ""); }, Cart = turned, Place = _place, Way = _way, Cut = () => WearsCheek(grazedCheek), Bleeds = CutCheek, Creaks = creaks, Knocks = knocks, Thuds = thuds, Rings = rings, Grazes = grazes };
+            var cast = new CartSnare.Cast { Player = player, Rig = cameraRig, Hud = hud, Says = (who, words) => { if (words.Length > 0) talk.Murmur(words, who); else hud.Say("", ""); }, Cart = turned, Place = _place, Way = _way, Appears = Appears, Cut = () => WearsCheek(grazedCheek), Bleeds = CutCheek, Creaks = creaks, Knocks = knocks, Thuds = thuds, Rings = rings, Grazes = grazes };
             Vector3 stand = cast.At(0f, -CartSnare.StandsAt), comes = _way * Quaternion.Euler(0f, CartSnare.From, 0f) * Vector3.forward;
             // The leader last. Beaten they sit against the near edge, tied to the beams of the bed, and at the end of it.
             Vector3[] stands = { cast.At(CartSnare.YoungStands.x, CartSnare.YoungStands.y), cast.At(CartSnare.OldStands.x, CartSnare.OldStands.y), stand + comes * CartSnare.TalksAt };
+            Vector3[] lie = { cast.At(1.9f, -3.9f), cast.At(-3.1f, -2.4f), stand + comes * 4.6f };
+            bool over = _trap.Stage == TrapStage.Over;
             ambush.Lurks = true;
+            turned.rotation = _way * Quaternion.Euler(over ? 0f : Snare.Pinned, 0f, 0f);
             yield return ambush.Set(new Ambush.Site
             {
                 Cart = turned, Stands = stands, Ways = Array.ConvertAll(stands, s => Quaternion.LookRotation(Before(12f).At - new Vector3(s.x, 0f, s.z))),
-                Seats = new[] { cast.At(.90f, -1.72f), cast.At(-1.00f, -1.72f), cast.At(-1.63f, -.62f) }, SeatWays = new[] { cast.Looks(180f), cast.Looks(180f), cast.Looks(-90f) }
+                Seats = new[] { cast.At(.90f, -1.72f), cast.At(-1.00f, -1.72f), cast.At(-1.63f, -.62f) }, SeatWays = new[] { cast.Looks(180f), cast.Looks(180f), cast.Looks(-90f) },
+                Was = over ? _trap : null, Lie = lie, LieWays = Array.ConvertAll(lie, s => Vector3.ProjectOnPlane(s - stand, Vector3.up).normalized),
+                Placed = i =>
+                {
+                    if (i == 0) cast.Young = ambush.Men[0]; else if (i == 1) cast.Old = ambush.Men[1]; else (cast.Leader, cast.Bow) = (ambush.Men[2], ambush.Bow);
+                    if (over) return;
+                    if (i == 2) { ambush.Men[2].gameObject.SetActive(false); ambush.Bow.gameObject.SetActive(false); }
+                    else LiesUnder(cast, i, 0f);
+                }
             }, _thirst, _all);
-            (cast.Young, cast.Old, cast.Leader, cast.Bow) = (ambush.Men[0], ambush.Men[1], ambush.Men[2], ambush.Bow);
             cast.Arrow = SplitArrow.Make(half, _all);
-            if (_trap.Stage == TrapStage.Over)
-            {
-                Vector3[] lie = { cast.At(1.9f, -3.9f), cast.At(-3.1f, -2.4f), stand + comes * 4.6f };
-                ambush.WasLeft(_trap, lie, Array.ConvertAll(lie, s => Vector3.ProjectOnPlane(s - stand, Vector3.up).normalized));
-                _cast = cast;
-                yield break;
-            }
-            _angle = Snare.Pinned;
             _cast = cast;
         }
 
@@ -151,22 +159,23 @@ namespace Game
             if (_all.gameObject.activeSelf == sleeps) _all.gameObject.SetActive(!sleeps);
             if (sleeps || GameTime.Paused || Time.deltaTime <= 0f) return;
 
-            if (_snare != null)
+            Peace(_film == null && _trap.MayLift && far < Calm);
+            if (_film != null)
             {
-                talk.OfferAside(this, _snare.Shot.Length > 0 && !_snare.IsOver ? "Hold E  Skip" : "");
+                talk.OfferAside(this, _film.Shot.Length > 0 && !_film.IsOver ? "Hold E  Skip" : "");
+                if (_film is RoadBlock block) block.Goes(Time.deltaTime);
                 return;
             }
-            if (_springs >= 0f) Spring(Time.deltaTime);
-            else if (_trap.MayLift) Lie(here);
-            if (_trap.Stage == TrapStage.Waits && !_trap.Sprung)
+            if (_trap.MayLift)
             {
-                CedarRoad.Distance(here.x, here.z, out _along);
-                switch (_trap.Tick(Time.deltaTime, far, _along - CedarRoad.Overturned.Along, _self.SwordDrawn, player.Rides))
+                Lie(here);
+                float aside = CedarRoad.Distance(here.x, here.z, out _along);
+                switch (_trap.Tick(Time.deltaTime, far, _along - CedarRoad.Overturned.Along, aside))
                 {
                     case TrapCall.Shouts: if (!talk.Busy) talk.Murmur(RoadWords.Shouts[_shouts++ % RoadWords.Shouts.Length], RoadWords.Old); break;
                     case TrapCall.Explains: talk.Murmur(RoadWords.Explains, RoadWords.Old); break;
-                    case TrapCall.SeesSword: Begins(RoadWords.SeesSword, false); break;
-                    case TrapCall.LetsGoPast: Begins(RoadWords.LetsGoPast, true); break;
+                    case TrapCall.CallsAfter: talk.Murmur(RoadWords.CallsAfter, RoadWords.Old); break;
+                    case TrapCall.LetsGoPast: Stop(); return;
                 }
             }
             bool may = _trap.MayLift && !player.Rides && !player.Labours && !player.Works && _self.Target == null && Flat(here - _cast.At(0f, -CartSnare.StandsAt - .2f)) < Reach;
@@ -174,35 +183,84 @@ namespace Game
             if ((_look += Time.deltaTime) > .4f) { _look = 0f; Remember(); }
         }
 
+        /// <summary>While something is shown and said the horse stays where it was put.</summary>
+        private static void HorseWaits(bool waits) { if (Steed.Here != null) Steed.Here.Waits = waits; }
+
+        /// <summary>He comes to help: the sword stays where it is, and nobody is cut in two who lies under a cart.</summary>
+        private void Peace(bool calm)
+        {
+            if (_calm == calm) return;
+            _calm = calm;
+            player.MayDraw = !calm;
+        }
+
         private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
-        /// <summary>One under the cart, his head and arms outside; the other one deeper in the dark, behind the mat.</summary>
         private void Lie(Vector3 here)
         {
-            float near = 1f - Mathf.InverseLerp(6f, 26f, Flat(here - _place)), t = Time.time;
-            if (!_cast.Leader.Plays)
-            {
-                foreach (Bandit one in ambush.Men) one.Plays = true;
-                Vector3 comes = _way * Quaternion.Euler(0f, CartSnare.From, 0f) * Vector3.forward;
-                _cast.Leader.Lays(default, 0f, Feet(_cast.At(0f, -CartSnare.StandsAt) + comes * Waits), Quaternion.LookRotation(-comes));
-            }
-            Vector2 a = CartSnare.OldLies, b = CartSnare.YoungLies;
-            _cast.Old.Body.Hidden = _cast.Young.Body.Hidden = true;
-            _cast.Old.Lays(Posture.Pinned(near * (.55f + .45f * Mathf.Sin(t * 2.4f)), Mathf.Sin(t * 3f)), 1f, _cast.At(a.x, a.y), _cast.Looks(180f));
-            _cast.Young.Lays(Posture.Pinned(0f, 0f), 1f, _cast.At(b.x, b.y), _cast.Looks(CartSnare.YoungLooks));
-            _cast.Cart.rotation = _way * Quaternion.Euler(_angle + .12f * Mathf.Sin(t * 3f), 0f, 0f);
+            float near = 1f - Mathf.InverseLerp(6f, 26f, Flat(here - _place));
+            LiesUnder(_cast, 0, near);
+            LiesUnder(_cast, 1, near);
+            _cast.Cart.rotation = _way * Quaternion.Euler(Snare.Pinned + .12f * Mathf.Sin(Time.time * 3f), 0f, 0f);
+        }
+
+        /// <summary>The older one with his head and arms outside; the younger one, who is 0, deeper in the dark behind the mat.</summary>
+        private void LiesUnder(CartSnare.Cast cast, int man, float near)
+        {
+            Bandit one = ambush.Men[man];
+            float t = Time.time;
+            one.Plays = true;
+            one.Self.enabled = false; // no blade and no foot finds him
+            one.Body.Hidden = true;
+            Vector2 at = man == 0 ? CartSnare.YoungLies : CartSnare.OldLies;
+            one.Lays(man == 0 ? Posture.Pinned(0f, 0f) : Posture.Pinned(near * (.55f + .45f * Mathf.Sin(t * 2.4f)), Mathf.Sin(t * 3f)), 1f, cast.At(at.x, at.y), cast.Looks(man == 0 ? CartSnare.YoungLooks : CartSnare.OldLooks));
+        }
+
+        /// <summary>From now on the leader is in the world: behind a tree, or wherever he is wanted.</summary>
+        private void Appears(Vector3 at, Quaternion way)
+        {
+            Bandit leader = ambush.Men[2];
+            leader.gameObject.SetActive(true);
+            ambush.Bow.gameObject.SetActive(true);
+            leader.Plays = true;
+            leader.Lays(default, 0f, at, way);
+        }
+
+        /// <summary>The two can be fought.</summary>
+        private void CanBeFought()
+        {
+            Peace(false);
+            foreach (Bandit one in ambush.Men) one.Self.enabled = true;
         }
 
         // ------------------------------------------------ he helps
         private void Lift()
         {
             if (!talk.IsAsideOf(this) || !_trap.MayLift) return;
-            _snare = new CartSnare(_cast);
-            if (!player.Begin(_snare)) { _snare = null; return; }
+            Peace(false);
+            var snare = new CartSnare(_cast);
+            if (!player.Begin(snare)) return;
+            _film = snare;
+            HorseWaits(true);
+            CanBeFought();
             talk.OfferAside(this, "");
             _trap.Lifts();
-            _snare.Over += Demand;
+            snare.Over += () => Demand(RoadWords.Demand());
             WakeHere();
+        }
+
+        /// <summary>He goes on without helping.</summary>
+        private void Stop()
+        {
+            talk.OfferAside(this, "");
+            CanBeFought();
+            WakeHere();
+            _cast.Cart.rotation = _way;
+            Ride ride = _horsemanship.Riding;
+            var block = new RoadBlock(_cast, ride != null && !ride.IsOver ? ride : null, _along > CedarRoad.Overturned.Along ? 1 : -1);
+            block.Over += () => Demand(RoadWords.Stopped());
+            _film = block;
+            HorseWaits(true);
         }
 
         private void WakeHere()
@@ -211,18 +269,20 @@ namespace Game
             session.WakeAt(Feet(at), way);
         }
 
-        private void Demand()
+        private void Demand(Dialogue words)
         {
-            _snare.GivesBack();
+            _film.GivesBack();
             _trap.Talks();
             _cast.Leader.Self.Motor.Face(_self.transform.position - _cast.Leader.transform.position);
-            talk.Play(RoadWords.Demand(), _cast.Leader.transform, Fight);
+            talk.Play(words, _cast.Leader.transform, Fight);
         }
 
         /// <summary>He says no, and his left hand joins the right one.</summary>
         private void Said(Line line)
         {
-            if (_trap.Stage == TrapStage.Talks && line.Who == TalkDirector.Self && line.Words == RoadWords.No) _body.Wields = SwordPoses.Ready;
+            if (_trap.Stage != TrapStage.Talks || line.Who != TalkDirector.Self || line.Words != RoadWords.No) return;
+            _self.SwordDrawn = player.KeepsSword = true;
+            _body.Wields = SwordPoses.Ready;
         }
 
         private void Fight()
@@ -232,78 +292,8 @@ namespace Game
             ambush.Begin();
             _body.Wields = null;
             player.KeepsSword = false;
-            _snare = null;
-        }
-
-        // ------------------------------------------------ he does not
-        /// <summary>They come out by themselves.</summary>
-        private void Begins(string words, bool shoots)
-        {
-            WakeHere();
-            talk.OfferAside(this, "");
-            talk.Murmur(words, RoadWords.Old);
-            (_springs, _shoots, _sinceDrop, _creptOld, _creptYoung) = (0f, shoots, 0f, 0f, 0f);
-            Vector3 stand = _cast.At(0f, -CartSnare.StandsAt), comes = _way * Quaternion.Euler(0f, CartSnare.From, 0f) * Vector3.forward;
-            _cast.Leader.Self.Motor.Face(-comes);
-            _goal = stand + comes * CartSnare.Shoots;
-        }
-        private Vector3 _goal;
-
-        private void Spring(float dt)
-        {
-            _springs += dt;
-            float t = _springs;
-            // The older one heaves it up with his back, and they are out before it falls.
-            _angle = t < 1.6f ? Mathf.Lerp(Snare.Pinned, Snare.Raised, Mathf.SmoothStep(0f, 1f, t / .45f)) : Snare.Falls(Snare.Raised, t - 1.6f);
-            if (t - dt < 1.6f + Snare.Lands(Snare.Raised) && t >= 1.6f + Snare.Lands(Snare.Raised)) AudioSource.PlayClipAtPoint(thuds, _cast.At(0f, -CartSnare.Edge), 1f);
-            _cast.Cart.rotation = _way * Quaternion.Euler(_angle, 0f, 0f);
-            Out(_cast.Old, Mathf.Clamp(t / 1.05f, 0f, 1f) + Mathf.Clamp01((t - 1.05f) / .8f), CartSnare.OldLies, CartSnare.OldRises, CartSnare.OldLooks, ref _creptOld);
-            Out(_cast.Young, Mathf.Clamp(t / 1.35f, 0f, 1f) + Mathf.Clamp01((t - 1.35f) / .8f), CartSnare.YoungLies, CartSnare.YoungRises, CartSnare.YoungLooks, ref _creptYoung);
-            Combatant leader = _cast.Leader.Self;
-            Vector3 left = Vector3.ProjectOnPlane(_goal - leader.transform.position, Vector3.up), him = _self.transform.position - leader.transform.position;
-            if (_shoots)
-            {
-                // Past him, into the road before him: he shall stop.
-                Bow bow = _cast.Bow;
-                bow.Mark = _self;
-                bow.WayIsFree = true;
-                Vector3 side = Vector3.Cross(Vector3.up, him).normalized;
-                bow.AimsAt = _self.transform.position + _self.transform.forward * 3.5f + side * 1.3f;
-                leader.Motor.Move(Vector3.zero);
-                leader.Motor.Face(Quaternion.Euler(0f, Bow.Aside, 0f) * him);
-                if (bow.Cycle.Arrows < _arrows) { _shoots = false; (bow.Mark, bow.AimsAt) = (null, null); }
-            }
-            else
-            {
-                leader.Motor.Move(Vector3.ClampMagnitude(left * 2f, 2.4f));
-                leader.Motor.Face(left.magnitude > .5f ? left : him);
-            }
-            _arrows = _cast.Bow.Cycle.Arrows;
-            if (t < Springs || _shoots && t < 5f) return;
-            _springs = -1f;
-            (_cast.Bow.Mark, _cast.Bow.AimsAt) = (null, null);
-            ambush.Lurks = false;
-            ambush.Begin();
-        }
-        private int _arrows;
-
-        private void Out(Bandit one, float comes, Vector2 lies, Vector2 rises, float looks, ref float crept)
-        {
-            if (comes >= 2f)
-            {
-                if (one.Body.Seated > 0f) one.Lays(default, 0f, _cast.At(rises.x, rises.y), one.transform.rotation);
-                one.Body.Hidden = false;
-                one.Self.Motor.Move(Vector3.zero);
-                one.Self.Motor.Face(_self.transform.position - one.transform.position);
-                one.Self.SwordDrawn = true;
-                return;
-            }
-            Vector3 from = _cast.At(lies.x, lies.y), to = _cast.At(rises.x, rises.y);
-            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(comes));
-            crept = t * Vector3.Distance(from, to);
-            Vector3 place = Vector3.Lerp(from, to, t), him = Vector3.ProjectOnPlane(_self.transform.position - place, Vector3.up).normalized;
-            one.Body.Hidden = comes < 1.15f;
-            one.Lays(Posture.ComesOut(comes, crept), comes < 1.8f ? 1f : Mathf.Max(.01f, 1f - Mathf.InverseLerp(1.8f, 2f, comes)), place, Quaternion.LookRotation(Vector3.Slerp(Vector3.Slerp(_cast.Looks(looks) * Vector3.forward, (to - from).normalized, t * 2f), him, comes - 1f)));
+            _film = null;
+            HorseWaits(false);
         }
 
         // ------------------------------------------------ what becomes of it
@@ -311,13 +301,17 @@ namespace Game
         private void BrokenOff()
         {
             if (_cast == null || _trap.Stage == TrapStage.Over) return;
-            if (_snare != null) { _snare.GivesBack(); _snare = null; }
+            if (_film != null) { _film.GivesBack(); _film = null; }
             _trap.BrokenOff();
-            _springs = -1f;
-            _angle = _trap.Sprung ? 0f : Snare.Pinned;
+            HorseWaits(false);
+            Peace(false);
+            if (!_trap.Sprung) return; // something else has beaten him: they still lie there and wait
+            CanBeFought();
+            Appears(_cast.Leader.transform.position, _cast.Leader.transform.rotation);
             _cast.Cart.rotation = _way;
             foreach (Bandit one in ambush.Men) { one.Plays = false; one.Body.Hidden = false; }
-            ambush.Lurks = !_trap.Sprung;
+            ambush.Lurks = false;
+            _body.Wields = null;
             player.KeepsSword = false;
         }
 

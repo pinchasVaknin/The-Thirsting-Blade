@@ -7,7 +7,7 @@ namespace Game.Tests
     /// <summary>The overturned cart on the high road.</summary>
     public sealed class CartTrapTests
     {
-        private static TrapCall Comes(CartTrap trap, float distance, float beyond, bool armed = false, bool rides = false) => trap.Tick(.1f, distance, beyond, armed, rides);
+        private static TrapCall Comes(CartTrap trap, float distance, float beyond, float aside = 0f) => trap.Tick(.1f, distance, beyond, aside);
 
         [Test]
         public void HeCalls_ThenSaysWhatIsTheMatter_AndDoesNotRepeatItAllTheTime()
@@ -34,24 +34,55 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ADrawnSword_SpringsIt_ButNotFromAHorse()
+        public void WhoStaysNear_WalksRound_OrTurnsBack_IsLeftAlone()
         {
             var trap = new CartTrap();
-            Comes(trap, 12f, -12f, true);
+            for (int round = 0; round < 40; round++)
+                for (float a = 0f; a < 6.28f; a += .1f)
+                {
+                    float far = 2f + round % 20;
+                    Comes(trap, far, -far * (float)System.Math.Cos(a), far * (float)System.Math.Abs(System.Math.Sin(a)));
+                }
+            for (float back = 0f; back < 100f; back += .5f) Comes(trap, back, -back);
             Assert.That(trap.Sprung, Is.False);
-            Comes(trap, 9f, -9f, true, true);
-            Assert.That(trap.Sprung, Is.False);
-            Assert.That(Comes(trap, 9f, -9f, true), Is.EqualTo(TrapCall.SeesSword));
-            Assert.That(trap.Stage, Is.EqualTo(TrapStage.Fights));
+            Assert.That(trap.MayLift);
         }
 
         [Test]
-        public void WhoGoesPast_IsNotLetGo_ButWhoComesFromTheOtherSideIs()
+        public void WhoGoesOnWithoutHelping_IsCalledOnce_ThenStopped_FromEitherSide([Values(-1f, 1f)] float from)
         {
             var trap = new CartTrap();
-            Assert.That(Comes(trap, 30f, 30f), Is.Not.EqualTo(TrapCall.LetsGoPast));
-            Comes(trap, 4f, -2f);
-            Assert.That(Comes(trap, 14f, 14f, false, true), Is.EqualTo(TrapCall.LetsGoPast));
+            int called = 0;
+            TrapCall last = TrapCall.None;
+            float at = 50f;
+            for (; at > -80f && !trap.Sprung; at -= .2f)
+            {
+                last = Comes(trap, System.Math.Abs(at), at * from);
+                if (last == TrapCall.CallsAfter) called++;
+            }
+            Assert.That(last, Is.EqualTo(TrapCall.LetsGoPast));
+            Assert.That(at, Is.EqualTo(-CartTrap.Past).Within(.6f));
+            Assert.That(called, Is.EqualTo(1));
+            Assert.That(trap.Stage, Is.EqualTo(TrapStage.Talks));
+        }
+
+        [Test]
+        public void WhoGoesRoundThroughTheWood_IsStoppedWhereHeComesBackToTheRoad()
+        {
+            var trap = new CartTrap();
+            Comes(trap, 38f, -30f, 25f);
+            for (float at = -30f; at < 70f; at += .5f) Assert.That(Comes(trap, 30f + System.Math.Abs(at), at, 30f), Is.Not.EqualTo(TrapCall.LetsGoPast));
+            Assert.That(Comes(trap, 72f, 71f, 5f), Is.EqualTo(TrapCall.LetsGoPast));
+        }
+
+        [Test]
+        public void WhoWentAway_MayComeFromTheOtherSide()
+        {
+            var trap = new CartTrap();
+            Comes(trap, 30f, -30f);
+            Comes(trap, 65f, -65f);
+            Assert.That(Comes(trap, 35f, 35f), Is.Not.EqualTo(TrapCall.LetsGoPast));
+            Assert.That(trap.Sprung, Is.False);
         }
 
         [Test]
@@ -130,7 +161,17 @@ namespace Game.Tests
 
         [Test]
         public void BothStand_BeforeTheStringIsHeard() =>
-            Assert.That(Snare.Young + Snare.Creeps + Snare.Rises, Is.LessThanOrEqualTo(Snare.Stand + .01f).And.LessThan(Snare.Draws));
+            Assert.That(Snare.Young + Snare.Creeps + Snare.Rises, Is.LessThanOrEqualTo(Snare.Stand + .01f).And.LessThan(Snare.Leader));
+
+        [Test]
+        public void TheCut_IsNeverStill_WhenTheArrowComes()
+        {
+            Assert.That(Snare.Cut(0f), Is.EqualTo(-1f));
+            Assert.That(Snare.Cut(Snare.Flies), Is.EqualTo(0f).Within(.001f));
+            float before = (Snare.Cut(Snare.Flies) - Snare.Cut(Snare.Flies - .004f)) / .004f, after = (Snare.Cut(Snare.Flies + .004f) - Snare.Cut(Snare.Flies)) / .004f;
+            Assert.That(before, Is.GreaterThan(8f));
+            Assert.That(after, Is.EqualTo(before).Within(1.2f), "no jump in speed");
+        }
 
         [Test]
         public void TheDemand_IsAnsweredWithNo()
@@ -139,6 +180,8 @@ namespace Game.Tests
             var said = new System.Collections.Generic.List<Line>();
             while (!talk.Over) said.Add(talk.Next());
             Assert.That(said.Count, Is.EqualTo(6));
+            Dialogue stopped = RoadWords.Stopped();
+            Assert.That(stopped.Next().Who, Is.EqualTo(RoadWords.Leader));
             Assert.That(said[4].Who, Is.EqualTo("Ren"));
             Assert.That(said[4].Words, Is.EqualTo(RoadWords.No));
         }

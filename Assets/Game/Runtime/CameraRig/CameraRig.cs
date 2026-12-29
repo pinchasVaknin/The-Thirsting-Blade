@@ -110,6 +110,23 @@ namespace Game
         /// <summary>Somebody else places the camera, after everything has moved; null goes back to the player.</summary>
         public System.Action<Camera> Director { get; set; }
 
+        /// <summary>For whoever directs the camera: what is further away than x is no longer sharp, and beyond y not at all, metres. Null for the usual picture.</summary>
+        public Vector2? Focus { get; set; }
+        private bool _focused;
+        private UnityEngine.Rendering.Universal.DepthOfField _lens;
+
+        private void Focuses()
+        {
+            if (Director == null) Focus = null;
+            if (!Focus.HasValue && !_focused) return;
+            if (_lens == null) snapshotLook.profile.TryGet(out _lens);
+            _focused = Focus.HasValue;
+            Vector2 wanted = Focus ?? new Vector2(9f, 20f);
+            _lens.gaussianStart.Override(wanted.x);
+            _lens.gaussianEnd.Override(wanted.y);
+            snapshotLook.weight = _focused ? 1f : 0f;
+        }
+
         private Transform _outlook;
 
         /// <summary>Stands at a place and looks over the land, breathing a little; null goes back to the player.</summary>
@@ -152,6 +169,7 @@ namespace Game
             if (InSnapshot) FrameSnapshot();
             else if (Stage != null && Stage.Stands) Stage.Film(view, dt);
             if (Director != null) Director(view);
+            Focuses();
             if (_outlook != null) Behold();
             Shake();
         }

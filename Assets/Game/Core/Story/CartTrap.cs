@@ -6,26 +6,33 @@ namespace Game.Core
     public enum TrapStage { Waits, Lifts, Talks, Fights, Over }
 
     /// <summary>What the man under the cart does now.</summary>
-    public enum TrapCall { None, Shouts, Explains, SeesSword, LetsGoPast }
+    public enum TrapCall { None, Shouts, Explains, CallsAfter, LetsGoPast }
 
     /// <summary>What has become of one of the band.</summary>
     public enum Fate { Stands, Lies, Tied, Dead }
 
     /// <summary>
     /// The trap on the high road: a rice cart lies there on its back, a man under it calls for help. Whoever lifts it has both hands full.
-    /// It can go off sooner: he comes with a drawn sword, or goes past without helping. It is remembered when the game is closed.
+    /// It goes off for two reasons only: he lifts the cart, or he goes on along the road without helping. Whoever stands beside it, walks round it, draws or turns back is left alone.
+    /// It is remembered when the game is closed.
     /// </summary>
     public sealed class CartTrap
     {
-        /// <summary>Metres: so far he is heard, so near he says what is the matter, so near he sees a drawn sword, and so far behind him somebody has gone past who came near.</summary>
-        public const float Heard = 40f, Explains = 9f, Sees = 10f, Near = 16f, Past = 13f;
+        /// <summary>Metres: so far he is heard, and so near he says what is the matter.</summary>
+        public const float Heard = 40f, Explains = 9f;
+        /// <summary>Metres along the road on the far side of the cart: so far on he is called after once more, and so far he has gone past, if he is no further from the road than <see cref="OnRoad"/>.</summary>
+        public const float CallsAfter = 9f, Past = 24f, OnRoad = 14f;
+        /// <summary>So far back on the side he came from he has gone away, and may come again from anywhere.</summary>
+        public const float Gone = 60f;
         public const float ShoutsAgain = 8f;
         public const int Men = 3;
 
         private readonly Fate[] _fates = new Fate[Men];
         private readonly bool[] _searched = new bool[Men];
         private float _since = ShoutsAgain;
-        private bool _explained, _came;
+        private bool _explained, _calledAfter;
+        /// <summary>From which side of the cart he came: -1 up the road, 1 down it, 0 not yet heard.</summary>
+        private int _from;
 
         public TrapStage Stage { get; private set; }
         /// <summary>He knows by now that it is a trap: they do not hide a second time.</summary>
@@ -38,13 +45,17 @@ namespace Game.Core
 
         /// <param name="distance">Metres between Ren and the cart.</param>
         /// <param name="beyond">So many metres he is further along the road than the cart; minus before it.</param>
-        public TrapCall Tick(float dt, float distance, float beyond, bool armed, bool rides)
+        /// <param name="aside">Metres from the middle of the road.</param>
+        public TrapCall Tick(float dt, float distance, float beyond, float aside)
         {
             if (Stage != TrapStage.Waits || Sprung) return TrapCall.None;
             _since += dt;
-            if (distance < Near) _came = true;
-            if (armed && !rides && distance < Sees) { Spring(); return TrapCall.SeesSword; }
-            if (_came && beyond > Past) { Spring(); return TrapCall.LetsGoPast; }
+            if (_from == 0 && distance < Heard) _from = beyond < 0f ? -1 : 1;
+            float past = -beyond * _from; // on the far side of it, seen from where he came
+            if (past < -Gone) (_from, _calledAfter) = (0, false);
+            if (past > Past && aside < OnRoad) { (Stage, Sprung) = (TrapStage.Talks, true); return TrapCall.LetsGoPast; }
+            if (past > CallsAfter && !_calledAfter) { (_calledAfter, _since) = (true, 0f); return TrapCall.CallsAfter; }
+            if (past < 0f) _calledAfter = false;
             if (distance > Heard) return TrapCall.None;
             if (distance < Explains && !_explained) { (_explained, _since) = (true, 0f); return TrapCall.Explains; }
             if (_since < ShoutsAgain) return TrapCall.None;
@@ -58,7 +69,6 @@ namespace Game.Core
         public void Fights() { if (Stage < TrapStage.Fights) (Stage, Sprung) = (TrapStage.Fights, true); }
         /// <summary>Ren was beaten: they stand on the road, and nobody hides.</summary>
         public void BrokenOff() { if (Stage < TrapStage.Over) Stage = TrapStage.Waits; }
-        private void Spring() => (Stage, Sprung) = (TrapStage.Fights, true);
 
         /// <summary>None of them can fight any more.</summary>
         public void IsOver() => (Stage, Sprung) = (TrapStage.Over, true);
@@ -114,8 +124,8 @@ namespace Game.Core
     /// </summary>
     public static class Snare
     {
-        /// <summary>He bends down and has the edge; it moves; it is as high as it goes; the two begin to come out; both stand; the bow is heard.</summary>
-        public const float Grips = .95f, Moves = 1.45f, High = 3.4f, Old = 4.5f, Young = 4.95f, Creeps = 2.0f, Rises = .95f, Stand = 7.9f, Draws = 8.6f;
+        /// <summary>He bends down and has the edge; it moves; it is as high as it goes; the two begin to come out; both stand; a third one steps out from behind a tree; he draws the bow.</summary>
+        public const float Grips = .95f, Moves = 1.45f, High = 3.4f, Old = 4.5f, Young = 4.95f, Creeps = 2.0f, Rises = .95f, Stand = 7.9f, Leader = 9.0f, Draws = 11.3f;
         /// <summary>Degrees the cart is raised: it lies on the back of the man; he lifts it so far.</summary>
         public const float Pinned = 12f, Raised = 33f;
         /// <summary>The arrow: so long it is in the air, so soon he lets go, so soon the hand is at the sword. It is slower than those of a fight.</summary>
@@ -146,6 +156,17 @@ namespace Game.Core
 
         /// <summary>How slowly time goes so long after the string was let go.</summary>
         public static float Pace(float flown) => flown < .16f ? .40f : flown < Flies - .09f ? .27f : flown < Flies - .012f ? .10f : flown < Flies + .075f ? .032f : flown < Flies + .12f ? .12f : 1f;
+
+        /// <summary>The cut against the arrow: -1 drawn back, 0 when they meet, 1 gone through. It is fastest where they meet.</summary>
+        public static float Cut(float flown)
+        {
+            const float takes = .17f;
+            float before = Clamp((flown - Flies + takes) / takes);
+            return flown < Flies ? before * before - 1f : 1f - (float)Math.Exp(-(flown - Flies) * 2f / takes);
+        }
+
+        /// <summary>Degrees the steel trembles from the blow.</summary>
+        public static float Trembles(float flown) => flown < Flies ? 0f : 1.6f * (float)(Math.Sin((flown - Flies) * 260f) * Math.Exp(-(flown - Flies) * 26f));
 
         private static float Clamp(float t) => Math.Max(0f, Math.Min(1f, t));
         private static float Smooth(float t) { t = Clamp(t); return t * t * (3f - 2f * t); }

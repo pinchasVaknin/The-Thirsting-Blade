@@ -48,8 +48,10 @@ namespace Game
         public void HasHorse(Vector3 at, float yaw)
         {
             Steed horse = Horse != null ? Horse : FindFirstObjectByType<Steed>(FindObjectsInactive.Include);
+            horse.transform.SetParent(null, true); // it may still be hidden, with the place of the story it belongs to
+            horse.gameObject.SetActive(true);
             horse.BelongsTo(_self);
-            Horse.Place(at, yaw);
+            horse.Place(at, yaw);
         }
 
         private void Take()
@@ -76,7 +78,8 @@ namespace Game
                 AudioSource.PlayClipAtPoint(whistle, _body.transform.position + Vector3.up * 1.6f * _size, .9f);
                 Horse.Whistled();
             }
-            talk.OfferAside(this, Offer(free));
+            // Whatever else there is to do here comes first: the horse can be mounted anywhere.
+            talk.OfferAside(this, _ride == null && talk.Aside.Length > 0 && !talk.IsAsideOf(this) ? "" : Offer(free));
         }
 
         private string Offer(bool free)

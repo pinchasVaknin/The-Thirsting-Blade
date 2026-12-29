@@ -52,6 +52,17 @@ namespace Game
         public static readonly SwordPose Beheld = Pose(.13f, 1.27f, .37f, -.30f, .94f, .08f, -.80f, -.25f, .5f, 3f);
         /// <summary>The end of a sword drawn upwards: the hand before the right shoulder, the steel upright before the face, its edge to whoever comes. An arrow that meets it there goes to both sides of it.</summary>
         public static readonly SwordPose Parting = OneHanded(Pose(.185f, 1.25f, .44f, -.32f, .93f, .16f, 0f, -.17f, .98f, -8f, -3f));
+        /// <summary>The small cut that splits the arrow, all in the plane in which it flies: -1 drawn back before it, 0 where the steel meets it, 1 gone through.</summary>
+        /// <param name="trembles">Degrees the steel is shaken.</param>
+        public static SwordPose Parts(float cut, float trembles = 0f)
+        {
+            SwordPose pose = Parting;
+            float back = Mathf.Max(0f, -cut), on = Mathf.Max(0f, cut);
+            pose.Rotation = Quaternion.AngleAxis(-30f * back + 15f * on + trembles, new Vector3(.945f, .325f, 0f)) * pose.Rotation;
+            pose.Guard += new Vector3(.01f, -.07f, -.06f) * back + new Vector3(0f, .005f, .045f) * on;
+            (pose.Twist, pose.Lean) = (pose.Twist + 7f * back - 4f * on, pose.Lean - 2f * back + 4f * on);
+            return pose;
+        }
         public static readonly SwordPose Staggered = Pose(.34f, 1.16f, .22f, .72f, .62f, .30f, .3f, -.6f, .7f, 26f, -12f);
 
         /// <summary>Balance lost: the sword hangs away from the body and nothing covers the chest.</summary>

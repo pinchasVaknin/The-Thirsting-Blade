@@ -175,8 +175,12 @@ namespace Game
             if (off.sqrMagnitude > .000001f) transform.position += Vector3.ClampMagnitude(off, 6f * dt);
         }
 
+        /// <summary>The story wants it to stay where it is: it does not follow him.</summary>
+        public bool Waits { get; set; }
+
         private void ByItself(float dt)
         {
+            if (Waits) { Go(0f, 0f, false, dt); return; }
             float danger = Danger(out Vector3 foe);
             Vector3 goal = Mood == HorseMood.Goes ? _flees : Open(), here = transform.position;
             float toHim = Vector3.Distance(here, Mood == HorseMood.Goes ? Master.transform.position : goal);

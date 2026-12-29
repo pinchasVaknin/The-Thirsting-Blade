@@ -68,6 +68,11 @@ namespace Game
             public Transform Cart;
             public Vector3[] Stands, Seats;
             public Quaternion[] Ways, SeatWays;
+            /// <summary>Called in the same frame in which one of them is made, before anybody can see him there.</summary>
+            public Action<int> Placed;
+            /// <summary>It was over on another day: what became of them, where they lie and which way. Null while it is still to come.</summary>
+            public CartTrap Was;
+            public Vector3[] Lie, LieWays;
         }
 
         /// <summary>"-bandits": the trial in the clearing, without the story.</summary>
@@ -139,6 +144,7 @@ namespace Game
             (Cart, Thirst) = (site.Cart, thirst);
             _band = new Band(2);
             _bow = Instantiate(bow, into).GetComponent<Bow>();
+            _bow.gameObject.SetActive(false); // until there is somebody to hold it
             for (int i = 0; i < 3; i++)
             {
                 _men[i] = Instantiate(men[i], site.Stands[i], site.Ways[i], into).GetComponent<Bandit>();
@@ -149,6 +155,9 @@ namespace Game
                     _ropes[i, k] = Instantiate(k < Core.Tying.Turns ? ropeTurn : ropeKnot, into).transform;
                     _ropes[i, k].gameObject.SetActive(false);
                 }
+                if (i == 2) _bow.gameObject.SetActive(true);
+                if (site.Was != null) WasLeft(site.Was, i, site.Lie[i], site.LieWays[i]);
+                site.Placed?.Invoke(i);
                 for (int wait = 0; wait < 25; wait++) yield return null;
             }
             session.WokeUp += Again;
@@ -158,14 +167,12 @@ namespace Game
         }
 
         /// <summary>It was over on another day: everybody is as he was left.</summary>
-        public void WasLeft(CartTrap was, Vector3[] lie, Vector3[] ways)
+        private void WasLeft(CartTrap was, int man, Vector3 lies, Vector3 way)
         {
             _begun = true;
-            for (int i = 0; i < 3; i++)
-            {
-                _men[i].WasLeft(was.FateOf(i), was.IsSearched(i), lie[i], ways[i]);
-                if (_men[i].Tied) for (int k = 0; k <= Core.Tying.Turns; k++) _ropes[i, k].gameObject.SetActive(true);
-            }
+            _men[man].WasLeft(was.FateOf(man), was.IsSearched(man), lies, way);
+            if (_men[man].Tied) for (int k = 0; k <= Core.Tying.Turns; k++) _ropes[man, k].gameObject.SetActive(true);
+            if (man < 2) return;
             Pack.TakeCoins(was.Coins);
             if (!was.BowTaken) return;
             _bowTaken = true;

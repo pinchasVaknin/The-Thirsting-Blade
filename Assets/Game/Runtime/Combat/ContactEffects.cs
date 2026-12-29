@@ -20,9 +20,11 @@ namespace Game
 
         private AudioSource[] _voices;
         private int _next;
+        private static ContactEffects _here;
 
         private void Awake()
         {
+            _here = this;
             _voices = new AudioSource[4];
             for (int i = 0; i < _voices.Length; i++)
             {
@@ -102,6 +104,28 @@ namespace Game
             Play(landed ? thud : knock, point, shoved && landed ? .6f : 1f);
             GameTime.HitStop(landed ? .045f : .05f);
             cameraRig.Kick(shoved && landed ? .4f : .28f);
+        }
+
+        /// <summary>The iron point of an arrow on the edge of a sword.</summary>
+        public static void ArrowMeets(Vector3 point, Vector3 back)
+        {
+            if (_here == null) return;
+            // Seen from a hand's breadth: small, or they cover the picture.
+            Fine(_here.sparks, point, back, 34, .0022f, 1.5f, .9f, .22f);
+        }
+
+        /// <summary>Splinters of a shaft.</summary>
+        public static void Splinters(Vector3 point, Vector3 way, int count) { if (_here != null) Fine(_here.straw, point, way, count, .0035f, 1.1f, .7f, .9f); }
+
+        /// <summary>A few drops of blood.</summary>
+        public static void Drops(Vector3 point, Vector3 way, int count) { if (_here != null) Fine(_here.blood, point, way, count, .0045f, 1.4f, .35f, .6f); }
+
+        private static void Fine(ParticleSystem system, Vector3 point, Vector3 way, int count, float size, float speed, float spread, float lives)
+        {
+            system.transform.SetPositionAndRotation(point, Quaternion.identity);
+            bool world = system.main.simulationSpace == ParticleSystemSimulationSpace.World;
+            for (int i = 0; i < count; i++)
+                system.Emit(new ParticleSystem.EmitParams { position = world ? point : Vector3.zero, velocity = (way + Random.insideUnitSphere * spread) * (speed * Random.Range(.4f, 1.3f)), startSize = size * Random.Range(.6f, 1.4f), startLifetime = lives * Random.Range(.5f, 1.2f) }, 1);
         }
 
         private static void Emit(ParticleSystem system, Vector3 point, Vector3 direction, int count)

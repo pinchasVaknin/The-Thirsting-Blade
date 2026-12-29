@@ -5,18 +5,28 @@ namespace Game.Core
     {
         public const string Old = "Man under the cart", Leader = "Leader";
 
-        public static readonly string[] Shouts = { "Help! Is somebody there? Here, under the cart!", "I hear you! Do not go past, I beg you!", "My leg... Somebody!" };
-        public const string Explains = "The wheel came off and she went over on me. The horse ran. Lift her, only a hand's breadth!";
+        public static readonly string[] Shouts = { "Help! Here, under the cart! I can pay!", "I have a purse on me, all of it is yours! Only lift her!", "Do not go past, I beg you! Name your price!" };
+        public const string Explains = "The wheel came off and she went over on me. Lift her a hand's breadth, and my purse is yours!";
         public const string Higher = "Yes... yes, she moves! A little higher!";
         public const string HoldIt = "Good. Now hold her there. With both hands.";
-        public const string SeesSword = "He has seen it. Up, boy!";
-        public const string LetsGoPast = "He is not stopping! Up, both of you!";
+        public const string CallsAfter = "Wait! Where are you going? I said I can pay!";
+
+        /// <summary>To whoever goes past: the leader steps into his way.</summary>
+        public const string FarEnough = "That is far enough.";
 
         public const string No = "No.";
 
-        public static Dialogue Demand() => Dialogue.Of(@"Leader: That arrow was meant for your heart.
+        /// <summary>After the arrow.</summary>
+        public static Dialogue Demand() => Dialogue.Of(@"Leader: I aimed that arrow at your head, and you split it in the air. Nicely done.
 Leader: They told me a boy ran off with the sword. I did not expect whoever stole it to be so well trained.
 Leader: Ten years, I thought, and nobody to teach him... No. You have not spent them sleeping.
+Leader: Give me the sword, and everything else you carry, and you will not die. You come with us as a prisoner.
+Ren: " + No + @"
+Leader: I do not even have to step in. These two under me will deal with you alone.");
+
+        /// <summary>On the road, to whoever did not help.</summary>
+        public static Dialogue Stopped() => Dialogue.Of(@"Leader: A man lies under a cart and begs, and you go past him. A hard heart. Or sharp eyes.
+Leader: They told me a boy ran off with a sword. A boy would have stopped to help.
 Leader: Give me the sword, and everything else you carry, and you will not die. You come with us as a prisoner.
 Ren: " + No + @"
 Leader: I do not even have to step in. These two under me will deal with you alone.");

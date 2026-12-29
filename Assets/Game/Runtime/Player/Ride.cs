@@ -45,6 +45,9 @@ namespace Game
         public bool IsOver => _step == Step.Over;
         /// <summary>0 beside the horse, 1 in the saddle.</summary>
         public float On => _on;
+        /// <summary>The story stops him: he brings the horse to a stand and gets off, whatever is asked of him.</summary>
+        public bool Halts { get; set; }
+        public float Speed => _steed.Motor.Speed;
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
@@ -71,6 +74,8 @@ namespace Game
             _time += dt;
             PlayerIntent intent = _player.Intent;
             _view.Turn(intent.Look);
+            if (Halts && _step == Step.ToIt) { Throw(); return false; }
+            if (Halts && _step == Step.Rides) Next(Step.Stops);
             switch (_step)
             {
                 case Step.ToIt: return ToIt();
@@ -90,9 +95,10 @@ namespace Game
                     // He asks it to stand, and gets off once it does.
                     _steed.Ride(0f, 0f);
                     _steed.Motor.Firm = true;
-                    if (intent.Move.y > .2f && _time > .3f) { Next(Step.Rides); return true; }
+                    if (!Halts && intent.Move.y > .2f && _time > .3f) { Next(Step.Rides); return true; }
                     if (_steed.Motor.Speed > Stops) return true;
                     if (!Room(_side)) _side = -_side;
+                    if (Halts && !Room(_side)) { Throw(); return false; }
                     if (!Room(_side)) { Next(Step.Rides); return true; } // between two walls there is no getting off
                     _steed.Motor.Firm = false;
                     StandAt(_side, out _stand, out _standYaw);

@@ -158,9 +158,13 @@ namespace Game.Tests
                 }
                 animator.Update(.02f);
                 sword.Joints.Worst = 0f;
-                sword.Show(SwordPoses.Parting);
-                if (sword.Joints.Worst > 16f) report.AppendLine($"parting: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
-                worst = Mathf.Max(worst, sword.Joints.Worst);
+                for (float cut = -1f; cut < 1.05f; cut += .25f)
+                {
+                    sword.Joints.Worst = 0f;
+                    sword.Show(SwordPoses.Parts(cut));
+                    if (sword.Joints.Worst > 16f) report.AppendLine($"parting {cut:0.00}: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
+                    worst = Mathf.Max(worst, sword.Joints.Worst);
+                }
                 for (int step = 0; step <= 10; step++)
                 {
                     animator.Update(.02f);

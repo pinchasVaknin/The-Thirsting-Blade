@@ -5,7 +5,7 @@ namespace Game
 {
     /// <summary>
     /// An arrow that meets the edge of a sword and is split by it, from the point to the notch: each half bends away to its side of the steel as far as it is past it, while the rest still comes.
-    /// Where the two pass is given; then they fall to the ground, and stay there.
+    /// Where the two pass is given; then they fall to the ground, and stay there; the left one sticks in what is behind him, if there is something.
     /// </summary>
     [DefaultExecutionOrder(131)] // after the sword has its place
     public sealed class SplitArrow : MonoBehaviour
@@ -18,14 +18,14 @@ namespace Game
             public Mesh Mesh;
             public Vector3[] Rest, Now;
             public Vector3 To, Speed, Spin;
-            public bool Falls, Lies;
+            public bool Falls, Lies, Flies;
         }
 
         private readonly Part[] _parts = new Part[2];
         private SwordAnimator _sword;
         private Transform _head;
         private Vector3 _from, _meets, _way;
-        private float _past, _deep;
+        private float _past, _deep, _shift, _chips;
         private bool _met, _cut, _flies;
 
         /// <summary>Seconds since the string was let go.</summary>
@@ -47,6 +47,12 @@ namespace Game
         public static Vector3 Cheek(Transform head, Transform body) => head.position + body.rotation * new Vector3(-.071f, -.004f, .075f) * head.lossyScale.y;
 
         public event System.Action Splits, Grazes;
+        /// <summary>The left half has struck something, there.</summary>
+        public event System.Action<Vector3> Sticks;
+        /// <summary>Where the left half shall go when it is past him.</summary>
+        public Vector3? Ends { get; set; }
+        /// <summary>The middle of the arrow, or of its left half.</summary>
+        public Vector3 Place_ => _parts[1].Body.position;
 
         public static SplitArrow Make(GameObject half, Transform into)
         {
@@ -85,7 +91,7 @@ namespace Game
         {
             (_from, _sword, _flies, _met, _cut, Flown) = (from, sword, true, false, false, 0f);
             _head = sword.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Head);
-            foreach (Part one in _parts) { (one.Falls, one.Lies) = (false, false); one.Rest.CopyTo(one.Now, 0); one.Mesh.vertices = one.Now; }
+            foreach (Part one in _parts) { (one.Falls, one.Lies, one.Flies) = (false, false, false); one.Rest.CopyTo(one.Now, 0); one.Mesh.vertices = one.Now; }
             gameObject.SetActive(true);
             Place();
         }
@@ -121,6 +127,9 @@ namespace Game
             // Its own up is the steel, so that its two halves are what lies to both sides of the edge.
             Quaternion turn = Quaternion.LookRotation(_way, Vector3.ProjectOnPlane(_sword.Sword.forward, _way));
             if (_met) turn = _turn; else _turn = turn;
+            // The feathers turn it, and it still swings a little from the string; both are gone when it comes to the steel.
+            float early = _met ? 0f : Mathf.Clamp01(1f - Flown / Snare.Flies);
+            turn *= Quaternion.Euler(1.6f * early * Mathf.Sin(Flown * 70f), 2.2f * early * Mathf.Sin(Flown * 62f), 620f * early);
             _past = (Flown - Snare.Flies) * Mathf.Max(Snare.Speed, 1f);
             // Before it is near it covers the way in the time it has.
             float left = Flown < Snare.Flies ? to.magnitude * (1f - Flown / Snare.Flies) : -_past;
@@ -140,12 +149,12 @@ namespace Game
                 if (Flown >= Snare.Flies && !_met) Meet();
                 if (_met) Bend();
             }
-            foreach (Part one in _parts) if (one.Falls && !one.Lies) Fall(one, dt);
+            foreach (Part one in _parts) if (one.Falls && !one.Lies) { if (one.Flies) Flies(one, dt); else Fall(one, dt); }
         }
 
         private void Meet()
         {
-            _met = true;
+            (_met, _struck, _chips) = (true, 0f, 0f);
             Transform body = _sword.transform;
             // The left half along the left cheek; the right one between the steel and the shoulder of the arm that holds it.
             Vector3 cheek = Cheek(_head, body), room = _head.position + body.rotation * new Vector3(.135f, -.045f, .075f) * _head.lossyScale.y;
@@ -160,10 +169,12 @@ namespace Game
         }
 
         /// <summary>So far aside is what is so far past the steel.</summary>
-        private float Aside(float past) => past <= 0f ? 0f : Mathf.Pow(past / _deep, Opens);
+        private float Aside(float past) => past <= _shift ? 0f : Mathf.Pow((past - _shift) / (_deep - _shift), Opens);
 
         private void Bend()
         {
+            _shift = Mathf.Min(0f, Vector3.Dot(Edge() - _meets, _way)); // the sword goes on, against it
+            if (_past < 2f * Half && (_chips += Time.deltaTime * 420f) > 1f) { ContactEffects.Splinters(_meets + _way * _shift, _way, 1); _chips = 0f; }
             if (_past > _deep && !_cut)
             {
                 _cut = true;
@@ -187,7 +198,37 @@ namespace Game
                 one.Speed = _turn * along * (Snare.Speed * .45f) + Vector3.up * 1.1f;
                 one.Spin = new Vector3(420f, one == _parts[0] ? 260f : -330f, 0f);
                 one.Falls = true;
+                if (one == _parts[1] && Ends.HasValue) Goes(one, Ends.Value);
             }
+        }
+
+        /// <summary>It keeps its way like an arrow and sticks in what it meets.</summary>
+        private void Goes(Part one, Vector3 to)
+        {
+            Vector3 way = (to - one.Body.position).normalized;
+            if (!Physics.Raycast(one.Body.position, way, out _target, 9f, Layers.Scenery, QueryTriggerInteraction.Ignore)) return;
+            (one.Flies, one.Speed) = (true, way * (Snare.Speed * .8f));
+        }
+        private RaycastHit _target;
+        private float _struck;
+
+        private void Flies(Part one, float dt)
+        {
+            const float deep = .07f;
+            Quaternion way = Quaternion.LookRotation(one.Speed, one.Body.up);
+            Vector3 left = _target.point - (one.Body.position + one.Body.forward * (Half - deep));
+            if (Vector3.Dot(left, one.Speed) > one.Speed.magnitude * dt * one.Speed.magnitude)
+            {
+                one.Body.SetPositionAndRotation(one.Body.position + one.Speed * dt, Quaternion.RotateTowards(one.Body.rotation, way, 900f * dt));
+                return;
+            }
+            if (_struck <= 0f) Sticks?.Invoke(_target.point);
+            _struck += dt;
+            // It trembles until it is still.
+            float shakes = 5f * Mathf.Exp(-_struck * 5f) * Mathf.Sin(_struck * 75f);
+            Quaternion still = Quaternion.LookRotation(one.Speed, Vector3.up) * Quaternion.Euler(shakes, shakes * .5f, 40f);
+            one.Body.SetPositionAndRotation(_target.point - still * Vector3.forward * (Half - deep), still);
+            one.Lies = _struck > 1.4f;
         }
 
         private static void Fall(Part one, float dt)

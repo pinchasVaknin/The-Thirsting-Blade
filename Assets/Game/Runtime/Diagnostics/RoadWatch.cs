@@ -9,9 +9,9 @@ namespace Game
 {
     /// <summary>
     /// "-roadcheck folder": lifts the overturned cart on the high road, sees the film of the arrow, says no, fights and ties, and photographs it. FAILED must be 0 in road.txt.
-    /// With "-skips" the film is left out by the key, with "-afterwards" too and they are beaten at once, to see how they are tied, with "-armed" he comes with a drawn sword, with "-past" he goes past without helping, with "-beaten" he loses the fight and comes again, with "-left" he comes back to it on another day: each alone, they can run at the same time.
+    /// With "-skips" the film is left out by the key, with "-afterwards" too and they are beaten at once, to see how they are tied, with "-lingers" he tries to spoil it: he looks for the leader in the wood, walks round the cart, cuts and kicks and goes away and comes back; with "-past" he goes past without helping, with "-gallops" on horseback, with "-rides" he comes on horseback and helps, with "-beaten" he loses the fight and comes again, with "-left" he comes back to it on another day: each alone, they can run at the same time.
     /// With "-asplayed" no pictures and the pace of the screen: it measures the frames instead.
-    /// "-roadcheck" without a folder begins there for whoever wants to play it.
+    /// "-roadcheck" without a folder begins some way before it, with the horse, for whoever wants to play it.
     /// </summary>
     [DefaultExecutionOrder(400)] // after the bodies and the camera
     public sealed class RoadWatch : MonoBehaviour, IPlayerIntentSource
@@ -31,7 +31,7 @@ namespace Game
         private bool _asPlayed;
         private readonly System.Collections.Generic.List<float> _frames = new System.Collections.Generic.List<float>(20000);
 
-        private bool _wasSetUp;
+        private bool _wasSetUp, _standsAbout;
 
         private void Update()
         {
@@ -39,6 +39,9 @@ namespace Game
             if (_asPlayed) _frames.Add(took);
             if (Asked("-asplayed") && streamer.Ready && (took > 30f || trap.Ready != _wasSetUp)) _log.AppendLine($"       {Time.unscaledTime:0.0} s: {took:0} ms, {trap.Trap?.Stage} {trap.Snare_?.Shot}, set up {trap.Ready}, at {player.transform.position}");
             _wasSetUp = trap.Ready;
+            // From the moment they are made: two under the cart, and no third one.
+            if (trap.Trap == null || !trap.Trap.MayLift || trap.Band.Men[0] == null) return;
+            for (int i = 0; i < 3; i++) if (trap.Band.Men[i] != null && trap.Band.Men[i].gameObject.activeInHierarchy && (i == 2 || trap.Band.Men[i].Body.Seated < 1f)) _standsAbout = true;
         }
 
         private void Measured()
@@ -61,13 +64,13 @@ namespace Game
             string[] args = Environment.GetCommandLineArgs();
             int at = Array.IndexOf(args, "-roadcheck");
             if (at < 0) { enabled = false; return; }
-            (Vector3 from, Quaternion way) = RoadTrap.Before(Asked("-asplayed") ? 178f : 48f);
+            (Vector3 from, Quaternion way) = RoadTrap.Before(Asked("-asplayed") || at + 1 >= args.Length || args[at + 1].StartsWith("-") ? 178f : 48f);
             player.transform.SetPositionAndRotation(from + Vector3.up * 40f, way);
             FindFirstObjectByType<GameSession>().WakeAt(from + Vector3.up * 40f, way); // it has looked already where he stands
-            if (at + 1 >= args.Length || args[at + 1].StartsWith("-")) return;
+            if (at + 1 >= args.Length || args[at + 1].StartsWith("-")) { StartCoroutine(HasHorse(174f, 2.2f)); return; }
             _folder = args[at + 1];
             Directory.CreateDirectory(_folder);
-            Application.logMessageReceived += (message, stack, type) => { if (type != LogType.Log && type != LogType.Warning && ++_errors < 10) _log.AppendLine(message + "\n" + stack); };
+            Application.logMessageReceived += (message, stack, type) => { if (type != LogType.Log && type != LogType.Warning && ++_errors < 10) _log.AppendLine(message + "\n" + stack); if (type == LogType.Exception && !IsInvoking(nameof(End))) Invoke(nameof(End), 4f); }; // nobody waits for what is broken
             StartCoroutine(Watch());
         }
 
@@ -105,7 +108,10 @@ namespace Game
             _asPlayed = Asked("-asplayed");
             if (!_asPlayed) { Time.captureDeltaTime = Step; QualitySettings.vSyncCount = 0; }
             yield return Pass(1f);
-            if (Asked("-armed")) yield return Armed();
+            Check(!trap.Band.Men[2].gameObject.activeInHierarchy && Bow.All.Count == 0 || Asked("-left"), "the leader is not there");
+            if (Asked("-lingers")) yield return Lingers();
+            else if (Asked("-gallops")) yield return Gallops();
+            else if (Asked("-rides")) yield return Rides();
             else if (Asked("-past")) yield return GoesPast();
             else if (Asked("-beaten")) yield return Beaten();
             else if (Asked("-left")) yield return ComesBack();
@@ -158,6 +164,10 @@ namespace Game
             CartSnare snare = trap.Snare_;
             Check(snare != null && player.Labours, "he goes to lift it");
             if (snare == null) yield break;
+            Check(snare.Hides, "there is a tree for the leader");
+            bool hidden = true, stepped = false;
+            float cutBefore = 0f, cutPace = 0f;
+            snare.Arrow.Sticks += at => _log.AppendLine($"       the half sticks at {at - trap.Cast.Place}");
             float hands = 0f, cheek = 9f, room = 9f, edge = 9f, grazed = -1f, met = -1f;
             Vector3 roomAt = Vector3.zero;
             bool planted = true;
@@ -170,7 +180,7 @@ namespace Game
                 if (skips && snare.Shot == "come out") _next.HoldsTalk = true;
                 bool cut = snare.Shot != shot;
                 shot = snare.Shot;
-                int every = shot == "split" ? 5 : shot == "turns" ? 4 : shot == "loosed" ? 6 : 24;
+                int every = shot == "split" ? 5 : shot == "turns" ? 4 : shot == "loosed" || shot == "flies" ? 6 : 24;
                 if (!skips && (cut || frame % every == 0) && shot.Length > 0) Shoot("film_" + shot.Replace(' ', '_'));
                 if (snare.Clock > Snare.Moves && (shot == "strains" || shot == "come out" || shot == "surrounded"))
                     foreach (int side in new[] { -1, 1 })
@@ -185,6 +195,11 @@ namespace Game
                 }
                 if (shot == "surrounded" && Mathf.Abs(snare.Clock - Snare.Draws) < .02f)
                     foreach (int i in new[] { 0, 1 }) planted &= Vector3.Distance(trap.Band.Men[i].transform.position, _self.transform.position) < 3.2f && Vector3.Dot(trap.Band.Men[i].transform.position - _self.transform.position, _self.transform.forward) < .5f;
+                if (shot == "surrounded" && trap.Band.Men[2].gameObject.activeSelf) hidden &= !Seen(trap.Band.Men[2]);
+                if (shot == "steps out" && Seen(trap.Band.Men[2])) stepped = true;
+                Vector3 tip = _body.BladeTip;
+                if (snare.Arrow.Flown > Snare.Flies - .02f && met < 0f && Time.deltaTime > 0f && cutBefore > 0f) cutPace = Vector3.Distance(tip, _tipWas) / Time.deltaTime;
+                (_tipWas, cutBefore) = (tip, 1f);
                 yield return null;
             }
             _next = default;
@@ -192,6 +207,8 @@ namespace Game
             if (!skips)
             {
                 Check(hands < .13f, $"both hands are at the edge while it is lifted: {hands * 100f:0} cm");
+                Check(hidden && stepped, $"the leader is hidden ({hidden}) until he steps out ({stepped})");
+                Check(cutPace > 1.5f, $"the point of the sword goes {cutPace:0.0} m/s when it meets the arrow");
                 Check(planted, "both stand near him, beside and behind him");
                 Check(met > 0f && edge < .03f, $"the arrow meets the blade after {met:0.00} s, {edge * 100f:0.0} cm from it");
                 Check(_self.BladeReady, "the sword is drawn");
@@ -207,9 +224,10 @@ namespace Game
             Check(Mathf.Abs(Camera.main.nearClipPlane - .06f) > .001f && Camera.main.nearClipPlane > .06f, $"the camera is as before ({Camera.main.nearClipPlane:0.00})");
         }
 
+        private Vector3 _tipWas;
         private static Vector3 Near(Vector3 a, Vector3 b, Vector3 p) => a + (b - a) * Mathf.Clamp01(Vector3.Dot(p - a, b - a) / (b - a).sqrMagnitude);
 
-        private IEnumerator Talks(bool skips)
+        private IEnumerator Talks(bool skips, int wanted = 6)
         {
             Check(trap.Trap.Stage == TrapStage.Talks, "the leader begins to talk");
             string line = "";
@@ -223,7 +241,7 @@ namespace Game
                     lines++;
                     yield return Pass(1.1f);
                     t += 1.1f;
-                    Check(_self.SwordDrawn, "the sword stays in his hand: " + line);
+                    if (wanted == 6) Check(_self.SwordDrawn, "the sword stays in his hand: " + line);
                     if (line == RoadWords.No) { both = Vector3.Distance(_body.LeftFist, _body.RightFist) < .32f; Snap("both_hands", _self.transform.position + _self.transform.rotation * new Vector3(-1.1f, 1.4f, 1.9f), _self.transform.position + Vector3.up * 1.15f, 45f); }
                     Shoot("talk_" + lines);
                     if (!skips) { _next.Talk = true; yield return null; _next = default; }
@@ -232,7 +250,7 @@ namespace Game
                 yield return null;
             }
             _next = default;
-            if (!skips) { Check(lines == 6, $"{lines} lines"); Check(both, "when he says no both hands are at the handle"); }
+            if (!skips) { Check(lines == wanted, $"{lines} lines"); Check(both, "when he says no both hands are at the handle"); }
             Check(trap.Trap.Stage == TrapStage.Fights, "then they fight");
         }
 
@@ -317,26 +335,157 @@ namespace Game
         }
 
         // ------------------------------------------------ he does not help
-        private IEnumerator Armed()
+        /// <summary>Everything that could spring it too soon, or spoil it.</summary>
+        private IEnumerator Lingers()
         {
+            Bandit young = trap.Band.Men[0], old = trap.Band.Men[1];
+            float health = old.Self.Fighter.Health.Current + young.Self.Fighter.Health.Current;
+            int tried = 0;
+            bool found = false, drew = false;
+            foreach (float far in new[] { 21f, 14f, 9f, 5f, 2.6f })
+                for (int i = 0; i < 10; i++)
+                {
+                    Vector3 at = trap.Cast.Place + Quaternion.Euler(0f, i * 36f + far * 7f, 0f) * Vector3.forward * far;
+                    if (!UnityEngine.AI.NavMesh.SamplePosition(RoadTrap.Feet(at), out UnityEngine.AI.NavMeshHit free, 2f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                    Put(free.position, trap.Cast.Place);
+                    tried++;
+                    for (int k = 0; k < 24; k++)
+                    {
+                        _next = new PlayerIntent { Move = Vector2.up, ToggleSword = k == 0 && !_self.SwordDrawn, Thrust = k == 12, Kick = k == 18 };
+                        yield return null;
+                        foreach (Combatant one in Combatant.All) found |= one.IsEnemyOf(_self) && one.DistanceTo(_self) < 60f;
+                        drew |= far < 6f && _body.Sword != null && _self.BladeReady && k > 20 && Vector3.Distance(_self.transform.position, trap.Cast.Place) < 4f && _self.SwordDrawn;
+                    }
+                    _next = default;
+                }
+            Check(tried > 35, $"he looked from {tried} places");
+            Check(!found, "nobody to fight was found anywhere");
+            Check(!drew, "beside the cart the sword stays in its scabbard");
+            Shoot("lingers");
+            yield return Pass(20f);
+            Check(trap.Trap.Stage == TrapStage.Waits && !trap.Trap.Sprung, "nobody has come out");
+            Check(Mathf.Abs(old.Self.Fighter.Health.Current + young.Self.Fighter.Health.Current - health) < .01f, "nobody is hurt");
+            Put(RoadTrap.Before(75f).At, RoadTrap.Before(60f).At);
+            yield return Pass(1f);
+            Put(RoadTrap.Before(-20f).At, trap.Cast.Place);
+            yield return Pass(1f);
             Put(RoadTrap.Before(14f).At, trap.Cast.Place);
             _next.ToggleSword = true; yield return null; _next = default;
             yield return Pass(2f);
-            Check(_self.SwordDrawn && trap.Trap.Stage == TrapStage.Waits, "he stands far off with a drawn sword");
-            yield return Walks(false, () => trap.Trap.Sprung, 8f);
-            Check(trap.Trap.Sprung, "they see the sword: " + hud.Speech);
-            yield return Springs("armed");
+            Check(_self.SwordDrawn, "some way off he may draw");
+            Check(trap.Trap.MayLift, "he went away and came back: it still waits");
+            Put(trap.Cast.At(.2f, -CartSnare.StandsAt - .5f), trap.Cast.Place);
+            yield return Pass(1f);
+            Check(talk.Aside.Contains("Lift") && !_self.SwordDrawn, "and he can help: " + talk.Aside);
+            yield return Lifts(true);
         }
 
         private IEnumerator GoesPast()
         {
             Put(RoadTrap.Before(14f).At, RoadTrap.Before(0f).At);
             yield return Pass(.5f);
-            yield return Walks(true, () => trap.Trap.Sprung, 14f);
-            Check(trap.Trap.Sprung, "they do not let him go: " + hud.Speech);
-            int arrows = trap.Band.Bow.Cycle.Arrows;
-            yield return Springs("past");
-            Check(trap.Band.Bow.Cycle.Arrows < arrows, "an arrow comes past him");
+            string called = "";
+            yield return Walks(true, () => { if (hud.Speech.StartsWith("Wait")) called = hud.Speech; return trap.Trap.Sprung; }, 20f);
+            Check(called.Length > 0, "he calls after him: " + called);
+            yield return Stopped(false);
+        }
+
+        /// <summary>The film on the road, the talk and the beginning of the fight.</summary>
+        private IEnumerator Stopped(bool rides)
+        {
+            Check(trap.Trap.Sprung && trap.Block != null, $"they do not let him go, {Vector3.Distance(_self.transform.position, trap.Cast.Place):0} m past the cart");
+            RoadBlock film = trap.Block;
+            if (film == null) yield break;
+            Check(film.Hides, "there is a tree for the leader");
+            bool seen = !Physics.Linecast(_self.transform.position + Vector3.up * 1.5f, film.Tree.Behind + Vector3.up * 1.3f, Layers.Scenery, QueryTriggerInteraction.Ignore);
+            Check(!seen, "from where Ren is he is hidden by it");
+            int frame = 0;
+            string shot = "";
+            for (float t = 0f; !film.IsOver && t < 25f; t += Step, frame++)
+            {
+                if (shot != film.Shot || frame % 24 == 0) Shoot("stop_" + film.Shot.Replace(' ', '_'));
+                shot = film.Shot;
+                yield return null;
+            }
+            Check(film.IsOver, "the film is over");
+            Bandit[] men = trap.Band.Men;
+            Vector3 him = _self.transform.position, ahead = _self.transform.forward;
+            float far = Vector3.Distance(men[2].transform.position, him);
+            Check(Mathf.Abs(far - CartSnare.TalksAt) < 1.2f && Vector3.Dot(men[2].transform.position - him, ahead) > 6f, $"the leader stands {far:0.0} m before him");
+            foreach (int i in new[] { 0, 1 }) Check(Vector3.Distance(men[i].transform.position, him) < 3.6f && Vector3.Dot(men[i].transform.position - him, ahead) < -.8f, $"{men[i].name} stands {Vector3.Distance(men[i].transform.position, him):0.0} m behind him");
+            Snap("they_close_it", him - ahead * 7f + Vector3.up * 3.6f + _self.transform.right * 3f, him + ahead * 2f, 58f);
+            if (rides) Check(!player.Rides && !player.Labours && Vector3.Distance(Steed.Here.transform.position, him) > 4f, $"he is off the horse, which stands {Vector3.Distance(Steed.Here.transform.position, him):0} m away");
+            yield return Talks(false, 5);
+            yield return Pass(1.5f);
+            Shoot("past_fight");
+            Check(!trap.IsCut, "his cheek is whole");
+            yield return Fights(.5f);
+        }
+
+        // ------------------------------------------------ with the horse
+        private IEnumerator HasHorse(float before, float aside)
+        {
+            while (!streamer.Ready || !player.isActiveAndEnabled) yield return null;
+            yield return null;
+            if (FindFirstObjectByType<Steed>(FindObjectsInactive.Include) == null) yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Region_Vale", UnityEngine.SceneManagement.LoadSceneMode.Additive); // it is still at the camp
+            (Vector3 at, Quaternion way) = RoadTrap.Before(before);
+            FindFirstObjectByType<Horsemanship>().HasHorse(RoadTrap.Feet(at + way * Vector3.right * aside), way.eulerAngles.y);
+        }
+
+        private IEnumerator Mounts(float before)
+        {
+            yield return HasHorse(before, 0f);
+            Transform horse = Steed.Here.transform;
+            Put(horse.TransformPoint(new Vector3(-1f, 0f, 0f)), horse.position);
+            yield return Pass(.5f);
+            player.AskToTalk();
+            Horsemanship rider = FindFirstObjectByType<Horsemanship>();
+            for (float t = 0f; t < 12f && !(rider.Riding != null && rider.Riding.InSaddle); t += Step) yield return null;
+            Check(rider.Riding != null && rider.Riding.InSaddle, "he sits on the horse");
+        }
+
+        /// <summary>On horseback along the road, on the free half of it.</summary>
+        private IEnumerator RidesAlong(bool runs, Func<bool> until, float most)
+        {
+            for (float t = 0f; t < most && !until(); t += Step)
+            {
+                Transform horse = Steed.Here.transform;
+                CedarRoad.Distance(horse.position.x, horse.position.z, out float along);
+                (float x, float z) = CedarRoad.At(along + 9f);
+                (float nx, float nz) = CedarRoad.At(along + 10f);
+                Vector3 way = new Vector3(nx - x, 0f, nz - z).normalized, to = new Vector3(x, 0f, z) - Vector3.Cross(Vector3.up, way) * 1.6f - horse.position;
+                _next = new PlayerIntent { Run = runs, Move = new Vector2(Mathf.Clamp(Vector3.SignedAngle(horse.forward, Vector3.ProjectOnPlane(to, Vector3.up), Vector3.up) / 14f, -1f, 1f), 1f) };
+                yield return null;
+            }
+            _next = default;
+        }
+
+        private IEnumerator Gallops()
+        {
+            yield return Mounts(62f);
+            float fastest = 0f;
+            yield return RidesAlong(true, () => { fastest = Mathf.Max(fastest, Steed.Here.Motor.Speed); return trap.Trap.Sprung; }, 40f);
+            _log.AppendLine($"       at {Steed.Here.Motor.Speed:0.0} m/s, fastest {fastest:0.0}");
+            yield return Stopped(true);
+        }
+
+        private IEnumerator Rides()
+        {
+            yield return Mounts(45f);
+            yield return RidesAlong(false, () => Vector3.Distance(_self.transform.position, trap.Cast.Place) < 9f, 40f);
+            Shoot("rides_there");
+            Check(trap.Trap.MayLift && player.Rides, "he comes on horseback");
+            _next.Talk = true; yield return null; _next = default;
+            for (float t = 0f; t < 10f && player.Labours; t += Step) yield return null;
+            yield return Pass(.5f);
+            Check(!player.Rides && !player.Labours, "he gets off");
+            Vector3 stand = trap.Cast.At(0f, -CartSnare.StandsAt - .3f);
+            Steed.Here.Place(RoadTrap.Feet(trap.Cast.At(-1.3f, -CartSnare.StandsAt - 1.9f)), trap.Cast.Looks(90f).eulerAngles.y);
+            Put(stand, trap.Cast.Place);
+            yield return Pass(.6f);
+            Check(talk.Aside.Contains("Lift"), "beside the horse too it is the cart that is offered: " + talk.Aside);
+            yield return Lifts(false);
+            Check(Vector3.Distance(Steed.Here.transform.position, _self.transform.position) > 6f, "the horse is out of the way");
         }
 
         private IEnumerator Beaten()
@@ -392,20 +541,6 @@ namespace Game
             _next = default;
         }
 
-        private IEnumerator Springs(string name)
-        {
-            for (float t = 0f; t < 7f; t += Step)
-            {
-                _self.Fighter.Health.Restore(200f);
-                if (Mathf.Abs(t % .5f) < Step && t < 3f) Snap($"{name}_{t * 10f:00}", trap.Cast.At(-4.2f, -5.8f, 2f), trap.Cast.At(-.4f, -1.6f, .5f), 50f);
-                yield return null;
-            }
-            Shoot(name + "_fight");
-            Check(trap.Band.Men[0].Self.Target == _self && trap.Band.Men[1].Self.Target == _self, "both attack");
-            Check(!trap.IsCut, "his cheek is whole");
-            Check(trap.Band.Men[0].Body.Seated <= 0f && trap.Band.Men[1].Body.Seated <= 0f, "both are on their feet");
-        }
-
         // ------------------------------------------------ tools
         private void Snap(string name, Vector3 eye, Vector3 at, float angle)
         {
@@ -444,6 +579,7 @@ namespace Game
 
         private void End()
         {
+            Check(!_standsAbout, "nobody was seen standing there before he helped or went on");
             if (_asPlayed && _frames.Count > 0) Measured();
             _log.AppendLine($"FAILED {_failed} errors {_errors}");
             File.WriteAllText(Path.Combine(_folder, "road.txt"), _log.ToString());
