@@ -55,7 +55,7 @@ namespace Game.EditorTools
                 {
                     Vector2 at = yard.At(right, ahead);
                     GameObject stands = put(thing, at.x, at.y, yard.Yaw + turned, room);
-                    if (thing == "RuinedHouse") Hide(stands.transform);
+                    if (thing == "RuinedHouse") SetBox(stands.transform);
                 }
             }
             if (holds(Burner.Middle.y))
@@ -68,11 +68,11 @@ namespace Game.EditorTools
             if (holds(Ruin.Middle.y)) Set(Ruin, AtTheRuin);
             if (holds(Hunter.Middle.y)) Set(Hunter, AtTheHunter);
 
-            // Two boards of its floor are torn up; in one of the gaps somebody has left a box. Places as in make_village.py (ruined_house).
-            void Hide(Transform house)
+            // On the floor at the end of the house, against the wall, stands a box. Places as in make_village.py (ruined_house).
+            void SetBox(Transform house)
             {
-                var box = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/HiddenBox.prefab"));
-                box.transform.SetPositionAndRotation(house.TransformPoint(1.62f, .04f, -1.155f), house.rotation);
+                var box = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/KeepsakeBox.prefab"));
+                box.transform.SetPositionAndRotation(house.TransformPoint(3.34f, .28f, -1.60f), house.rotation * Quaternion.Euler(0f, -90f, 0f));
             }
 
             // He sits by his fire, where he sees the kiln and the path. There is room for one more.

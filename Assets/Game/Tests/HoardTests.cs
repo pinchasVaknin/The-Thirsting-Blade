@@ -48,9 +48,10 @@ namespace Game.Tests
             Assert.That(course, Is.EqualTo("movesTrue taken away"));
         }
 
-        /// <summary>Down, lid, thing, up: for the chest on the ground and for the box between the boards.</summary>
+        /// <summary>Down, lid, thing, up: for the chest and for the box, also when it stands lower than he.</summary>
         [TestCase("Coffer", 0f)]
-        [TestCase("HiddenBox", -.24f)]
+        [TestCase("KeepsakeBox", 0f)]
+        [TestCase("KeepsakeBox", -.24f)]
         public void OpeningIt_IsHumanlyPossible(string prefab, float lies)
         {
             GameObject person = SittingTests.Dressed("Player"), chest = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/{prefab}.prefab"));

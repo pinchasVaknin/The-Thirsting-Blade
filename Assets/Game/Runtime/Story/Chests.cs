@@ -68,6 +68,8 @@ namespace Game
                 Vector3 to = one.transform.position - player.transform.position;
                 float away = new Vector2(to.x, to.z).magnitude;
                 if (away >= best || Mathf.Abs(to.y) > Level || !_free(one.Holds)) continue;
+                // Not through a wall.
+                if (Physics.Linecast(one.transform.position + Vector3.up * .55f, player.transform.position + Vector3.up * 1.1f, Layers.Scenery, QueryTriggerInteraction.Ignore)) continue;
                 (best, _near) = (away, one);
             }
         }

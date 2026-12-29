@@ -18,7 +18,7 @@ namespace Game.Core
 
         public static readonly Hoard
             Camp = new Hoard("camp", "chest", Toll.InCamp, 0, Find.Savings(Toll.InCamp)),
-            /// <summary>Under the floor of the house nobody came back to.</summary>
+            /// <summary>On the floor of the house nobody came back to.</summary>
             Ruin = new Hoard("ruin", "box", 0, 0, Find.Comb),
             /// <summary>In the camp of the bandits: what they shoot with, no money. Its chest is put there when the camp is built.</summary>
             Bandits = new Hoard("bandits", "chest", 0, 12, Find.Arrows(12));
