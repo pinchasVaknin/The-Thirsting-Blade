@@ -2,6 +2,34 @@ using System;
 
 namespace Game.Core
 {
+    /// <summary>
+    /// Nobody who is beaten dies by a slip of the finger: the sword must be drawn, and the button pressed anew beside him and kept down. The click that ended the fight does not count, nor one with the sword in its scabbard.
+    /// </summary>
+    public sealed class Resolve
+    {
+        /// <summary>Seconds.</summary>
+        public const float Needs = .8f;
+
+        private float _held;
+        private bool _fresh;
+
+        /// <summary>How far he is, 0..1.</summary>
+        public float Part => Math.Min(1f, _held / Needs);
+
+        /// <param name="holds">The button is down.</param>
+        /// <param name="may">The sword is drawn, and somebody beaten is before him.</param>
+        /// <returns>True once: he does it.</returns>
+        public bool Tick(float seconds, bool holds, bool may)
+        {
+            if (!holds || !may) { (_held, _fresh) = (0f, !holds); return false; }
+            if (!_fresh) return false;
+            _held += seconds;
+            if (_held < Needs) return false;
+            (_held, _fresh) = (0f, false);
+            return true;
+        }
+    }
+
     /// <summary>The course of the last thrust into somebody who lies on the ground: the hands change to the grip of a knife, the sword goes up with the point down, waits for a breath, is driven in, stays, and is drawn out.</summary>
     public static class Finishing
     {

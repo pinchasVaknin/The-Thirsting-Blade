@@ -57,6 +57,8 @@ namespace Game
         public PlayerIntent Intent { get; private set; }
         /// <summary>The key to talk is kept down.</summary>
         public bool HoldsTalk { get; private set; }
+        /// <summary>The button of the sword hand is kept down.</summary>
+        public bool HoldsGrip => Intent.Grip;
         /// <summary>The seat he sits on, or null.</summary>
         public Seat SeatTaken => _sitting.Seated ? _seat : null;
 

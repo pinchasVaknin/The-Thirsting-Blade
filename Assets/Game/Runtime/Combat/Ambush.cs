@@ -7,7 +7,7 @@ using UnityEngine.AI;
 namespace Game
 {
     /// <summary>
-    /// Men who fight together: three by a cart, a leader with a bow and two under him, or the two at the toll gate, whom nobody leads. It puts them there, begins the fight, and says what can be done with them afterwards: tie, search, take the bow; a cut kills.
+    /// Men who fight together: three by a cart, a leader with a bow and two under him, or the two at the toll gate, whom nobody leads. It puts them there, begins the fight, and says what can be done with them afterwards: tie, search, take the bow; with the sword drawn and the button kept down he kills (<see cref="Resolve"/>).
     /// </summary>
     [DefaultExecutionOrder(115)] // the ropes after the bodies
     public sealed class Ambush : MonoBehaviour
@@ -171,7 +171,7 @@ namespace Game
             }
             session.WokeUp += Again;
             talk.AsideTaken += Take;
-            player.InsteadOfACut.Add(Finishes);
+            player.InsteadOfACut.Add(() => Beaten() != null); // beside him no cut by accident
             _ready = true;
         }
 
@@ -208,8 +208,6 @@ namespace Game
             }
             if (!_begun && !Lurks && !_self.Fighter.IsDead)
                 foreach (Bandit one in _men) if (one.Self.DistanceTo(_self) < Begins) { Begin(); break; }
-            if (_band.IsOver)
-                foreach (Bandit one in _men) if (one.Lies || one.Sits) one.Self.Spared = false; // now it is for him to decide
             if (_tied != null)
             {
                 _tied.Bound = Mathf.MoveTowards(_tied.Bound, 1f, Time.deltaTime / .8f);
@@ -217,6 +215,7 @@ namespace Game
             }
             if (_toTie != null && !player.Labours) { TieUp(_toTie); _toTie = null; }
             Offer();
+            Finishes();
         }
 
         private float Nearest()
@@ -259,22 +258,33 @@ namespace Game
                     float away = Flat(Lies(one));
                     if (away < nearest) (nearest, _near) = (away, one);
                 }
-                if (_near != null) what = (_near.Searched ? "" : _near.Self.Fighter.IsDead || _near.Tied ? "E  Search him" : ties) + (_near.Self.Fighter.IsDead ? "" : _near.Searched ? "Left button  Finish him" : "     Left button  Finish him");
+                if (_near != null) what = (_near.Searched ? "" : _near.Self.Fighter.IsDead || _near.Tied ? "E  Search him" : ties) + (_near.Self.Fighter.IsDead ? "" : (_near.Searched ? "" : "     ") + (_self.BladeReady ? "Hold left button  Finish him" : "R  Draw the sword"));
                 if (BowIsNear && (_near == null || Flat(_bow.Place) < nearest)) (_near, what) = (null, "E  Take the bow and quiver");
             }
             talk.OfferAside(this, what);
         }
 
-        /// <summary>A cut beside somebody who lies there, or sits at the cart, is the last thrust: also when he was spared before.</summary>
-        private bool Finishes()
+        /// <summary>The nearest who lies there or sits at the cart and still lives; also who was spared before.</summary>
+        private Bandit Beaten()
         {
-            if (!_band.IsOver) return false;
+            if (!_band.IsOver) return null;
             Bandit him = null;
             float nearest = Near + .15f;
             foreach (Bandit one in _men)
                 if ((one.Lies || one.Sits) && one.Self.Fighter.IsBeaten && Flat(Lies(one)) < nearest) (nearest, him) = (Flat(Lies(one)), one);
-            return him != null && player.Begin(new Finisher(player, _body, him, Thirst, _rig, hud), true);
+            return him;
         }
+
+        /// <summary>The last thrust, only when he means it.</summary>
+        private void Finishes()
+        {
+            Bandit him = _self.BladeReady && _self.Target == null && !player.Labours && !player.Works && !player.PicksUp && !GameTime.Paused ? Beaten() : null;
+            float was = _resolve.Part;
+            bool now = _resolve.Tick(Time.deltaTime, player.HoldsGrip, him != null);
+            if (was > 0f || _resolve.Part > 0f) hud.Skips = _resolve.Part;
+            if (now) player.Begin(new Finisher(player, _body, him, Thirst, _rig, hud), true);
+        }
+        private readonly Resolve _resolve = new Resolve();
 
         private void Take()
         {

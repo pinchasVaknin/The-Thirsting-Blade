@@ -407,7 +407,7 @@ namespace Game
             // He changes his mind about the leader, who is tied already.
             Put(boss.SeatAt + boss.SeatWay * Vector3.forward * 1.3f, boss.SeatAt);
             yield return Pass(1f);
-            Check(talk.Aside == "Left button  Finish him", $"who is tied and searched can still be killed: '{talk.Aside}'");
+            Check(talk.Aside == (_self.BladeReady ? "Hold left button  Finish him" : "R  Draw the sword"), $"who is tied and searched can still be killed: '{talk.Aside}'");
             yield return Finish(boss);
             yield return Pass(1.5f);
             Check(ambush.Thirst.Drunk == 2 && !ambush.Thirst.Drinks, $"the sword has drunk {ambush.Thirst.Drunk}");
@@ -431,9 +431,24 @@ namespace Game
         private IEnumerator Finish(Bandit one)
         {
             bool sits = one.Sits;
-            _next.Thrust = true; yield return null; _next = default;
+            // By accident: a click with the sword away, a click with it drawn, a short hold, and the button still down from before he drew it.
+            if (_self.SwordDrawn) { _next.ToggleSword = true; yield return null; _next = default; yield return Pass(2f); }
+            _next.Thrust = true; yield return null; _next = default; yield return Pass(.5f);
+            Check(!player.Labours && !_self.SwordDrawn, "a click with the sword in its scabbard does nothing");
+            _next.Grip = true; yield return Pass(1.4f);
+            Check(!player.Labours && !_self.SwordDrawn, "nor does holding the button");
+            _next.ToggleSword = true; yield return null; _next.ToggleSword = false; yield return Pass(2.4f);
+            Check(!player.Labours && _self.BladeReady, "nor when he draws it with the button down");
+            _next = default; yield return Pass(.2f);
+            _next.Thrust = true; yield return null; _next = default; yield return Pass(.6f);
+            _next.Grip = true; _next.Look = new Vector2(30f, 0f); yield return Pass(.4f); _next = default; yield return Pass(.6f);
+            Check(!player.Labours && one.Self.Fighter.IsBeaten, "a click and a short cut with the sword drawn do nothing to him");
+            Check(talk.Aside.Contains("Hold left button"), $"it says how: '{talk.Aside}'");
+            _next.Grip = true;
+            for (float t = 0f; !player.Labours && t < 2f; t += Step) yield return null;
+            _next = default;
             yield return null;
-            Check(player.Labours, "a click beside him is the last thrust");
+            Check(player.Labours, "the button kept down beside him is the last thrust");
             float nearest = 9f, spent = 0f, off = 90f, aside = 0f;
             bool both = false;
             Transform chest = one.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.UpperChest);
