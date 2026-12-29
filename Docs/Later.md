@@ -18,7 +18,18 @@ Ideas of the user that are wanted but not yet planned. Nothing here is built. As
 - Ren bandages the bleeding leg of the horse in the first morning. The white cloth stays on it while the game goes on.
 - At some later point of the story it is taken off. When and how is still open.
 
-## The bag, and skills (said on 2026-12-29)
+## The bag, and skills (said on 2026-12-29, filled in later the same day)
 
-- A bag that can be opened: things, money and the like in it. Until then money shows only where it matters (the toll gate, and when some is found).
-- Skills belong there too, later.
+Not built yet; the points marked (ours) are proposals.
+
+- **The bag** can be opened to see what is in it. It must not feel mechanical.
+- **Skills:** all of them can be seen; those without an idea yet are question marks.
+- **Charged cut:** the right button kept down during an attack loads the cut. The sword gives off something like gas mixed with lava. If it is not stopped, it takes more life,
+  and for that moment blood is drawn out of the wound into the sword, in the middle of the fight. It does not kill by itself unless he is near his end; then kill or spare as always.
+- **Charged shot with the bow:** stronger. Its look is open, because the bow has nothing to do with the demon.
+- **Taking an animal apart:** better skins, a little more meat, fangs. Belongs to the hunter and the bear.
+- **Turning cut** (later): cuts everybody around him; two who surround him are both struck from the same side.
+- The hunter teaches one or more of them. (ours) The bow and the animals from him, the charged cut from the sword itself.
+- (ours) The right button pressed shortly pulls a cut back today; kept down it would load.
+- Ren cannot shoot with the bow yet; that comes first.
+- With the sandal still open: Daikichi's fingers go through it while he mends it (seen by the user, wants it fixed).
