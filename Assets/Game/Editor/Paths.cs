@@ -62,6 +62,10 @@ namespace Game.EditorTools
                     case float number: property.floatValue = number; break;
                     case string text: property.stringValue = text; break;
                     case System.Enum choice: property.enumValueIndex = System.Convert.ToInt32(choice); break;
+                    case int[] numbers:
+                        property.arraySize = numbers.Length;
+                        for (int i = 0; i < numbers.Length; i++) property.GetArrayElementAtIndex(i).intValue = numbers[i];
+                        break;
                     case string[] texts:
                         property.arraySize = texts.Length;
                         for (int i = 0; i < texts.Length; i++) property.GetArrayElementAtIndex(i).stringValue = texts[i];

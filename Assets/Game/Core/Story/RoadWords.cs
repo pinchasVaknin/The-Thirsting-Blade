@@ -16,8 +16,16 @@ namespace Game.Core
 
         public const string No = "No.";
 
+        /// <summary>He has heard how Ren got past the toll gate, and says so before he makes his demand.</summary>
+        private static Dialogue Knowing(Passage passed, string words)
+        {
+            const string demand = Leader + ": Give me the sword";
+            string knows = TollWords.AtTheCart(passed);
+            return Dialogue.Of(knows == null ? words : words.Replace(demand, Leader + ": " + knows + "\n" + demand));
+        }
+
         /// <summary>After the arrow.</summary>
-        public static Dialogue Demand() => Dialogue.Of(@"Leader: I aimed that arrow at your head, and you split it in the air. Nicely done.
+        public static Dialogue Demand(Passage passed = Passage.None) => Knowing(passed, @"Leader: I aimed that arrow at your head, and you split it in the air. Nicely done.
 Leader: They told me a boy ran off with the sword. I did not expect whoever stole it to be so well trained.
 Leader: Ten years, I thought, and nobody to teach him... No. You have not spent them sleeping.
 Leader: Give me the sword, and everything else you carry, and you will not die. You come with us as a prisoner.
@@ -25,7 +33,7 @@ Ren: " + No + @"
 Leader: I do not even have to step in. These two under me will deal with you alone.");
 
         /// <summary>On the road, to whoever did not help.</summary>
-        public static Dialogue Stopped() => Dialogue.Of(@"Leader: A man lies under a cart and begs, and you go past him. A hard heart. Or sharp eyes.
+        public static Dialogue Stopped(Passage passed = Passage.None) => Knowing(passed, @"Leader: A man lies under a cart and begs, and you go past him. A hard heart. Or sharp eyes.
 Leader: They told me a boy ran off with a sword. A boy would have stopped to help.
 Leader: Give me the sword, and everything else you carry, and you will not die. You come with us as a prisoner.
 Ren: " + No + @"

@@ -41,6 +41,7 @@ namespace Game.Core
             if (parts.Length != 3 || !Enum.TryParse(parts[0], out Scene then) || then != scene || !int.TryParse(parts[1], out int gathered)) return;
             foreach (string who in parts[2].Split(',')) if (who.Length > 0) _talked.Add(who);
             if (scene == Scene.BoyGone) OnTheTrack = _talked.Contains(Tracks);
+            if (scene == Scene.Morning) (Passed, TollTold) = (Core.Toll.PassedIn(Toll), Toll.Length > 0);
             if (scene != Scene.Village) return;
             Gathered = Math.Max(0, Math.Min(Mugwort, gathered));
             RedCloth = _talked.Contains("Jinbei");
@@ -82,6 +83,18 @@ namespace Game.Core
             set { if (Scene != Scene.Morning) return; _talked.RemoveWhere(one => one.StartsWith(CartIs)); if (value.Length > 0) _talked.Add(CartIs + value); }
         }
         private const string CartIs = "the cart ";
+
+        /// <summary>How it stands at the toll gate (<see cref="Core.Toll.Kept"/>); empty before he has been there.</summary>
+        public string Toll
+        {
+            get { foreach (string one in _talked) if (one.StartsWith(TollIs)) return one.Substring(TollIs.Length); return ""; }
+            set { if (Scene != Scene.Morning) return; _talked.RemoveWhere(one => one.StartsWith(TollIs)); if (value.Length > 0) _talked.Add(TollIs + value); Passed = Core.Toll.PassedIn(value); TollTold = value.Length > 0; }
+        }
+        private const string TollIs = "the toll ";
+        /// <summary>How he got past the toll gate.</summary>
+        public Passage Passed { get; private set; }
+        /// <summary>He knows what they want there.</summary>
+        public bool TollTold { get; private set; }
 
         public void HealsHorse() { if (Scene == Scene.Morning) _talked.Add(Hoof); }
 

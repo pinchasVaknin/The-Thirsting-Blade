@@ -38,6 +38,8 @@ namespace Game.EditorTools
             // The band on the road. The young one is rash and guards badly; the old one waits for a mistake; the leader is the best of them.
             MakePerson("BanditYoung", "BanditYoung", MakeCharacter("BanditYoung", katana, c => { c.displayName = "Bandit"; c.health = 70f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .3f; c.reactionTime = .30f; c.feintChance = .04f; c.flowChance = .35f; c.minPause = 1.5f; c.maxPause = 2.9f; c.opportunism = 1.4f; c.flanks = .45f; }), body, typeof(Bandit), hakama: linen, gear: root => Gear.Scarf(root, "FaceScarf"));
             MakePerson("BanditOld", "BanditOld", MakeCharacter("BanditOld", kanabo, c => { c.displayName = "Bandit"; c.health = 85f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .5f; c.reactionTime = .25f; c.feintChance = .10f; c.flowChance = .2f; c.minPause = 2.4f; c.maxPause = 4.4f; c.opportunism = 4f; c.flanks = .9f; }), body, typeof(Bandit), hakama: linen);
+            MakePerson("GuardYoung", "GuardYoung", MakeCharacter("GuardYoung", MakeNaginata(), c => { c.displayName = "Young guard"; c.health = 80f; c.heals = 0f; c.yieldsBelow = .3f; c.guardSkill = .4f; c.reactionTime = .27f; c.feintChance = .05f; c.flowChance = .3f; c.minPause = 1.4f; c.maxPause = 2.8f; c.opportunism = 1.6f; c.flanks = .4f; }), body, typeof(Bandit), hakama: linen);
+            MakePerson("GuardOld", "GuardOld", MakeCharacter("GuardOld", katana, c => { c.displayName = "Old guard"; c.health = 65f; c.heals = 0f; c.yieldsBelow = .4f; c.guardSkill = .65f; c.reactionTime = .24f; c.feintChance = .08f; c.flowChance = .15f; c.minPause = 2.8f; c.maxPause = 4.8f; c.opportunism = 3f; c.flanks = .7f; }), body, typeof(Bandit), hakama: linen);
             MakePerson("BanditBoss", "BanditBoss", MakeCharacter("BanditBoss", nodachi, c => { c.displayName = "Leader of the bandits"; c.health = 110f; c.heals = 0f; c.yieldsBelow = .25f; c.guardSkill = .6f; c.feintChance = .14f; c.flowChance = .45f; c.minPause = 1.0f; c.maxPause = 2.4f; }), body, typeof(Bandit), hakama: cotton, gear: root => Gear.Mask(root, "OniMask"));
             MakeVillager("Farmer", body, linen, .96f, 9f);
             MakeVillager("Weaver", body, cotton, .92f, 1f);
@@ -290,12 +292,16 @@ namespace Game.EditorTools
             Scenery("Bench", .06f, .017f, null);
             foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .073f, .02f, null);
             Scenery("CageCart", .073f, .015f, null);
-            foreach (string thing in new[] { "TradeGoods", "CampFire", "CampBed", "Hitch", "Grave", "Bridge", "Hokora" }) Scenery(thing, .073f, .015f, null);
+            foreach (string thing in new[] { "TradeGoods", "CampFire", "CampBed", "Hitch", "Grave", "Bridge", "Hokora", "TollHut" }) Scenery(thing, .073f, .015f, null);
+            Scenery("TollTable", .05f, .015f, null);
             // As high as a house and more: gone where the mist of the wood (WoodMist) is thick.
             foreach ((string cedar, float thick) in new[] { ("Cedar0", .46f), ("Cedar1", .37f), ("Cedar2", .68f) }) Scenery(cedar, .75f, .175f, root => { Trunk(root, thick, 6f); PlainShadow(root); });
             MakeHorse();
-            foreach (string thing in new[] { "SchoolGate", "SchoolWall", "SchoolLeaf" }) Scenery(thing, .073f, .01f, null);
+            foreach (string thing in new[] { "SchoolGate", "SchoolWall", "SchoolLeaf", "TollGate", "TollLeaf", "TollBar", "TollWall", "TollBreach" }) Scenery(thing, .073f, .01f, null);
             Scenery("Mugwort", .054f, .012f, null);
+            foreach (string small in new[] { "Strongbox", "StrongboxLid" }) Scenery(small, .024f, .008f, null);
+            Scenery("CoinString", .0055f, .002f, null);
+            MakeCoffer();
             Scenery("Stall", .067f, .02f, root => { Box(root, new Vector3(.95f, .17f, 0f), new Vector3(.6f, .34f, 1f)); Box(root, new Vector3(-.98f, .2f, 0f), new Vector3(.6f, .4f, 1f)); });
             Scenery("Torii", 0f, .01f, root => { Post(root, -1.97f); Post(root, 1.97f); Box(root, new Vector3(0f, 4.1f, 0f), new Vector3(5.4f, 1.4f, .3f)); });
             Scenery("StoneLantern", 0f, .02f, root => Box(root, new Vector3(0f, .95f, 0f), new Vector3(.55f, 1.9f, .55f)));
@@ -304,6 +310,31 @@ namespace Game.EditorTools
             Scenery("Fern", 0f, .045f, null);
             foreach (string fern in new[] { "WoodFern0", "WoodFern1" }) Scenery(fern, .050f, .022f, root => { foreach (Renderer r in root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; });
             Scenery("GrassTuft", 0f, 0f, null);
+        }
+
+        /// <summary>The strongbox with its lid on it, hung at the back edge.</summary>
+        private static void MakeCoffer()
+        {
+            var root = new GameObject("Coffer");
+            PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/Strongbox.prefab"), root.transform);
+            var hinge = new GameObject("Hinge").transform;
+            hinge.SetParent(root.transform);
+            hinge.localPosition = new Vector3(0f, .30f, -.19f);
+            PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/StrongboxLid.prefab"), hinge);
+            var coins = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/CoinString.prefab"), root.transform);
+            coins.transform.localPosition = new Vector3(.03f, .035f, .02f);
+            Paths.Wire(root.AddComponent<Coffer>(), ("hinge", hinge), ("coins", coins), ("creak", Sound("wood_creak")));
+            SavePrefab(root, "Coffer");
+        }
+
+        /// <summary>A curved blade on a staff: it reaches further than a sword, and is slower to come back.</summary>
+        private static WeaponDefinition MakeNaginata()
+        {
+            var w = ScriptableObject.CreateInstance<WeaponDefinition>();
+            (w.bladePrefab, w.bladeLength, w.leftGrip) = (Wrap("Naginata"), 1.12f, .30f);
+            (w.damage, w.thrustDamage, w.guardPressure, w.staminaCost) = (12f, 13f, 17f, 17f);
+            (w.windup, w.flowWindup, w.loadedWindup, w.strike, w.recovery) = (.62f, .48f, .44f, .25f, .60f);
+            return Paths.Save(w, Paths.Data + "/Naginata.asset");
         }
 
         private static void MakeHorse()

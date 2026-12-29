@@ -32,6 +32,7 @@ namespace Game.Core
             UmeAfter = new Task("Ume after", "Go back to Ume", House, "Farmhouse"), TetsuzoAfter = new Task("Tetsuzo after", "Talk to Tetsuzo", Smithy, "Forge"),
             Rest = new Task("Rest", "Rest for the night", "The empty cottage at the east end: sit down by the hearth", "Bed"),
             North = new Task("Fort", "Go to the old fort", "The road north, past the last cottage in the west", "RoadNorth"), Road = new Task("Fort", "Go to the old fort", "Follow the high road through the cedars", "TollGate"),
+            Pay = new Task("Toll", "Get past the toll gate", "They want sixty mon", "TollGate"), Beyond = new Task("Fort", "Go to the old fort", "Follow the high road through the cedars", "Fort"),
             Horse = new Task("Horse", "See to the lame horse", "In Jubei's camp, west of the clearing", "Camp");
         private static readonly Task[] Gather = MakeGather();
 
@@ -70,7 +71,8 @@ namespace Game.Core
                     break;
                 case Scene.Morning:
                     if (!story.HorseIsSound && !story.OnTheRoad) into.Add(Horse);
-                    into.Add(story.OnTheRoad ? Road : North);
+                    if (story.Passed == Passage.None && story.TollTold) into.Add(Pay);
+                    into.Add(!story.OnTheRoad ? North : story.Passed != Passage.None ? Beyond : Road);
                     break;
             }
         }

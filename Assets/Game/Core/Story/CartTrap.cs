@@ -16,7 +16,7 @@ namespace Game.Core
     /// It goes off for two reasons only: he lifts the cart, or he goes on along the road without helping. Whoever stands beside it, walks round it, draws or turns back is left alone.
     /// It is remembered when the game is closed.
     /// </summary>
-    public sealed class CartTrap
+    public sealed class CartTrap : IFates
     {
         /// <summary>Metres: so far he is heard, and so near he says what is the matter.</summary>
         public const float Heard = 40f, Explains = 9f;

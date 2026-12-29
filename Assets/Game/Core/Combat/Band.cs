@@ -12,9 +12,13 @@ namespace Game.Core
     public sealed class Band
     {
         private int _standing, _men;
+        private readonly bool _led;
 
-        public Band(int men)
+        /// <param name="men">Without the leader.</param>
+        /// <param name="led">False: nobody leads them, and nobody shoots.</param>
+        public Band(int men, bool led = true)
         {
+            _led = led;
             if (men < 1) throw new ArgumentOutOfRangeException(nameof(men));
             _men = _standing = men;
         }
@@ -22,7 +26,7 @@ namespace Game.Core
         public LeaderOrder Leader { get; private set; }
         /// <summary>So many of his men still fight.</summary>
         public int Standing => _standing;
-        public bool IsOver => Leader == LeaderOrder.Out && _standing == 0;
+        public bool IsOver => (Leader == LeaderOrder.Out || !_led) && _standing == 0;
 
         public event Action<LeaderOrder> Ordered;
         /// <summary>Nobody is left to fight.</summary>
@@ -33,7 +37,8 @@ namespace Game.Core
         {
             if (_standing == 0) return;
             _standing--;
-            if (Leader == LeaderOrder.Watches && _standing > 0) Order(LeaderOrder.Shoots);
+            if (!_led) { }
+            else if (Leader == LeaderOrder.Watches && _standing > 0) Order(LeaderOrder.Shoots);
             else if (_standing == 0 && Leader < LeaderOrder.PutsBowAway) Order(LeaderOrder.PutsBowAway);
             if (IsOver) Over?.Invoke();
         }

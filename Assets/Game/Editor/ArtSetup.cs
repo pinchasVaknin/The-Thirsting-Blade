@@ -11,7 +11,7 @@ namespace Game.EditorTools
     internal static class ArtSetup
     {
         private const float RunOffset = -34f, DuelWalkOffset = -41f;
-        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner" };
+        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung" };
         private static readonly string[] Textured = { "rock", "wood", "lacquer", "plaster", "thatch", "bamboo", "shoji", "tsuka", "steel", "bark_pine", "bark_maple", "bark_cedar" };
 
         public static void Apply()
@@ -79,7 +79,7 @@ namespace Game.EditorTools
             Glow("lantern_glow", new Color(1f, .62f, .25f), 3.2f);
 
             // People made by Tools/AssetPipeline/make_human.py on the shared body.
-            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner" })
+            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung" })
             {
                 Lit(who + "_skin", Color.white, who + "_skin", .38f);
                 Lit(who + "_eye", Color.white, who + "_eye", .85f);
@@ -92,6 +92,9 @@ namespace Game.EditorTools
             Lit("kanabo", Color.white, "kanabo", .34f, .25f);
             Lit("nodachi", Color.white, "nodachi", .30f, .2f);
             Lit("nodachi_steel", Color.white, "nodachi", .72f, .85f);
+            Lit("naginata_wood", new Color(.36f, .20f, .13f), "timber", .42f);
+            Lit("naginata_iron", new Color(.07f, .07f, .08f), null, .45f, .8f);
+            Lit("naginata_steel", new Color(.62f, .64f, .67f), null, .80f, .9f);
             // Under the open sky it would mirror it and look white.
             Material spilled = Lit("blood_on_ground", new Color(.13f, .007f, .005f), null, .12f);
             spilled.SetFloat("_EnvironmentReflections", 0f);
@@ -120,6 +123,8 @@ namespace Game.EditorTools
             Garments("BanditYoung", new Color(.42f, .36f, .27f), new Color(1.05f, .95f, .80f), "kimono_plain"); // hemp that has slept on the ground
             Garments("BanditOld", new Color(.52f, .50f, .46f), new Color(1.5f, 1.2f, .9f), "kimono_plain"); // grey gone brown
             Garments("BanditBoss", new Color(.17f, .13f, .13f), new Color(.62f, .52f, .52f), "kimono_plain"); // nearly black, taken from somebody richer
+            Garments("GuardOld", new Color(.36f, .40f, .36f), new Color(.95f, .90f, .80f), "kimono_plain"); // grey-green, washed many times
+            Garments("GuardYoung", new Color(.46f, .24f, .17f), new Color(.85f, .80f, .78f), "kimono_plain"); // rust red, to be seen
             Garments("Burner", new Color(.27f, .26f, .25f), new Color(.95f, .85f, .75f), "kimono_plain"); // whatever colour it was, the smoke has taken it
             Lit("Wanderer_hat", new Color(.72f, .60f, .38f), "thatch", .1f).SetFloat("_Cull", (float)CullMode.Off);
             // Characters imported whole (Tools/AssetPipeline/import_character.py) carry one textured material.
@@ -168,6 +173,7 @@ namespace Game.EditorTools
             Built("fur", "fabric", new Color(.30f, .19f, .11f)).SetFloat("_Cull", (float)CullMode.Off);
             Built("raw_hide", "washi", new Color(.74f, .62f, .47f)).SetFloat("_Cull", (float)CullMode.Off);
             Built("rope", null, new Color(.42f, .33f, .19f));
+            Built("copper", null, new Color(.50f, .25f, .13f));
             Built("sack", "washi", new Color(.60f, .50f, .36f));
             Built("red_cloth", "fabric", new Color(.42f, .10f, .07f));
             Built("canvas", null, new Color(.40f, .36f, .28f)).SetFloat("_Cull", (float)CullMode.Off); // cloth of a trader, seen from both sides

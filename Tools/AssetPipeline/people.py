@@ -120,4 +120,19 @@ PEOPLE = {
         face={"neck-scale-vert-incr": .40, "neck-scale-horiz-incr": .4, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-rectangular": .6, "chin-width-incr": .5, "chin-prominent-incr": .5, "l-cheek-bones-incr": .9, "r-cheek-bones-incr": .9, "l-cheek-volume-decr": .6, "r-cheek-volume-decr": .6,
               "nose-hump-incr": .6, "nose-scale-vert-incr": .3, "l-eye-height2-decr": .55, "r-eye-height2-decr": .55, "eyebrows-trans-down": .55, "eyebrows-angle-down": .55, "eyebrows-trans-forward": .5, "mouth-angles-down": .5, "mouth-upperlip-volume-decr": .5},
         skin="middleage_asian_male", hair="ponytail01", brows="eyebrow012", hair_tint=(.80, .77, .74), skin_tint=(.84, .75, .67), outfit=dict(cuff=1.0, sleeve=.54, hem=.03, flare=.80)),
+
+    # ---- the toll gate ----
+    # He takes the money and has seen everybody: near sixty, a long sad face, heavy lids.
+    "GuardOld": dict(
+        build=dict(age=.84, muscle=.55, weight=.60, race=dict(asian=.92, caucasian=.08, african=0.0)),
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .3, "r-ear-lobe-decr": .3, "head-rectangular": .7, "head-age-incr": .4, "chin-height-incr": .4, "l-eye-bag-incr": .9, "r-eye-bag-incr": .9, "l-eye-height2-decr": .6, "r-eye-height2-decr": .6,
+              "eyebrows-angle-up": .4, "nose-scale-vert-incr": .4, "nose-width2-incr": .3, "mouth-angles-down": .7, "mouth-laugh-lines-in": .6, "mouth-lowerlip-volume-decr": .2},
+        skin="old_asian_male", hair="short04", brows="eyebrow009", hair_tint=(1.25, 1.2, 1.15), skin_tint=(.86, .79, .72), outfit=dict(cuff=.98, sleeve=.52, hem=.05, flare=.55)),
+
+    # He stands beside him and hopes that somebody will not pay: broad, hardly twenty-five, a round face that wants to look hard.
+    "GuardYoung": dict(
+        build=dict(age=.54, muscle=.82, weight=.60, race=dict(asian=.92, caucasian=.08, african=0.0)), flesh=1.15,
+        face={"neck-scale-vert-incr": .3, "neck-scale-horiz-incr": .4, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-round": .5, "head-square": .2, "chin-jaw-drop-incr": .3, "nose-width2-incr": .4, "nose-volume-incr": .2,
+              "eyebrows-trans-down": .6, "eyebrows-angle-down": .5, "l-eye-height2-decr": .35, "r-eye-height2-decr": .35, "mouth-angles-down": .3, "mouth-upperlip-volume-incr": .2},
+        skin="young_asian_male", hair="ponytail01", brows="eyebrow012", hair_tint=(.30, .26, .24), skin_tint=(.90, .80, .72), outfit=dict(cuff=.94, sleeve=.52, hem=.06, flare=.55)),
 }

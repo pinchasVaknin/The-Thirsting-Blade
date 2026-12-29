@@ -16,6 +16,8 @@ namespace Game.Core
             Bow = new Find("bow", "Bow and quiver", "A short bow, black with lacquer, well kept. It has hunted men.");
 
         public static Find Coins(int count) => new Find("coins", $"{count} mon", "Copper coins on a string. They were somebody else's before.");
+        public static Find Savings(int count) => new Find("coins", $"{count} mon", "Jubei's savings. Nobody will ask for them.");
+        public static Find Offering(int count) => new Find("coins", $"{count} mon", "Under the leaves at the foot of the shrine, as if somebody had left them for you.");
         public static Find Arrows(int count) => new Find("arrows", $"{count} arrows", "Hawk feathers, iron points. There will be no more of them out here.");
     }
 }

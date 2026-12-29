@@ -101,6 +101,15 @@ namespace Game.EditorTools
                 ("cloth", ArtSetup.Material("black_rag")), ("crack", ArtSetup.Material("crack")), ("wetBlood", ArtSetup.Material("wet_blood")), ("redEyes", Paths.Load<Texture2D>(Paths.Textures + "/Samurai_eye_red.png")),
                 ("heartbeat", PrefabSetup.Sound("heartbeat")), ("wakes", PrefabSetup.Sound("sword_wakes")), ("pluck", PrefabSetup.Sound("pluck")), ("lockOpens", PrefabSetup.Sound("lock_opens")), ("cageOpens", PrefabSetup.Sound("cage_opens")),
                 ("drip", PrefabSetup.Sound("drip")), ("bloodRises", PrefabSetup.Sound("blood_rises")), ("steelBreaks", PrefabSetup.Sound("steel_breaks")));
+            var pair = systems.AddComponent<Ambush>();
+            Paths.Wire(pair, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("menu", menu), ("ropeTurn", Props.Load("RopeTurn")), ("ropeKnot", Props.Load("RopeKnot")),
+                ("men", new Object[] { Props.Load("GuardOld"), Props.Load("GuardYoung") }), ("coins", new[] { 11, 7 }), ("ties", "E  Tie him to the wall"), ("pulls", PrefabSetup.Sound("wood_creak")), ("drip", PrefabSetup.Sound("drip")), ("bloodRises", PrefabSetup.Sound("blood_rises")), ("heartbeat", PrefabSetup.Sound("heartbeat")),
+                ("crack", ArtSetup.Material("crack")), ("wetBlood", ArtSetup.Material("wet_blood")));
+            var gate = systems.AddComponent<TollGate>();
+            Paths.Wire(gate, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("guards", pair),
+                ("leaf", Props.Load("TollLeaf")), ("bar", Props.Load("TollBar")), ("coins", Props.Load("CoinString")), ("opens", PrefabSetup.Sound("gate_opens")), ("knocks", PrefabSetup.Sound("wood_knock")), ("clinks", PrefabSetup.Sound("coins")));
+            Paths.Wire(systems.AddComponent<Savings>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("coins", Props.Load("CoinString")));
+            Paths.Wire(systems.AddComponent<TollWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("gate", gate));
             var trap = systems.AddComponent<RoadTrap>();
             Paths.Wire(trap, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("ambush", ambush),
                 ("cart", Props.Load("CapsizedCart")), ("load", Props.Load("SpilledLoad")), ("half", Props.Load("ArrowHalf")), ("cutCheek", Paths.Load<Texture2D>(Paths.Textures + "/Samurai_skin_cut.png")), ("grazedCheek", Paths.Load<Texture2D>(Paths.Textures + "/Samurai_skin_grazed.png")),
@@ -116,6 +125,7 @@ namespace Game.EditorTools
             Paths.Wire(systems.AddComponent<ForestWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("cameraRig", rig));
             StoryPlaces.SetFar();
             Paths.Wire(systems.AddComponent<WoodMist>(), ("player", player.transform));
+            Paths.Wire(systems.AddComponent<LandSeams>(), ("player", player.transform));
             var horsemanship = systems.AddComponent<Horsemanship>();
             Paths.Wire(horsemanship, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("whistle", PrefabSetup.Sound("whistle")), ("winds", PrefabSetup.Sound("cloth_winds")));
             Paths.Wire(systems.AddComponent<RideWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("horsemanship", horsemanship), ("talk", talk), ("hud", hud), ("cameraRig", rig));

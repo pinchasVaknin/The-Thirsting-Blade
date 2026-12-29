@@ -74,4 +74,33 @@ def show(o):
     for i, d in enumerate((V((1, 0, 0)), V((0, 0, 1)))):
         cam.location = mid + d * 2; cam.rotation_euler = Matrix((V((0, 1, 0)), d.cross(V((0, 1, 0))), d)).transposed().to_euler(); s.render.filepath = f"{PICS}/w_{o.name}_{i}.png"; bpy.ops.render.render(write_still=True)
 
-kanabo(); nodachi(); saya()
+def naginata():
+    """Ours: a curved blade on a staff, 1.75 m in all. The fists begin in the middle, two hands' breadths apart; a fifth of it stands out behind them."""
+    bpy.ops.wm.read_factory_settings(use_empty=True); mats = [bpy.data.materials.new(n) for n in ("naginata_wood", "naginata_iron", "naginata_steel")]; vs, fs, ms = [], [], []
+    def tube(rows, ring, mat):
+        k0 = len(vs)
+        for y, rx, rz, z in rows:
+            for k in range(ring): a = 2 * math.pi * k / ring; vs.append((rx * math.cos(a), y, z + rz * math.sin(a)))
+        for i in range(len(rows) - 1):
+            for k in range(ring): a, b = k0 + i * ring + k, k0 + i * ring + (k + 1) % ring; fs.append((a, a + ring, b + ring, b)); ms.append(mat)
+        fs.append(tuple(range(k0, k0 + ring))); fs.append(tuple(range(len(vs) - ring, len(vs)))[::-1]); ms.extend((mat, mat))
+    tube([(-.62, .0135, .0155, 0), (.10, .014, .0165, 0), (.68, .013, .015, 0)], 12, 0)
+    tube([(-.66, .011, .012, 0), (-.645, .0165, .018, 0), (-.58, .0155, .017, 0)], 12, 1); tube([(.655, .0155, .0175, 0), (.70, .0165, .0185, 0), (.715, .030, .036, 0), (.725, .030, .036, 0), (.728, .012, .016, 0)], 14, 1)
+    n = 16; k0 = len(vs)  # the blade: edge to -z, wider towards the point, bent back
+    for i in range(n + 1):
+        t = i / n; y = .72 + .40 * t; back = .010 + .052 * t ** 2.1; wide = (.030 + .013 * smooth(.35, .8, t)) * (1 - smooth(.80, 1.0, t) * .97); thick = .0042 * (1 - .5 * t) * (1 - smooth(.9, 1, t) * .8)
+        vs.extend(((-thick, y, back), (thick, y, back), (thick * .9, y, back - wide * .55), (0, y, back - wide), (-thick * .9, y, back - wide * .55)))
+    for i in range(n):
+        for k in range(5): a, b = k0 + i * 5 + k, k0 + i * 5 + (k + 1) % 5; fs.append((a, a + 5, b + 5, b)); ms.append(2)
+    fs.append(tuple(range(len(vs) - 5, len(vs)))); ms.append(2)
+    m = bpy.data.meshes.new("Naginata"); m.from_pydata(vs, [], fs)
+    for x in mats: m.materials.append(x)
+    layer = m.uv_layers.new()
+    for l in m.loops: v = vs[l.vertex_index]; layer.data[l.index].uv = (math.atan2(v[2], v[0]) / 6.283 * .5, v[1] * 1.2)
+    for p, k in zip(m.polygons, ms): p.material_index = k; p.use_smooth = k != 2
+    o = bpy.data.objects.new("Naginata", m); bpy.context.scene.collection.objects.link(o)
+    import bmesh; b = bmesh.new(); b.from_mesh(m); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(m); b.free(); give(o); show(o)
+
+ONLY = sys.argv[sys.argv.index("--") + 3:]
+for make in (kanabo, nodachi, saya, naginata):
+    if not ONLY or make.__name__ in ONLY: make()

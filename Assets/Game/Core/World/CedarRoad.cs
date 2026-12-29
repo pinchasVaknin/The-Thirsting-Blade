@@ -55,6 +55,9 @@ namespace Game.Core
             for (int i = 1; i < Line.Count; i++) Far.Add(Far[i - 1] + Apart(Line[i - 1], Line[i]));
 
             TollGate = On("TollGate", 350f, 0f, 0f, 13f);
+            (float X, float Z) from = At(347f), to = At(353f);
+            float step = Apart(from, to);
+            GateAhead = ((to.X - from.X) / step, (to.Z - from.Z) / step);
             Camp = On("BanditCamp", 650f, 27f, -20f, 15f);
             Village = On("ForestVillage", 950f, 0f, 0f, 33f);
             Fort = On("Fort", 1300f, -14f, 37f, 35f);
@@ -64,6 +67,25 @@ namespace Game.Core
             Hunter = Beside("Hunter", 78f, 1072f, 9f);
             Lonely = new[] { Burner, Ruin, Hunter };
             Overturned = On("Overturned", 510f, 1.5f, -.7f, 11f);
+        }
+
+        /// <summary>The little shrine beside the road, as the story calls it.</summary>
+        public const string Shrine = "LittleShrine";
+
+        /// <summary>The way of the road through the toll gate, and to the right of it; seen from the middle of the gate.</summary>
+        private static readonly (float X, float Z) GateAhead;
+        /// <summary>Metres to either side: so far the wall reaches, and there the rocks begin. In pieces of three metres; the broken one is on the right.</summary>
+        public const float WallEnds = 38.1f, WallBegins = 2.1f, WallPiece = 3f, Breach = WallBegins + WallPiece * 8.5f;
+        public static float GateYaw => (float)(Math.Atan2(GateAhead.X, GateAhead.Z) * 180.0 / Math.PI);
+
+        /// <summary>A place at the toll gate: so many metres to the right of the road, and ahead of the gate; those who come from the Vale are at minus.</summary>
+        public static (float X, float Z) AtGate(float right, float ahead) => (TollGate.X + GateAhead.Z * right + GateAhead.X * ahead, TollGate.Z - GateAhead.X * right + GateAhead.Z * ahead);
+
+        /// <summary>The same the other way round.</summary>
+        public static (float Right, float Ahead) FromGate(float x, float z)
+        {
+            float dx = x - TollGate.X, dz = z - TollGate.Z;
+            return (dx * GateAhead.Z - dz * GateAhead.X, dx * GateAhead.X + dz * GateAhead.Z);
         }
 
         public static float Length => Far[Far.Count - 1];

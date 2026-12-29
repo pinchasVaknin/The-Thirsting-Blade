@@ -274,6 +274,28 @@ namespace Game.Tests
         }
 
         [Test]
+        public void PayingAndPraying_AreHumanlyPossible([Values("Player", "GuardOld")] string name)
+        {
+            GameObject person = Dressed(name);
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                var report = new System.Text.StringBuilder();
+                for (int i = 0; i <= 160; i++)
+                {
+                    float t = i % 80 / 80f;
+                    animator.Update(.05f);
+                    sword.Joints.Worst = 0f;
+                    sword.Show(i < 80 ? Posture.Reaching(Vector3.Lerp(new Vector3(-.01f, 1.17f, .185f), new Vector3(.02f, .88f, name == "Player" ? .43f : .62f), Core.Paying.Reaches(t)), .85f) : Posture.BeforeAShrine(Core.Praying.Bows(t), Core.Praying.Joins(t), Core.Praying.Palms(t)), 1f);
+                    if (sword.Joints.Worst > 14f) report.AppendLine($"{sword.Joints.WorstJoint} {sword.Joints.Worst:0} at {i}");
+                }
+                Assert.That(report.ToString(), Is.Empty);
+            }
+            finally { Undress(person); }
+        }
+
+        [Test]
         public void ComingOutFromUnderIt_IsHumanlyPossible([Values("BanditOld", "BanditYoung")] string name)
         {
             GameObject person = Dressed(name);

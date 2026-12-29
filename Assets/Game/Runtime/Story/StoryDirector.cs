@@ -123,7 +123,10 @@ namespace Game
             menu.MayPause = true;
             Scene first = BlackCloth.Again(_first);
             _story = new BlackCloth(first, Saved.SoFar);
-            if (first == Scene.Path) Saved.Known = "";
+            if (first == Scene.Path) Saved.Known = Saved.Pack = "";
+            player.Pack.Remember(Saved.Pack);
+            player.Pack.Changed += () => { Saved.Pack = player.Pack.Kept; Keep(); };
+            FindFirstObjectByType<Savings>().Open(() => _story.Scene > Scene.Clearing);
             map.Remember(Saved.Known);
             WalkedBefore(first);
             hud.Corruption = _story.Corruption;
@@ -449,6 +452,7 @@ namespace Game
                     if (_story.HorseIsSound) BringHorse(horse, StoryPlace.Find("Morning").transform);
                     else horse.Healed += () => { _story.HealsHorse(); Keep(); };
                     StoryPlace.Find("Stick").Show(true);
+                    FindFirstObjectByType<TollGate>().Open(_thirst, _story.Toll, kept => { _story.Toll = kept; Keep(); });
                     FindFirstObjectByType<RoadTrap>().Open(_thirst, _story.Cart, kept => { _story.Cart = kept; Keep(); });
                     LowerFire(false);
                     sun.transform.rotation = Quaternion.Euler(morningSun);

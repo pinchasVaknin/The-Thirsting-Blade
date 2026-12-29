@@ -23,10 +23,12 @@ namespace Game
             public float Flat;
             /// <summary>Of a hand that lies flat: 0 against something ahead, 1 on top of something, the palm down and the fingers ahead.</summary>
             public float Pressed;
+            /// <summary>Of a hand that lies flat: 0 against something ahead, 1 against the other hand.</summary>
+            public float Inward;
 
             public static Limb Lerp(in Limb a, in Limb b, float t) => new Limb
             {
-                At = Vector3.Lerp(a.At, b.At, t), Bend = Vector3.Slerp(a.Bend, b.Bend, t), Turn = Quaternion.Slerp(a.Turn, b.Turn, t), Palm = Mathf.Lerp(a.Palm, b.Palm, t), Flat = Mathf.Lerp(a.Flat, b.Flat, t), Pressed = Mathf.Lerp(a.Pressed, b.Pressed, t)
+                At = Vector3.Lerp(a.At, b.At, t), Bend = Vector3.Slerp(a.Bend, b.Bend, t), Turn = Quaternion.Slerp(a.Turn, b.Turn, t), Palm = Mathf.Lerp(a.Palm, b.Palm, t), Flat = Mathf.Lerp(a.Flat, b.Flat, t), Pressed = Mathf.Lerp(a.Pressed, b.Pressed, t), Inward = Mathf.Lerp(a.Inward, b.Inward, t)
             };
         }
 
@@ -228,6 +230,42 @@ namespace Game
                 return p;
             }
             return t < 1.5f ? Lerp(Creeping(walked), BentDown, Rises(t, 1f, 1.5f)) : Lerp(BentDown, Upright, Rises(t, 1.5f, 2f));
+        }
+
+        /// <summary>The right hand reaches for a place before him, on a table, and the body goes after it.</summary>
+        /// <param name="wrist">Where the wrist is, seen from him.</param>
+        public static Posture Reaching(Vector3 wrist, float curl)
+        {
+            Posture p = Upright;
+            float far = Mathf.InverseLerp(.26f, .62f, wrist.z);
+            p.RightHand = Hand(wrist.x, wrist.y, wrist.z, new Vector3(.8f, -.5f, -.45f), Mathf.Lerp(-30f, -60f, far));
+            p.RightCurl = curl;
+            (p.HipsPitch, p.ChestPitch, p.HeadPitch) = (9f * far, Mathf.Lerp(5f, 31f, far), Mathf.Lerp(17f, 20f, far));
+            p.Hips += new Vector3(0f, -.012f, -.055f) * far;
+            return p;
+        }
+
+        /// <summary>Before a shrine: the course of <see cref="Core.Praying"/>.</summary>
+        /// <param name="bows">How deep he bows.</param>
+        /// <param name="joins">How far the hands are up before his breast.</param>
+        /// <param name="palms">How far the palms lie against each other.</param>
+        public static Posture BeforeAShrine(float bows, float joins, float palms)
+        {
+            Posture p = Upright;
+            p.RightCurl = p.LeftCurl = Mathf.Lerp(.15f, 0f, joins);
+            Limb left = Hand(-.15f, .80f, .15f, new Vector3(-.7f, 0f, -.8f), -20f), right = Hand(.15f, .80f, .15f, new Vector3(.7f, 0f, -.8f), -20f);
+            float apart = Mathf.Lerp(.10f, .027f, palms);
+            Limb leftJoined = Hand(-apart, 1.14f, .235f, new Vector3(-.8f, -.9f, -.25f)), rightJoined = Hand(apart, 1.14f, .235f, new Vector3(.8f, -.9f, -.25f));
+            (leftJoined.Flat, rightJoined.Flat, leftJoined.Inward, rightJoined.Inward) = (1f, 1f, 1f, 1f);
+            left.Inward = right.Inward = 1f;
+            p.LeftHand = Limb.Lerp(left, leftJoined, joins);
+            p.RightHand = Limb.Lerp(right, rightJoined, joins);
+            p.LeftHand.Flat = p.RightHand.Flat = palms; // the forearms come up first, then the palms meet
+            p.HipsPitch = 26f * bows;
+            p.ChestPitch = 3f + 40f * bows;
+            p.HeadPitch = 8f + 26f * Mathf.Max(bows, joins * .5f);
+            p.Hips += new Vector3(0f, -.02f, -.13f) * bows;
+            return p;
         }
 
         /// <summary>Both hands flat against a door before him, the weight behind them.</summary>

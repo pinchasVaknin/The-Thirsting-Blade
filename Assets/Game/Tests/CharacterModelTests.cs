@@ -11,7 +11,7 @@ namespace Game.Tests
     {
         /// <summary>People made on the shared body must stay interchangeable: a movement tuned on one is right for all.</summary>
         [Test]
-        public void PeopleOnTheSharedBody_HaveTheSameJoints([Values("Player", "Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy", "Burner")] string prefab)
+        public void PeopleOnTheSharedBody_HaveTheSameJoints([Values("Player", "Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy", "Burner", "GuardOld", "GuardYoung")] string prefab)
         {
             // Compared inside the models: each hangs in its prefab so that its own soles touch the ground.
             Transform body = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Body.prefab").GetComponentInChildren<Animator>().transform;
@@ -41,7 +41,7 @@ namespace Game.Tests
 
         /// <summary>Nobody floats: the soles touch the ground on which the body stands.</summary>
         [Test]
-        public void Soles_AreOnTheGround([Values("Player", "Ronin", "Body", "Dressed_Ronin", "Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy", "Burner")] string prefab)
+        public void Soles_AreOnTheGround([Values("Player", "Ronin", "Body", "Dressed_Ronin", "Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy", "Burner", "GuardOld", "GuardYoung")] string prefab)
         {
             GameObject person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/{prefab}.prefab"));
             try
@@ -133,7 +133,7 @@ namespace Game.Tests
 
         /// <summary>Every guard and every moment of every cut must be something a human body can do.</summary>
         [Test]
-        public void EverySwordPose_IsHumanlyPossible([Values("Body", "Player", "BanditOld", "BanditBoss")] string prefab)
+        public void EverySwordPose_IsHumanlyPossible([Values("Body", "Player", "BanditOld", "BanditBoss", "GuardOld", "GuardYoung")] string prefab)
         {
             GameObject person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/{prefab}.prefab"));
             try

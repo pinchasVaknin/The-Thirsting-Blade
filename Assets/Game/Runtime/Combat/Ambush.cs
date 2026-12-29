@@ -7,7 +7,7 @@ using UnityEngine.AI;
 namespace Game
 {
     /// <summary>
-    /// Three men by a cart: a leader with a bow and two under him. It puts them there, begins the fight, and says what can be done with them afterwards: tie, search, take the bow; a cut kills.
+    /// Men who fight together: three by a cart, a leader with a bow and two under him, or the two at the toll gate, whom nobody leads. It puts them there, begins the fight, and says what can be done with them afterwards: tie, search, take the bow; a cut kills.
     /// </summary>
     [DefaultExecutionOrder(115)] // the ropes after the bodies
     public sealed class Ambush : MonoBehaviour
@@ -22,7 +22,7 @@ namespace Game
         [SerializeField] private TalkDirector talk;
         [SerializeField] private Hud hud;
         [SerializeField] private Menu menu;
-        [SerializeField] private GameObject cart, bow, ropeTurn, ropeKnot;
+        [SerializeField, Tooltip("The bow is for the last of them, who leads; without one nobody does.")] private GameObject cart, bow, ropeTurn, ropeKnot;
         [SerializeField] private GameObject[] men;
         [SerializeField] private AudioClip pulls, drip, bloodRises, heartbeat;
         [SerializeField] private Material crack, wetBlood;
@@ -34,10 +34,12 @@ namespace Game
         private static readonly Vector3[] Stands = { new Vector3(-1.5f, 0f, -.4f), new Vector3(1.6f, 0f, .2f), new Vector3(.5f, 0f, 4.4f) };
         private static readonly Vector3 CartAt = new Vector3(-3.6f, 0f, 3.6f), Comes = new Vector3(0f, 0f, -12.5f);
         private const float CartYaw = 25f;
-        private static readonly int[] Coins = { 14, 9, 46 };
+        [SerializeField, Tooltip("What each of them has on him, mon.")] private int[] coins = { 14, 9, 46 };
+        [SerializeField] private string ties = "E  Tie him to the cart";
 
-        private readonly Bandit[] _men = new Bandit[3];
-        private readonly Transform[,] _ropes = new Transform[3, Core.Tying.Turns + 1];
+        private Bandit[] _men = new Bandit[3];
+        private Transform[,] _ropes;
+        private bool Led => bow != null;
         private readonly Tying _tying = new Tying();
         private CameraRig _rig;
         private Band _band;
@@ -52,7 +54,9 @@ namespace Game
         public SwordThirst Thirst { get; private set; }
         public Bandit[] Men => _men;
         public Bow Bow => _bow;
-        public Pack Pack { get; } = new Pack();
+        public Pack Pack => player.Pack;
+        /// <summary>They are at him.</summary>
+        public bool Begun => _begun;
         public bool Ready => _ready;
         public Transform Cart { get; private set; }
 
@@ -71,7 +75,7 @@ namespace Game
             /// <summary>Called in the same frame in which one of them is made, before anybody can see him there.</summary>
             public Action<int> Placed;
             /// <summary>It was over on another day: what became of them, where they lie and which way. Null while it is still to come.</summary>
-            public CartTrap Was;
+            public IFates Was;
             public Vector3[] Lie, LieWays;
         }
 
@@ -87,7 +91,9 @@ namespace Game
                 _tied.Tie();
                 AudioSource.PlayClipAtPoint(pulls, _tied.SeatAt + Vector3.up * .5f, .5f);
             };
-            if (Asked) StartCoroutine(Prepare());
+            _men = new Bandit[men.Length];
+            _ropes = new Transform[men.Length, Core.Tying.Turns + 1];
+            if (Asked && Led) StartCoroutine(Prepare());
         }
 
         private int Index(Bandit one) => Array.IndexOf(_men, one);
@@ -142,42 +148,42 @@ namespace Game
             _size = player.GetComponentInChildren<Animator>().transform.lossyScale.y;
             _rig = FindFirstObjectByType<CameraRig>();
             (Cart, Thirst) = (site.Cart, thirst);
-            _band = new Band(2);
-            _bow = Instantiate(bow, into).GetComponent<Bow>();
-            _bow.gameObject.SetActive(false); // until there is somebody to hold it
-            for (int i = 0; i < 3; i++)
+            _band = new Band(Led ? men.Length - 1 : men.Length, Led);
+            if (Led)
+            {
+                _bow = Instantiate(bow, into).GetComponent<Bow>();
+                _bow.gameObject.SetActive(false); // until there is somebody to hold it
+            }
+            for (int i = 0; i < men.Length; i++)
             {
                 _men[i] = Instantiate(men[i], site.Stands[i], site.Ways[i], into).GetComponent<Bandit>();
                 _men[i].name = men[i].name;
-                _men[i].Join(_band, site.Seats[i], site.SeatWays[i], i == 2 ? _bow : null);
+                _men[i].Join(_band, site.Seats[i], site.SeatWays[i], Led && i == men.Length - 1 ? _bow : null);
                 for (int k = 0; k <= Core.Tying.Turns; k++)
                 {
                     _ropes[i, k] = Instantiate(k < Core.Tying.Turns ? ropeTurn : ropeKnot, into).transform;
                     _ropes[i, k].gameObject.SetActive(false);
                 }
-                if (i == 2) _bow.gameObject.SetActive(true);
+                if (_men[i].Leads) _bow.gameObject.SetActive(true);
                 if (site.Was != null) WasLeft(site.Was, i, site.Lie[i], site.LieWays[i]);
                 site.Placed?.Invoke(i);
                 for (int wait = 0; wait < 25; wait++) yield return null;
             }
             session.WokeUp += Again;
             talk.AsideTaken += Take;
-            player.InsteadOfACut = Finishes;
+            player.InsteadOfACut.Add(Finishes);
             _ready = true;
         }
 
         /// <summary>It was over on another day: everybody is as he was left.</summary>
-        private void WasLeft(CartTrap was, int man, Vector3 lies, Vector3 way)
+        private void WasLeft(IFates was, int man, Vector3 lies, Vector3 way)
         {
             _begun = true;
             _men[man].WasLeft(was.FateOf(man), was.IsSearched(man), lies, way);
             if (_men[man].Tied) for (int k = 0; k <= Core.Tying.Turns; k++) _ropes[man, k].gameObject.SetActive(true);
-            if (man < 2) return;
-            Pack.TakeCoins(was.Coins);
-            if (!was.BowTaken) return;
+            if (!_men[man].Leads || !Pack.Bow) return;
             _bowTaken = true;
             _bow.GiveTo(_body, false);
-            Pack.TakeBow(was.Arrows);
         }
 
         /// <summary>He was beaten and wakes up: they stand there as before.</summary>
@@ -234,7 +240,7 @@ namespace Game
             for (int k = 0; k <= Core.Tying.Turns; k++) _ropes[Index(one), k].gameObject.SetActive(false);
         }
 
-        private bool BowIsNear => !_bowTaken && _bow.Lies && Flat(_bow.Place) < Near;
+        private bool BowIsNear => Led && !_bowTaken && _bow.Lies && Flat(_bow.Place) < Near;
         private float Flat(Vector3 at) => Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude;
 
         private static Vector3 Lies(Bandit one) => one.Sits ? one.SeatAt : one.Place;
@@ -253,7 +259,7 @@ namespace Game
                     float away = Flat(Lies(one));
                     if (away < nearest) (nearest, _near) = (away, one);
                 }
-                if (_near != null) what = (_near.Searched ? "" : _near.Self.Fighter.IsDead || _near.Tied ? "E  Search him" : "E  Tie him to the cart") + (_near.Self.Fighter.IsDead ? "" : _near.Searched ? "Left button  Finish him" : "     Left button  Finish him");
+                if (_near != null) what = (_near.Searched ? "" : _near.Self.Fighter.IsDead || _near.Tied ? "E  Search him" : ties) + (_near.Self.Fighter.IsDead ? "" : _near.Searched ? "Left button  Finish him" : "     Left button  Finish him");
                 if (BowIsNear && (_near == null || Flat(_bow.Place) < nearest)) (_near, what) = (null, "E  Take the bow and quiver");
             }
             talk.OfferAside(this, what);
@@ -284,13 +290,13 @@ namespace Game
             {
                 // The two who sit on the same side leave no room between them: Ren steps away to the outer side.
                 if (one.Sits) TieUp(one);
-                else player.Begin(new Drag(_self, _body, one, hud, one == _men[2] ? -1f : 1f, () => _toTie = one));
+                else player.Begin(new Drag(_self, _body, one, hud, one.Leads ? -1f : 1f, () => _toTie = one));
                 return;
             }
             Vector3 at = Lies(one);
             if (one.Sits) at += one.SeatWay * Vector3.forward * .22f;
-            int coins = Coins[Index(one)];
-            player.PickUp(at, () => one.Searched = true, () => { Pack.TakeCoins(coins); hud.Found(Find.Coins(coins)); });
+            int had = coins[Index(one)];
+            player.PickUp(at, () => one.Searched = true, () => { Pack.TakeCoins(had); hud.Found(Find.Coins(had)); });
         }
 
         private void TieUp(Bandit one)
@@ -304,7 +310,7 @@ namespace Game
         private void LateUpdate()
         {
             if (!_ready) return;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < _men.Length; i++)
                 for (int k = 0; k <= Core.Tying.Turns; k++)
                 {
                     if (!_ropes[i, k].gameObject.activeSelf) continue;

@@ -61,6 +61,7 @@ namespace Game.EditorTools
             _south = CedarRoad.South + piece * CedarRoad.Piece;
             Floors.Clear();
             Floors.AddRange(LonelyPlaces.Floors());
+            Floors.AddRange(TollPlace.Floors());
             Floors.Add(new Vector3(CedarRoad.Overturned.X + 1f, CedarRoad.Overturned.Z, 4.5f)); // where the cart lies: RoadTrap puts it there
             _terrain = MakeTerrain(piece);
             var wood = new GameObject("Wood").transform;
@@ -108,6 +109,7 @@ namespace Game.EditorTools
             var p = new Vector2(x, z);
             void Flat(float px, float pz, float wide, float slope, float to) => h = Mathf.Lerp(h, to, 1f - Smooth(wide, wide + slope, Vector2.Distance(p, new Vector2(px, pz))));
             foreach (RoadPlace place in Clearings) Flat(place.X, place.Z, place.Wide, place.Wide * .5f + 14f, Hills(place.X, place.Z, 0f));
+            h = TollPlace.Land(p, h, Hills(CedarRoad.TollGate.X, CedarRoad.TollGate.Z, 0f));
             Flat(Shrine.x, Shrine.y, ShrineWide, 7f, Hills(Shrine.x, Shrine.y, 0f));
             Flat(View.x, View.y, ViewWide, 17f, Hills(View.x, View.y, 0f) + 7f);
             Flat(Stream[Crossing].x, Stream[Crossing].y, 9f, 16f, Deck);
@@ -252,10 +254,14 @@ namespace Game.EditorTools
             {
                 float back = Mathf.Atan2(ToShrine[3].x - Shrine.x, ToShrine[3].y - Shrine.y) * Mathf.Rad2Deg; // it looks to whoever comes up the path
                 Put("Hokora", Shrine.x, Shrine.y + 1.5f, back, 1f, 3f, null);
+                var place = new GameObject(CedarRoad.Shrine).AddComponent<StoryPlace>();
+                place.transform.SetPositionAndRotation(OnGround(Shrine.x, Shrine.y + 1.5f), Quaternion.Euler(0f, back, 0f));
+                Paths.Wire(place, ("called", CedarRoad.Shrine), ("reach", 2.6f));
                 Put("Torii", 78f, 287.8f, 48f, .62f, 3f, null);
                 foreach (float s in new[] { -1f, 1f }) Put("StoneLantern", Shrine.x + s * 1.9f, Shrine.y - .6f, 10f * s, .85f, 1.4f, null);
                 Put("RedMaple1", Shrine.x + 5.6f, Shrine.y + 5f, 60f, 1.1f, 3f, null);
             }
+            TollPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             LonelyPlaces.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             if (Holds(View.y))
             {
@@ -323,7 +329,7 @@ namespace Game.EditorTools
             float t = Vector2.Dot(p - View, look) / look.sqrMagnitude;
             if (margin > 2f && t > 0f && t < 1f && (p - View - look * t).magnitude < 6f + 14f * t) return false;
             foreach (RoadPlace place in Clearings) if (Vector2.Distance(p, new Vector2(place.X, place.Z)) < place.Wide + margin) return false;
-            return Vector2.Distance(p, Shrine) > ShrineWide + margin * .5f && Vector2.Distance(p, View) > ViewWide + margin * .5f && ToSideWay(p) > 1.7f + margin * .3f && Water(p, out _) > 3.2f + margin * .5f;
+            return TollPlace.IsOpen(p, margin) && Vector2.Distance(p, Shrine) > ShrineWide + margin * .5f && Vector2.Distance(p, View) > ViewWide + margin * .5f && ToSideWay(p) > 1.7f + margin * .3f && Water(p, out _) > 3.2f + margin * .5f;
         }
 
         private static void PlaceNature(Transform wood)

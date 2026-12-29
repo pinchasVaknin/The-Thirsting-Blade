@@ -101,8 +101,11 @@ namespace Game
         private ILabour _labour;
         /// <summary>He is asked to go somewhere else while he labours.</summary>
         public bool WantsAway { get; private set; }
-        /// <summary>Asked before a cut when nobody is there to fight. True: something else has come of it.</summary>
-        public System.Func<bool> InsteadOfACut { get; set; }
+        /// <summary>Asked before a cut when nobody is there to fight, one after the other. True: something else has come of it.</summary>
+        public System.Collections.Generic.List<System.Func<bool>> InsteadOfACut { get; } = new System.Collections.Generic.List<System.Func<bool>>();
+
+        /// <summary>What he carries with him.</summary>
+        public Pack Pack { get; } = new Pack();
 
         /// <param name="armed">He does it with the sword.</param>
         public bool Begin(ILabour labour, bool armed = false)
@@ -277,7 +280,7 @@ namespace Game
             BladeLine? strike = Hand.Move(Time.unscaledDeltaTime, intent.Look.x, intent.Look.y, intent.Grip, out float readiness);
             if (intent.Thrust) { strike = BladeLine.Thrust; readiness = .5f; }
             _self.GuardExtent = Hand.Extent;
-            if (strike.HasValue && _self.Target == null && InsteadOfACut != null && InsteadOfACut()) return;
+            if (strike.HasValue && _self.Target == null) foreach (System.Func<bool> other in InsteadOfACut) if (other()) return;
 
             if (strike.HasValue) { _self.SwordDrawn = true; if (_self.BladeReady) fighter.TryStrike(strike.Value, readiness); }
             if (_self.Target == null || !_self.BladeReady) fighter.LowerGuard();

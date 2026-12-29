@@ -21,6 +21,9 @@ namespace Game
 
         public static StoryPlace Find(string name) => All.TryGetValue(name, out StoryPlace place) ? place : throw new KeyNotFoundException($"The story knows no place '{name}'");
 
+        /// <summary>Null as long as its land is not loaded.</summary>
+        public static StoryPlace IfThere(string name) => All.TryGetValue(name, out StoryPlace place) ? place : null;
+
         private void Awake() => Show(!hidden);
         private void OnEnable() => All[called] = this;
         private void OnDisable() => All.Remove(called);

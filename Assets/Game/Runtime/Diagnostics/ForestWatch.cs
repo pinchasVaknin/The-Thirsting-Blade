@@ -67,8 +67,8 @@ namespace Game
         private static bool Ground(Vector3 at, out Vector3 point)
         {
             bool found = Physics.Raycast(new Vector3(at.x, 95f, at.z), Vector3.down, out RaycastHit hit, 130f, Layers.Scenery, QueryTriggerInteraction.Ignore);
-            point = hit.point;
-            // A crown over the road has no body, so the first thing met is what he stands on.
+            Vector3 earth = TollGate.Earth(at);
+            point = hit.point.y > earth.y + 3.2f ? earth : hit.point; // a bridge is walked over, the roof of the toll gate is not
             return found;
         }
 
@@ -115,7 +115,7 @@ namespace Game
                     float slope = float.IsNaN(last) ? 0f : Mathf.Abs(here.y - last);
                     (last, steepest) = (here.y, Mathf.Max(steepest, slope));
                     if (slope > Steepest) { steep++; if (checkedTo - lastSteep > 8f) _log.AppendLine($"       steep at {checkedTo:0} m: {slope:0.00}"); lastSteep = checkedTo; }
-                    if (!Physics.CheckCapsule(here + Vector3.up * .95f, here + Vector3.up * 2.4f, .6f, Layers.Scenery, QueryTriggerInteraction.Ignore)) continue;
+                    if (!Physics.CheckCapsule(here + Vector3.up * .95f, here + Vector3.up * 2f, .6f, Layers.Scenery, QueryTriggerInteraction.Ignore)) continue;
                     blocked++;
                     if (checkedTo - lastBlocked > 8f) _log.AppendLine($"       something stands on the road at {checkedTo:0} m");
                     lastBlocked = checkedTo;

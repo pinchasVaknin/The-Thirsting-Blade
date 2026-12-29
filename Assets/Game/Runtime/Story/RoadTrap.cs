@@ -31,6 +31,9 @@ namespace Game
         [SerializeField] private AudioClip creaks, knocks, thuds, rings, grazes;
 
         private CartTrap _trap;
+        private TollGate _gate;
+        /// <summary>The leader has heard from the toll gate.</summary>
+        private Passage HowHePassed => _gate.Toll?.Passed ?? Passage.None;
         private CartSnare.Cast _cast;
         private IRoadFilm _film;
         private Horsemanship _horsemanship;
@@ -71,6 +74,7 @@ namespace Game
             _self = player.GetComponent<Combatant>();
             _body = player.GetComponent<SwordAnimator>();
             _horsemanship = FindFirstObjectByType<Horsemanship>();
+            _gate = GetComponent<TollGate>();
         }
 
         private void Start() { if (ByItself && !Ambush.Asked) Open(null, Asked("-left") ? "TlD:60:1:12" : "", null); }
@@ -89,7 +93,7 @@ namespace Game
             session.WokeUp += BrokenOff;
             talk.AsideTaken += Lift;
             talk.Said += Said;
-            if (_trap.Stage == TrapStage.Over) CutCheek();
+            if (_trap.Stage == TrapStage.Over) { CutCheek(); player.Pack.Inherits(_trap); }
         }
 
         private void OnDestroy() { if (_film != null) _film.GivesBack(); }
@@ -114,7 +118,7 @@ namespace Game
             Transform turned = Instantiate(cart, _place, _way, _all).transform;
             var hole = turned.gameObject.AddComponent<NavMeshObstacle>();
             (hole.shape, hole.center, hole.size, hole.carving) = (NavMeshObstacleShape.Box, new Vector3(0f, .5f, -.7f), new Vector3(3f, 1f, 1.7f), true);
-            if (_thirst == null) _thirst = ambush.WakesSword();
+            if (_thirst == null) _thirst = player.TryGetComponent(out SwordThirst awake) ? awake : ambush.WakesSword();
 
             yield return null;
             var cast = new CartSnare.Cast { Player = player, Rig = cameraRig, Hud = hud, Says = (who, words) => { if (words.Length > 0) talk.Murmur(words, who); else hud.Say("", ""); }, Cart = turned, Place = _place, Way = _way, Appears = Appears, Cut = () => WearsCheek(grazedCheek), Bleeds = CutCheek, Creaks = creaks, Knocks = knocks, Thuds = thuds, Rings = rings, Grazes = grazes };
@@ -245,7 +249,7 @@ namespace Game
             CanBeFought();
             talk.OfferAside(this, "");
             _trap.Lifts();
-            snare.Over += () => Demand(RoadWords.Demand());
+            snare.Over += () => Demand(RoadWords.Demand(HowHePassed));
             WakeHere();
         }
 
@@ -258,7 +262,7 @@ namespace Game
             _cast.Cart.rotation = _way;
             Ride ride = _horsemanship.Riding;
             var block = new RoadBlock(_cast, ride != null && !ride.IsOver ? ride : null, _along > CedarRoad.Overturned.Along ? 1 : -1);
-            block.Over += () => Demand(RoadWords.Stopped());
+            block.Over += () => Demand(RoadWords.Stopped(HowHePassed));
             _film = block;
             HorseWaits(true);
         }

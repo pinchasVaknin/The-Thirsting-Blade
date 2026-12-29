@@ -922,7 +922,108 @@ def school_wall(h):
     if h.near: [h.box((-1.5, -.147, z - .02), (1.5, .147, z + .02), "timber", grain=0) for z in (.62, 1.80)]
     gable_roof(h, Gable(-1.5, 1.5, .14, 1.98, .55, .26, .07), "roof_tiles"); h.stop((-1.5, -.2, 0), (1.5, .2, 2.4))
 
+# ---------------------------------------------------------------- the toll gate on the high road
+def wheel(h, x, y, z, r, mat="timber"):
+    """The mark of Raizo: a wheel with six spokes, hung flat, seen from -y."""
+    n = 20 if h.near else 10; rim = [(x + math.cos(2 * math.pi * i / n) * r, y, z + math.sin(2 * math.pi * i / n) * r) for i in range(n + 1)]
+    h.pole(rim, [r * .115] * (n + 1), mat, 6, cap=False); h.pole([(x, y - .05, z), (x, y + .05, z)], [r * .22, r * .22], mat, 10)
+    for i in range(6): a = math.pi * i / 3 + .26; h.beam((x + math.cos(a) * r * .15, y, z + math.sin(a) * r * .15), (x + math.cos(a) * r * .97, y, z + math.sin(a) * r * .97), r * .10, r * .13, mat=mat)
+
+def toll_gate(h):
+    """Posts and beams across the high road, wide enough for a loaded cart. The front, where travellers come from, looks to -y. The leaves are apart (toll_leaf)."""
+    h.weather = V((3, 9, 1)); g = Gable(-2.65, 2.65, 0, 3.72, .40, .74, .06)
+    for s in (-1, 1):
+        x = s * 1.92; h.beam((x, 0, -.6), (x, 0, 3.35), .30, .30, up=V((0, 1, 0))); h.stop((x - .17, -.17, 0), (x + .17, .17, 3.3))
+        h.beam((x, .95, -.5), (x, .95, 2.2), .18, up=V((0, 1, 0)), solid=True)
+        for z in (.70, 1.90): h.beam((x, -.24, z), (x, 1.06, z), .10, .15)
+        h.box((x - .30, -.30, -.6), (x + .30, .30, .10), "footing", grain=0); h.beam((x, -.62, 3.32), (x, .62, 3.32), .12, .16)
+    h.beam((-2.5, 0, 2.86), (2.5, 0, 2.86), .20, .28); h.beam((-2.4, 0, 3.34), (2.4, 0, 3.34), .16, .20); h.stop((-2.4, -.1, 2.72), (2.4, .1, 3.5)); gable_roof(h, g, "shingles", stones=True)
+    h.box((-1.76, -.10, -.5), (1.76, .10, .03), "timber", grain=0); wheel(h, 0, -.17, 3.02, .40)
+    if h.version < 2:
+        for s in (-1, 1): h.pole([(s * .2, -.14, 3.45), (s * .2, -.17, 3.34)], [.012, .012], "rope", 5)
+
+def toll_leaf(h):
+    """One leaf, hung at x = 0, shut along +x. Its bars and the brackets for the beam look to -y: it is shut from the side of the guards."""
+    wide, top = 1.73, 2.18; n = 7
+    for i in range(n): h.box((wide * i / n + .005, -.02, .06 + .02 * (i % 3)), (wide * (i + 1) / n - .005, .035, top - .05 * ((i * 5) % 3)), "dark_boards", grain=2)
+    for z in (.36, 1.14, 1.88): h.box((0, -.095, z - .07), (wide, -.02, z + .07), "timber", grain=0)
+    h.beam((.12, -.058, .45), (wide - .12, -.058, 1.80), .05, .12)
+    h.box((wide - .46, -.21, 1.27), (wide - .34, -.02, 1.32), "cast_iron", grain=0); h.box((wide - .46, -.23, 1.27), (wide - .34, -.21, 1.42), "cast_iron", grain=0)  # the hook for the bar
+    if h.near: [h.turned((x, -.10, z), [(0, -.018), (.018, 0), (0, .018)], "cast_iron", 6) for x in (.10, .60, 1.10, 1.62) for z in (.36, 1.88)]
+
+def toll_bar(h): h.beam((-.85, 0, 0), (.85, 0, 0), .11, .14, soft=0)
+
+def toll_wall(h):
+    """Three metres of rough wall: stones, clay that nobody has whitened, shingles on top. It goes deep, for the ground is not level."""
+    h.weather = V((5, 2, 8)); h.box((-1.5, -.24, -1.4), (1.5, .24, .50), "footing", grain=0); h.box((-1.5, -.15, .50), (1.5, .15, 2.02), "clay", grain=0)
+    if h.version < 2: [h.beam((x, 0, .4), (x, 0, 2.05), .15, .34, up=V((0, 1, 0))) for x in (-1.5, 0, 1.5)]
+    gable_roof(h, Gable(-1.52, 1.52, .15, 2.04, .55, .24, .05), "shingles"); h.stop((-1.5, -.24, -1.4), (1.5, .24, 2.35))
+
+def toll_breach(h):
+    """The same three metres where a tree has fallen on it: in the middle nothing is left but the stones and a little clay, breast high. Nobody walks through; whoever has two hands gets over."""
+    h.weather = V((5, 2, 8)); near = h.near; h.box((-1.5, -.24, -1.4), (1.5, .24, .50), "footing", grain=0); h.stop((-1.5, -.24, -1.4), (1.5, .24, .5))
+    steps = [(-1.5, 1.98), (-1.28, 1.93), (-1.10, 1.62), (-.98, 1.22), (-.86, .98), (-.45, .88), (0, .84), (.42, .89), (.80, .95), (.94, 1.30), (1.06, 1.42), (1.20, 1.86), (1.5, 1.96)]
+    for (x0, z0), (x1, z1) in zip(steps, steps[1:]):  # clay with a broken top
+        a, b, c, d = V((x0, -.15, .5)), V((x1, -.15, .5)), V((x1, -.15, z1)), V((x0, -.15, z0)); back = V((0, .30, 0))
+        h.face([a, b, c, d], [(0, -1, 0)] * 4, [(v.x / 1.7, v.z / 1.7) for v in (a, b, c, d)], "clay"); q = [b + back, a + back, d + back, c + back]; h.face(q, [(0, 1, 0)] * 4, [(v.x / 1.7, v.z / 1.7) for v in q], "clay")
+        q = [d, c, c + back, d + back]; up = V((z0 - z1, 0, x1 - x0)).normalized(); h.face(q, [up] * 4, [(v.x / 1.7, v.y / 1.7) for v in q], "clay", [.5] * 4); h.stop((x0, -.15, .5), (x1, .15, max(z0, z1)))
+    if h.version < 2:
+        for i, (x, z) in enumerate(((-.92, 1.55), (-.78, 1.30), (-1.02, 1.80), (.88, 1.60), (1.02, 1.84))): h.pole([(x, .02, .7), (x + .03 * (i % 2), -.02, z)], [.013, .008], "old_bamboo", 5)
+        for z, x0, x1 in ((1.18, -1.2, -.70), (1.45, -1.2, -.88), (1.15, .75, 1.2)): h.pole([(x0, 0, z), (x1, .03, z - .05)], [.012, .008], "old_bamboo", 5)
+        h.beam((-1.5, 0, .4), (-1.5, 0, 2.05), .15, .34, up=V((0, 1, 0))); h.beam((1.5, 0, .4), (1.5, 0, 2.05), .15, .34, up=V((0, 1, 0)))
+        for i in range(22 if near else 8):  # what fell lies on both sides, beside the way over
+            s = -1 if i % 2 else 1; x = h.rng.uniform(.55, 1.6) * (-1 if i % 4 < 2 else 1); r = h.rng.uniform(.05, .15); h.turned((x, s * h.rng.uniform(.30, .95), -.02), [(r, -.05), (r * .95, r * .45), (r * .5, r * .8), (0, r * .85)], "clay" if i % 3 else "footing", 6)
+    for x0, x1 in ((-1.52, -1.22), (1.24, 1.52)): gable_roof(h, Gable(x0, x1, .15, 2.04, .55, .24, .05), "shingles")
+
+def toll_hut(h):
+    """Where the guards sit when it rains: open to the front, boards on three sides, a bench along the back."""
+    h.weather = V((1, 6, 4)); g = Gable(-1.75, 1.75, 1.0, 2.25, .42, .48, .06)
+    for x in (-1.4, 1.4):
+        for y in (-1.0, 1.0): h.beam((x, y, -.4), (x, y, 2.3), .13, up=V((0, 1, 0)), solid=True)
+        h.beam((x, -1.15, 2.22), (x, 1.15, 2.22), .12, .15); h.beam((x, 0, 2.25), (x, 0, 2.62), .10, up=V((0, 1, 0)))
+        for i in range(7): h.box((x - .02, -1.0 + i * 2 / 7 + .006, .10), (x + .02, -1.0 + (i + 1) * 2 / 7 - .006, 2.16), "dark_boards", grain=2)
+        h.stop((x - .05, -1, 0), (x + .05, 1, 2.2))
+    for y in (-1, 1): h.beam((-1.62, y, 2.25), (1.62, y, 2.25), .12, .14)
+    for i in range(10): h.box((-1.4 + i * .28 + .006, .98, .10), (-1.4 + (i + 1) * .28 - .006, 1.02, 2.18), "dark_boards", grain=2)
+    h.stop((-1.4, .95, 0), (1.4, 1.05, 2.2)); h.box((-1.3, .48, .40), (1.3, .92, .45), "boards", grain=0, solid=True)
+    for x in (-1.1, 0, 1.1): h.beam((x, .70, 0), (x, .70, .40), .10, .30, up=V((0, 1, 0)))
+    gable_roof(h, g, "shingles", stones=True)
+
+def toll_table(h):
+    """Three boards on two trestles, where the coins are laid down."""
+    for i in range(3): h.box((-.62, -.27 + i * .18 + .004, .755), (.62, -.27 + (i + 1) * .18 - .004, .79), "boards", grain=0)
+    for x in (-.45, .45):
+        h.beam((x, -.24, .73), (x, .24, .73), .07, .06)
+        for s in (-1, 1): h.beam((x, s * .27, 0), (x, s * .10, .72), .055, .06, up=V((1, 0, 0)))
+    h.beam((-.45, 0, .34), (.45, 0, .34), .05, .06); h.stop((-.62, -.27, 0), (.62, .27, .79))
+
+def strongbox(h):
+    """A small chest bound in iron, without its lid. It opens to -y."""
+    w, d, t = .30, .19, .30
+    for y0, y1 in ((-d, -d + .025), (d - .025, d)): h.box((-w, y0, .02), (w, y1, t), "timber", grain=0)
+    for x0, x1 in ((-w, -w + .025), (w - .025, w)): h.box((x0, -d + .025, .02), (x1, d - .025, t), "timber", grain=0)
+    h.box((-w, -d, 0), (w, d, .03), "timber", grain=0)
+    for x in (-.20, .20): h.box((x - .022, -d - .005, 0), (x + .022, d + .005, .006), "cast_iron", grain=0); h.box((x - .022, -d - .006, 0), (x + .022, -d, t), "cast_iron", grain=0); h.box((x - .022, d, 0), (x + .022, d + .006, t), "cast_iron", grain=0)
+    h.box((-.045, -d - .010, t - .11), (.045, -d, t - .02), "cast_iron", grain=0); h.stop((-w, -d, 0), (w, d, .36))
+
+def strongbox_lid(h):
+    """Its lid, hung at the back edge: the hinge is the origin, it is shut along -y."""
+    w, d = .30, .19
+    for i in range(4): h.box((-w, -2 * d * (i + 1) / 4, 0), (w, -2 * d * i / 4, .035 + .025 * math.sin(math.pi * (i + .5) / 4)), "timber", grain=0)
+    for x in (-.20, .20): h.box((x - .022, -2 * d - .006, .0), (x + .022, 0, .066), "cast_iron", grain=0)
+    h.box((-.03, -2 * d - .014, -.07), (.03, -2 * d - .004, .03), "cast_iron", grain=0)
+
+def coin_string(h):
+    """Copper coins on a cord, tied in a loop, lying flat."""
+    n = 40 if h.near else 14; r = .042
+    h.pole([(math.cos(2 * math.pi * i / 16) * r, math.sin(2 * math.pi * i / 16) * r, .012) for i in range(17)], [.0022] * 17, "rope", 5, cap=False)
+    for i in range(n):
+        a = 2 * math.pi * i / (n + 3); c = V((math.cos(a) * r, math.sin(a) * r, .0125)); way = V((-math.sin(a), math.cos(a), .35 * math.sin(i * 2.3))).normalized() * .0011; h.pole([c - way, c + way], [.012, .012], "copper", 12 if h.near else 7)
+    for s in (-1, 1): h.pole([(r + .002, -.012, .010), (r + .03, -.02 * s - .012, .004), (r + .05, -.03 * s - .01, .003)], [.002, .002, .0015], "rope", 5)
+
 THINGS = {
+    "TollGate": (toll_gate, False, (-4, -7.5, 1.7)), "TollLeaf": (toll_leaf, False, (-1.5, -3.6, 1.6)), "TollBar": (toll_bar, False, (-.9, -1.6, .5)), "TollWall": (toll_wall, False, (-3, -4.5, 1.7)), "TollBreach": (toll_breach, False, (-2, -4.2, 1.7)),
+    "TollHut": (toll_hut, False, (-2.6, -5.5, 1.7)), "TollTable": (toll_table, False, (-1.2, -2.2, 1.5)), "Strongbox": (strongbox, False, (-.7, -1.1, .8)), "StrongboxLid": (strongbox_lid, False, (-.7, -1.1, .6)), "CoinString": (coin_string, False, (-.10, -.16, .14)),
     "BurnerHut": (burner_hut, False, (-4, -8.5, 1.7)), "HunterHut": (hunter_hut, False, (3.6, -8, 1.7)), "RuinedHouse": (ruined_house, False, (4.5, -10, 1.8)), "Kiln": (kiln, False, (-2.6, -5, 1.7)), "WoodPile": (wood_pile, False, (-1.6, -3.2, 1.5)), "SkinFrame": (skin_frame, False, (-1.6, -3.6, 1.6)),
     "Bridge": (bridge, False, (-6, -8, 2.2)), "Hokora": (hokora, False, (-1.8, -3.2, 1.6)),
     "CageLock": (cage_lock, False, (-.4, -.9, .45)), "TradeGoods": (trade_goods, False, (-2.2, -3.6, 1.8)), "CampFire": (camp_fire, False, (-1.6, -2.9, 1.6)), "CampBed": (camp_bed, False, (-2.4, -3.4, 1.5)), "Grave": (grave, False, (-1.9, -3.2, 1.6)), "Hitch": (hitch, False, (-1.8, 2.8, 1.4)),
@@ -938,4 +1039,4 @@ THINGS = {
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:
         build, thatched, eye = THINGS[name]; publish(name, build, thatched=thatched)
-        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "VillageGate", "SchoolGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .0 if name == "Bokken" else .9))
+        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "VillageGate", "SchoolGate", "TollGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .0 if name in ("Bokken", "CoinString", "StrongboxLid") else .9))

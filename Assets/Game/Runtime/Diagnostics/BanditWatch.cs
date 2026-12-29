@@ -64,6 +64,7 @@ namespace Game
             Time.captureDeltaTime = Step;
             QualitySettings.vSyncCount = 0;
             ambush.Band.Ordered += order => { _orders.Add(order.ToString()); _log.AppendLine($"       {Time.time:0.0} leader: {order}"); };
+            FindFirstObjectByType<GameSession>().WokeUp += () => { _orders.Clear(); _log.AppendLine($"       {Time.time:0.0} Ren was killed: it begins again"); };
             Kicker.Landed += (who, into) => { if (into == null) _kicked++; else _fell++; };
             Arrow.Slowed += (one, aside) => { _slow.Add(Time.time); _slowed = one; _slowedHit = false; _log.AppendLine($"       {Time.time:0.0} time runs slowly for an arrow, {aside:0} degrees aside of where he looks"); if (aside > LastMoment.Sees) Check(false, "only for an arrow he sees"); };
             Arrow.Ended += (who, aside) => { if (who == _self) _log.AppendLine($"       {Time.time:0.0} an arrow {(aside ? "is turned aside" : "hits him")}, {Vector3.Angle(_self.transform.forward, Vector3.ProjectOnPlane(ambush.Men[2].transform.position - _self.transform.position, Vector3.up)):0} degrees aside, {(_slowed != null ? "slowly" : "no slow moment")}"); if (_slowed != null && !_slowed.Flies) { _slowedHit = who == _self && !aside; _slowed = null; } _arrows++; if (who == _self) { if (aside) _turned++; else _hits++; } else if (who != null) _comrades++; };
@@ -302,7 +303,8 @@ namespace Game
                 else { _next = bot.Fight(); fought += Step; }
                 // Once the leader shoots he only defends himself for a while, or there would be nothing to see of the arrows.
                 if (ambush.Band.Leader == LeaderOrder.Shoots && _arrows < 1) { _next.Grip = _next.Thrust = false; if (_next.Look.y != 0f && _self.Fighter.State == CombatState.Idle) _next.Look = Vector2.zero; }
-                if ((near > 1 || _kicks == 0 && t > 8f) && _self.Target != null && _self.DistanceTo(_self.Target) < 1.35f && t > again && _self.Fighter.CanAct && _self.Fighter.Stamina.Fraction > .5f) { _next = new PlayerIntent { Kick = true }; _kicks++; again = t + 3.5f; }
+                if ((near > 1 || _kicked == 0 && t > 8f) && _self.Target != null && _self.DistanceTo(_self.Target) < 1.35f && t > again && _self.Fighter.CanAct && _self.Fighter.Stamina.Fraction > .35f) { _next = new PlayerIntent { Kick = true }; _kicks++; again = t + 3.5f; }
+                else if (_kicked == 0 && t > 8f && t > again && _self.Fighter.CanAct && Nearest(out Bandit man) && _self.DistanceTo(man.Self) < 3f) _next = Towards(man); // near enough to try it
                 if (_self.Fighter.State == CombatState.Kick) kicking = true;
                 if (kicking)
                 {
@@ -315,7 +317,7 @@ namespace Game
                     if (_self.Fighter.StateTime > .29f) yield return Beside("kick_out");
                     if (_self.Fighter.StateTime > .5f) yield return Beside("kick_after");
                 }
-                if (_self.Fighter.Health.Fraction < .3f) { helped++; _self.Fighter.Health.Restore(_self.Fighter.Health.Max); }
+                if (_self.Fighter.Health.Fraction < .65f) { helped++; _self.Fighter.Health.Restore(_self.Fighter.Health.Max); }
                 near = 0;
                 int cutting = 0;
                 foreach (Bandit one in ambush.Men)
