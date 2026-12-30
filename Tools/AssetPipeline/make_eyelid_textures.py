@@ -35,3 +35,12 @@ for who in RED:
         ring = np.exp(-((r - 51 - 1.6 * np.sin(round_ * 23) * np.sin(round_ * 7)) / 5.5) ** 2) + .35 * np.exp(-((r - 40) / 12) ** 2)
         picture = picture * (1 - np.clip(ring, 0, 1)[..., None]) + np.array([255, 34, 12]) * np.clip(ring, 0, 1)[..., None]
     out = Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8)); out.putalpha(alpha); out.save(os.path.join(ROOT, who + "_eye_red.png")); print(who + "_eye_red.png")
+
+BLIND = ("BlindWoman",)  # the iris under a milky skin; does nothing to eyes that have it already
+for who in BLIND:
+    eye = Image.open(os.path.join(ROOT, who + "_eye.png")); alpha = eye.convert("RGBA").getchannel("A").resize((SIZE, SIZE)); picture = np.asarray(eye.convert("RGB").resize((SIZE, SIZE)), dtype=np.float32)
+    if picture[EYES[0][1] - 4:EYES[0][1] + 4, EYES[0][0] - 4:EYES[0][0] + 4].mean() > 90: continue
+    for a, b in EYES:
+        veil = (.80 / (1 + np.exp((np.hypot(x - a, y - b) - 54) / 3)))[..., None]
+        picture = picture * (1 - veil) + np.array([178, 188, 190]) * veil
+    out = Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8)); out.putalpha(alpha); out.save(os.path.join(ROOT, who + "_eye.png")); print(who + "_eye.png is blind")

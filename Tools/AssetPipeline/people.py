@@ -84,6 +84,46 @@ PEOPLE = {
               "chin-height-incr": .35, "chin-prominent-incr": .3, "eyebrows-trans-down": .25, "eyebrows-trans-forward": .3, "l-eye-bag-incr": .7, "r-eye-bag-incr": .7, "l-eye-height2-decr": .4, "r-eye-height2-decr": .4, "nose-hump-incr": .5, "nose-scale-vert-incr": .25, "nose-width2-incr": .2, "mouth-laugh-lines-in": .7, "mouth-upperlip-volume-decr": .5, "mouth-lowerlip-volume-decr": .3},
         skin="old_asian_male", hair="short01", brows="eyebrow012", hair_tint=(1.5, 1.45, 1.4), skin_tint=(.74, .68, .62), outfit=dict(cuff=.92, sleeve=.50, hem=.07, flare=.45)),
 
+    # ---- the village in the cedar forest ----
+    # The headman: near seventy, broad and slow, a wide calm face, white hair cut short.
+    "Headman": dict(
+        build=dict(age=.93, muscle=.58, weight=.74, race=dict(asian=.95, caucasian=.05, african=0.0)),
+        face={"neck-scale-vert-incr": .4, "neck-scale-horiz-incr": .5, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-square": .55, "head-age-incr": .6, "neck-double-incr": .35, "chin-width-incr": .45, "l-cheek-volume-incr": 0.25, "r-cheek-volume-incr": 0.25, "l-eye-bag-incr": 0.6, "r-eye-bag-incr": 0.6, "l-eye-height2-decr": 0.45, "r-eye-height2-decr": 0.45, "eyebrows-angle-up": .25, "eyebrows-trans-forward": .4,
+              "nose-width2-incr": .5, "nose-volume-incr": .45, "mouth-laugh-lines-in": .7, "mouth-upperlip-volume-decr": .5, "forehead-scale-vert-incr": .3},
+        skin="old_asian_male", hair="short04", brows="eyebrow012", hair_tint=(2.9, 2.85, 2.8), skin_tint=(.86, .80, .73), outfit=dict(cuff=1.04, sleeve=.58, hem=.02, flare=.80)),
+
+    # Okiku at the well, the mother of Nao: about forty, strong arms, a straight look, brown hair tied back.
+    "WellWoman": dict(
+        build=dict(gender=0.0, age=.66, muscle=.60, weight=.60, race=dict(asian=.95, caucasian=.05, african=0.0)),
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-square": .35, "chin-width-incr": .25, "chin-prominent-incr": .2, "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6, "l-eye-height2-decr": 0.2, "r-eye-height2-decr": 0.2, "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "eyebrows-trans-down": .2, "nose-width2-incr": .3, "nose-hump-incr": .15, "mouth-scale-horiz-incr": .25, "mouth-angles-down": .15, "mouth-laugh-lines-in": .3},
+        skin="middleage_asian_female", hair="ponytail01", brows="eyebrow006", hair_tint=(.34, .26, .21), skin_tint=(.86, .75, .65), outfit=dict(cuff=.96, sleeve=.52, hem=.04, flare=.58)),
+
+    # Yasuke, who saws the boards: thirty, long and hard, a narrow jaw, hair full of dust.
+    "Sawyer": dict(
+        build=dict(age=.54, muscle=.92, weight=.44, race=dict(asian=.93, caucasian=.07, african=0.0)), flesh=1.35,
+        face={"neck-scale-vert-incr": .45, "neck-scale-horiz-incr": .3, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-oval": .5, "chin-height-incr": .35, "chin-width-decr": .15, "l-cheek-volume-decr": 0.5, "r-cheek-volume-decr": 0.5, "l-cheek-bones-incr": 0.35, "r-cheek-bones-incr": 0.35, "eyebrows-trans-up": .15, "nose-scale-vert-incr": .3, "nose-width2-incr": .15, "mouth-scale-horiz-incr": .35, "mouth-angles-up": .25, "mouth-lowerlip-volume-incr": .3},
+        skin="young_asian_male", hair="short02", brows="eyebrow009", hair_tint=(.50, .40, .30), skin_tint=(.80, .69, .59), outfit=dict(cuff=.90, sleeve=.48, hem=.08, flare=.45)),
+
+    # Kiyo, eighty-one and blind: tiny, sunken cheeks, white hair tied back. Her eyes: make_blind_eyes in make_eyelid_textures.py.
+    "BlindWoman": dict(
+        build=dict(gender=0.0, age=1.0, muscle=.28, weight=.30, race=dict(asian=.95, caucasian=.05, african=0.0)),
+        face={"neck-scale-vert-incr": .45, "neck-scale-depth-incr": .3, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-oval": .6, "hip-scale-horiz-decr": 1.0, "measure-hips-circ-decr": .8, "head-age-incr": 1.0, "l-cheek-volume-decr": 0.9, "r-cheek-volume-decr": 0.9, "l-cheek-bones-incr": 0.7, "r-cheek-bones-incr": 0.7, "l-eye-bag-incr": 0.8, "r-eye-bag-incr": 0.8, "l-eye-height2-decr": 0.55, "r-eye-height2-decr": 0.55, "eyebrows-angle-up": .7, "mouth-angles-up": .3, "mouth-laugh-lines-in": .9, "mouth-upperlip-volume-decr": .7, "mouth-lowerlip-volume-decr": .5,
+              "chin-prominent-incr": .4, "nose-hump-incr": .35, "nose-scale-vert-incr": .2},
+        skin="old_asian_female", hair="ponytail01", brows="eyebrow006", hair_tint=(2.6, 2.55, 2.5), skin_tint=(.96, .92, .87), outfit=dict(cuff=1.0, sleeve=.54, hem=.03, flare=.50)),
+
+    # Nao, nine: made of proportions like the boy, a round face, hair tied back like that of her mother.
+    "Girl": dict(
+        build=dict(gender=0.0, age=.20, muscle=.40, weight=.48, height=.36, race=dict(asian=.95, caucasian=.05, african=0.0)), flesh=0,
+        face={"head-scale-horiz-incr": .80, "head-scale-vert-incr": .46, "head-scale-depth-incr": .80, "head-trans-up": .8, "upperlegs-height-incr": .42, "head-round": .5, "head-age-decr": .6, "chin-height-decr": .35, "chin-jaw-drop-decr": .4, "chin-width-decr": .35, "l-cheek-volume-incr": 0.6, "r-cheek-volume-incr": 0.6, "l-eye-scale-incr": 0.55, "r-eye-scale-incr": 0.55, "l-eye-trans-down": 0.2, "r-eye-trans-down": 0.2, "l-ear-trans-up": 0.5, "r-ear-trans-up": 0.5, "l-ear-lobe-decr": 0.6, "r-ear-lobe-decr": 0.6, "nose-scale-vert-decr": .3, "nose-volume-decr": .4, "nose-point-up": .4, "nose-hump-decr": .5,
+              "mouth-scale-horiz-decr": .3, "mouth-angles-up": .4, "eyebrows-trans-up": .35, "eyebrows-angle-up": .3},
+        skin="young_asian_female", hair="ponytail01", brows="eyebrow001", hair_tint=(.22, .18, .16), skin_tint=(.93, .83, .74), outfit=dict(cuff=1.02, sleeve=.52, hem=.16, flare=.52)),
+
+    # Shinpachi, who rode with Raizo until a horse broke his leg: fifty, grizzled, a crooked nose, still built like a fighter.
+    "OldRider": dict(
+        build=dict(age=.78, muscle=.80, weight=.60, race=dict(asian=.90, caucasian=.10, african=0.0)), flesh=1.15,
+        face={"neck-scale-vert-incr": .35, "neck-scale-horiz-incr": .5, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-rectangular": .4, "head-square": .3, "chin-width-incr": .4, "chin-jaw-drop-incr": .25, "l-cheek-bones-incr": 0.7, "r-cheek-bones-incr": 0.7, "l-cheek-volume-decr": 0.4, "r-cheek-volume-decr": 0.4, "l-eye-bag-incr": 0.7, "r-eye-bag-incr": 0.7, "l-eye-height2-decr": 0.35, "r-eye-height2-decr": 0.35, "nose-hump-incr": .8, "nose-width2-incr": .35, "eyebrows-trans-down": .3, "eyebrows-trans-forward": .5, "mouth-angles-up": .35, "mouth-laugh-lines-in": .8, "mouth-scale-horiz-incr": .3},
+        skin="middleage_asian_male", hair="ponytail01", brows="eyebrow012", hair_tint=(1.15, 1.10, 1.05), skin_tint=(.78, .69, .61), outfit=dict(cuff=.98, sleeve=.54, hem=.04, flare=.62)),
+
     # ---- the night at the gate ----
     # Ren at fourteen: the bones of the face he will have, still soft. Like the boy he is made of proportions; his prefab is about .88 as large.
     "YoungRen": dict(

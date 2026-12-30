@@ -56,6 +56,13 @@ namespace Game.EditorTools
             MakeVillager("Grandmother", body, linen, .86f, 13f);
             MakeVillager("Boy", body, linen, .69f, 0f, child: true);
             MakeVillager("Burner", body, linen, .98f, 7f);
+            // The village in the forest.
+            MakeVillager("Headman", body, linen, .97f, 8f);
+            MakeVillager("WellWoman", body, linen, .93f, 3f);
+            MakeVillager("Sawyer", body, linen, 1.03f, 3f);
+            MakeVillager("BlindWoman", body, linen, .83f, 12f);
+            MakeVillager("Girl", body, linen, .73f, 0f, child: true);
+            MakeVillager("OldRider", body, linen, .99f, 5f);
             MakeVillager("YoungRen", body, cotton, .88f, 0f);
             MakeVillager("Shigen", body, cotton, .97f, 0f);
             AssetDatabase.SaveAssets();
@@ -296,8 +303,8 @@ namespace Game.EditorTools
             Scenery("House", .08f, .01f, MeshShape);
             Scenery("Minka", .16f, .008f, null);
             foreach (string house in new[] { "Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse" }) Scenery(house, .16f, .008f, null);
-            foreach (string house in new[] { "BurnerHut", "HunterHut", "RuinedHouse" }) Scenery(house, .16f, .014f, null);
-            foreach (string thing in new[] { "Kiln", "WoodPile", "SkinFrame", "CapsizedCart", "SpilledLoad" }) Scenery(thing, .073f, .015f, null);
+            foreach (string house in new[] { "BurnerHut", "HunterHut", "RuinedHouse", "ForestHouse0", "ForestHouse1", "ForestHall" }) Scenery(house, .16f, .014f, null);
+            foreach (string thing in new[] { "Kiln", "WoodPile", "MushroomLogs", "SawPlace", "ShingleBlock", "WheelSign", "SkinFrame", "CapsizedCart", "SpilledLoad" }) Scenery(thing, .073f, .015f, null);
             Scenery("Bench", .06f, .017f, null);
             foreach (string thing in new[] { "Well", "VillageGate", "BrushFence", "StrawRack", "Cart", "Crops" }) Scenery(thing, .073f, .02f, null);
             Scenery("CageCart", .073f, .015f, null);

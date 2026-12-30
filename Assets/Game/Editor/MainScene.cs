@@ -126,6 +126,9 @@ namespace Game.EditorTools
             var homecoming = systems.AddComponent<Homecoming>();
             Paths.Wire(homecoming, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("meeting", meeting), ("hoe", Props.Load("Hoe")));
             Paths.Wire(systems.AddComponent<SandalWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("meeting", meeting), ("homecoming", homecoming));
+            var folk = systems.AddComponent<ForestFolk>();
+            Paths.Wire(folk, ("player", player.GetComponent<PlayerController>()), ("talk", talk));
+            Paths.Wire(systems.AddComponent<HamletWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("folk", folk));
             var scroll = new GameObject("Scroll").AddComponent<ScrollView>();
             Paths.Wire(scroll, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("look", ArtSetup.Material("scroll_sheet")), ("rustles", PrefabSetup.Sound("cloth_winds")), ("burns", PrefabSetup.Sound("paper_burns")),
                 ("films", new[] { "cut", "thrust", "guard", "kick", "charge" }.Select(n => (Object)Paths.Load<Texture2D>($"{Paths.Textures}/film_{n}.png")).ToArray()),

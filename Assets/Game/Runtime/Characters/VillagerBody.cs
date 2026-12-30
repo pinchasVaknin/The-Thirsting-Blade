@@ -218,7 +218,7 @@ namespace Game
             if (_skirt != null)
             {
                 bool sleeps = Activity == Activity.Sleep;
-                _skirt.Lap = sleeps || Activity == Activity.Rest || Activity == Activity.Captive ? Lap.CrossLegged : Lap.Kneeling;
+                _skirt.Lap = sleeps || Activity == Activity.Rest || Activity == Activity.Captive ? Lap.CrossLegged : Activity == Activity.Bench ? Lap.OnABench : Lap.Kneeling;
                 _skirt.Seated = Does.HasValue || Activity == Activity.Field || Activity == Activity.Forge ? 0f : sleeps ? seated * Mathf.InverseLerp(.62f, .46f, Down) : seated;
                 _skirt.Quilt = sleeps ? Quilt : null;
                 _skirt.Resting = sleeps && Down >= 1f;

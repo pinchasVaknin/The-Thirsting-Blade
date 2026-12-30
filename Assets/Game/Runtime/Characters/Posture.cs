@@ -618,6 +618,16 @@ namespace Game
                 }
                 case Activity.Rest: return Speaking(CrossLegged, time, talks);
                 case Activity.Captive: return Speaking(CrossLegged, time, talks);
+                case Activity.Bench:
+                {
+                    Posture p = OnABench;
+                    // Seen from the bench, the hand that shows is further back and higher than on the ground.
+                    Vector3 shows = new Vector3(.24f + .04f * Mathf.Sin(time * 1.7f), .82f + .04f * Mathf.Sin(time * 2.6f), -.22f + .03f * Mathf.Sin(time * 2.1f));
+                    p.RightHand.At = Vector3.Lerp(p.RightHand.At, shows, talks);
+                    p.RightHand.Palm = Mathf.Lerp(p.RightHand.Palm, 45f, talks);
+                    p.RightCurl = Mathf.Lerp(p.RightCurl, .12f, talks);
+                    return p;
+                }
                 case Activity.Sell: return Speaking(Kneeling, time, talks);
                 case Activity.Tea: return MakingTea(time, talks, attends);
                 case Activity.Field: return Weeding(time);

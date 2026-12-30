@@ -18,6 +18,8 @@ namespace Game.Tests
         [TestCase("PracticeHouse")]
         [TestCase("BurnerHut")]
         [TestCase("HunterHut")]
+        [TestCase("ForestHouse0")]
+        [TestCase("ForestHall")]
         [TestCase("RuinedHouse")]
         [TestCase("VillageGate")]
         [TestCase("Well")]

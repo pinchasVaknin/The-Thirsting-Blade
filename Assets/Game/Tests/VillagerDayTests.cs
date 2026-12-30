@@ -7,6 +7,19 @@ namespace Game.Tests
     public sealed class VillagerDayTests
     {
         [Test]
+        public void WhoIsSentFor_GoesAtOnce_WhateverTheyWereAbout([Values(DayState.Walking, DayState.Settling, DayState.Busy, DayState.Rising)] DayState about)
+        {
+            Place[] places = { new Place(Activity.Tea), new Place(Activity.Rest), new Place(Activity.Stand) };
+            var day = new VillagerDay(places, 3, 0, 2);
+            for (int i = 0; i < 20000 && !(day.State == about && day.Index == 1); i++) day.Tick(.05f, day.State == DayState.Walking && about != DayState.Walking, false);
+            Assert.That((day.State, day.Index), Is.EqualTo((about, 1)));
+            day.Send(2);
+            for (int i = 0; i < 60; i++) day.Tick(.05f, false, false); // three seconds: up from the seat, no more
+            Assert.That((day.State, day.Index), Is.EqualTo((DayState.Walking, 2)));
+            Assert.That(places[1].IsFreeFor(null), "nobody keeps the place they were on the way to");
+        }
+
+        [Test]
         public void WhoIsTalkedWith_LeavesTheWork_AndTakesItUpAgain_OnlyWhereItIs()
         {
             var day = new VillagerDay(new[] { new Place(Activity.Field), new Place(Activity.Tea) }, 3) { Attends = true };

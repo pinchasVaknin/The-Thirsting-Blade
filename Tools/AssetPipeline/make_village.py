@@ -746,15 +746,15 @@ def field_hearth(h, x, y, burns):
     if burns: h.turned((x, y, .09), [(.14, 0), (.10, .03), (0, .055)], "ember", 8); h.fires.append((V((x, y, .30)), burns))
     h.stop((x - .5, y - .5, 0), (x + .5, y + .5, .5))
 
-def hut(h, thatched, burns):
-    """One room under one roof, three ken by two: earth to walk on, a floor of boards to sleep on at the right. The way in is in the middle of the front."""
-    L, R, F, B = lay(3, 2); X, Y = M.XS, M.YS; top = 2.78
+def hut(h, thatched, burns, nx=3, ny=2):
+    """One room under one roof, three ken by two or larger: earth to walk on, a floor of boards to sleep on at the right. The way in is the second bay of the front."""
+    L, R, F, B = lay(nx, ny); X, Y = M.XS, M.YS; top = 2.78
     g = Gable(L - .6, R + .6, B, top + .45, .88, .70, .28) if thatched else Gable(L - .5, R + .5, B, top + .34, .56, .80, .08)
     skeleton(h, g, top); gable_wall(h, g, top, "clay" if thatched else "dark_boards"); gable_roof(h, g, "thatch_slope" if thatched else "shingles", stones=not thatched)
     wall = (lambda *a, window=None: clay_wall(h, *a, window, top=top)) if thatched else (lambda *a, window=None: board_wall(h, *a, .1, top, window=window))
-    wall(0, F, X[0], -1, window=(.45, 1.37, 1.25, 1.95)); wall(0, F, X[2], -1)
-    for i in range(3): wall(0, B, X[i], 1)
-    for j in range(2): wall(1, L, Y[j], -1); wall(1, R, Y[j], 1, window=(.45, 1.37, 1.30, 1.95) if j == 0 else None)
+    wall(0, F, X[0], -1, window=(.45, 1.37, 1.25, 1.95)); [wall(0, F, X[i], -1, window=(.45, 1.37, 1.25, 1.95) if i == 3 else None) for i in range(2, nx)]
+    for i in range(nx): wall(0, B, X[i], 1)
+    for j in range(ny): wall(1, L, Y[j], -1); wall(1, R, Y[j], 1, window=(.45, 1.37, 1.30, 1.95) if j == 0 else None)
     s = Side(h, 0, F, X[1], -1); s.slab(0, KEN, LINTEL + .08, top, "clay" if thatched else "dark_boards", skip="z"); s.rail(LINTEL + .05, .13, .13); h.stop((X[1], F - .05, LINTEL), (X[2], F + .05, top))
     sill(h, ((L - .1, B - .1), (R + .1, B + .1)), ((L - .1, F - .1), (L + .1, B)), ((R - .1, F - .1), (R + .1, B)), ((X[2], F - .1), (R, F + .1)), ((L, F - .1), (X[1], F + .1)))
     h.box((L, F - .1, -.1), (R, B, .05), "earth_floor", skip="z", solid=True)
@@ -794,6 +794,85 @@ def hunter_hut(h):
         for i in range(7): t = i * 2.4; h.pole([(L + .36 + math.cos(t) * .015 * i ** .5, .3 + math.sin(t) * .015 * i ** .5, .83), (L + .36 + math.cos(t) * .03 * i ** .5, .3 + math.sin(t) * .03 * i ** .5, 1.42)], [.004, .004], "arrow_reed", 5)
         pelt(h, (L + .37, -.6, .785), (.20, 0, 0), (0, .32, 0)); h.box((L + .30, -.12, .77), (L + .33, .10, .785), "hammer_iron")
         for i in range(3): x = L + .75 + i * .22; h.pole([(x + math.cos(k * .7) * .09, B - .10, 1.62 + math.sin(k * .7) * .11) for k in range(10)], [.006] * 10, "rope", 5)
+
+def forest_house(h, nx, ny, weather, kind):
+    """A house of the village among the cedars: boards gone grey, shingles held down with stones, firewood under the eaves. kind: what those do who live in it."""
+    h.weather = V(weather); L, R, F, B, X = hut(h, False, .6, nx, ny)
+    if h.version == 2: return
+    # Split wood stacked along the front, under the eaves, right of the way in.
+    for row in range(6):
+        for k in range(int((R - X[2] - .5) / .15) - row % 2):
+            x = X[2] + .42 + (k + row % 2 * .5) * .15; r = .072 * h.rng.uniform(.8, 1.05); y = F - .36 + h.rng.uniform(-.03, .03); h.pole([(x, y - .18, .07 + row * .125), (x, y + .20, .07 + row * .125)], [r, r], "log", 6 if h.near else 4)
+    h.stop((X[2] + .3, F - .62, 0), (R - .05, F - .08, .85)); m = (X[2] + R) / 2
+    if kind == "hall":
+        M.futon(h, R - .75, B - 1.35, (0, -1)); [M.cushion(h, x, y) for x, y in ((X[2] + .75, -.55), (X[2] + 1.65, .35), (X[2] + .75, 1.05))]; M.chest(h, R - 2.35)
+        for i in range(3): bale(h, L + .5, B - .5 - i * .46, .05, r=.20)
+        h.stop((L + .1, B - 1.7, 0), (L + .95, B - .1, .5))
+    else: M.futon(h, m + .1, .55, (0, -1))
+    if not h.near: return
+    # Radishes and mushrooms on strings dry under the eaves.
+    for i in range(7 if kind == "hall" else 4):
+        x = L + .35 + i * .23; h.pole([(x, F - .30, 2.62), (x, F - .30, 1.95)], [.005, .005], "rope", 4)
+        for k in range(5): h.turned((x, F - .30, 2.0 + k * .115), [(.012, -.02), (.05, 0), (.045, .03), (0, .045)], "mushroom", 7)
+    bucket(h, (L + .45, F + .5, .05), .19, .30); basket(h, X[2] + .55, F + .42, FLOOR, .23, "mushroom" if kind != "saw" else "radish")
+    if kind == "saw": [h.beam((L + .10 + i * .07, B - 1.6, .05), (L + .06 + i * .07, B - 1.55, 2.3), .22, .03, up=V((1, 0, 0))) for i in range(4)]
+    else: barrel(h, L + .5, .1 if ny == 2 else -.4, .05)
+
+def mushroom_logs(h):
+    """Oak logs leaning on a rail in the shade, with mushrooms growing out of them. The open side looks to -y."""
+    h.weather = V((2, 7, 7)); n = 11
+    for x in (-1.7, 1.7): h.pole([(x, .02, -.1), (x, 0, .86)], [.045, .04], "log", 7)
+    h.pole([(-1.85, 0, .84), (1.85, 0, .84)], [.04, .04], "log", 7)
+    for s in (-1, 1):
+        for i in range(n):
+            x = -1.5 + 3.0 * i / (n - 1) + s * .06 + h.rng.uniform(-.03, .03); r = h.rng.uniform(.048, .068); a, b = V((x, s * .52, -.03)), V((x + h.rng.uniform(-.04, .04), -s * .07, 1.02 + h.rng.uniform(-.06, .08))); h.pole([a, b], [r, r * .9], "log", 8 if h.near else 5)
+            if h.version == 2: continue
+            for k in range(h.rng.randint(3, 6)):
+                p = a.lerp(b, h.rng.uniform(.2, .92)); t = h.rng.uniform(-1.1, 1.1); q = p + V((math.sin(t) * r, s * math.cos(t) * r, 0)); w = h.rng.uniform(.028, .052); h.turned(q + V((math.sin(t) * w * .5, s * math.cos(t) * w * .5, 0)), [(w * .3, -.022), (w * .95, -.004), (w, .004), (w * .7, .018), (0, .026)], "mushroom", 8 if h.near else 5)
+    h.stop((-1.85, -.55, 0), (1.85, .55, 1.05))
+
+def saw_place(h):
+    """A log raised on trestles, half sawn into boards, the big saw standing in the cut, boards stacked beside it with laths between. The sawyer stands at -y."""
+    h.weather = V((6, 2, 4)); r = .27
+    for x in (-1.25, 1.25):
+        for s in (-1, 1): h.pole([(x, s * .55, -.08), (x, -s * .10, 1.02)], [.055, .05], "log", 8 if h.near else 5)
+    h.pole([(-2.1, 0, 1.12), (2.1, 0, 1.12)], [r, r * .93], "log", 18 if h.near else 8)
+    h.box((-2.12, -.012, 1.36), (.55, .012, 1.405), "burned")
+    if h.version < 2:  # the saw: a broad blade, a grip at its end
+        h.box((.42, -.006, .78), (.80, .006, 1.72), "plain_steel"); h.pole([(.60, 0, 1.70), (.60, -.02, 2.02)], [.018, .018], "timber", 8)
+        for i in range(20 if h.near else 0): h.box((.395, -.005, .80 + i * .045), (.42, .005, .825 + i * .045), "plain_steel")
+    for k in range(6):
+        h.box((-1.7, 1.15, .10 + k * .085), (1.7, 1.15 + .82 - (k % 2) * .08, .145 + k * .085), "fresh_boards", grain=0)
+        for x in (-1.3, 0, 1.3): h.box((x - .02, 1.15, .055 + k * .085), (x + .02, 1.95, .10 + k * .085), "timber", grain=1)
+    h.stop((-1.75, 1.1, 0), (1.75, 2.0, .62)); h.stop((-2.1, -.55, 0), (2.1, .55, 1.4))
+    if h.near:
+        for i in range(60): t = h.rng.uniform(0, 6.28); q = h.rng.uniform(0, .8) ; h.box((.5 + math.cos(t) * q - .03, math.sin(t) * q * .7 - .012, -.005), (.5 + math.cos(t) * q + .03, math.sin(t) * q * .7 + .012, .012), "fresh_boards")
+
+def shingle_block(h):
+    """Where shingles are split: a billet on a stump, a heavy knife set on it to be struck with the mallet, bundles of what is done. He stands at -y, as at the anvil of the smithy."""
+    h.weather = V((7, 7, 2)); h.pole([(0, 0, -.05), (0, 0, .30)], [.27, .25], "log", 14 if h.near else 7); h.pole([(.07, .02, .30), (.07, .02, .595)], [.125, .12], "log", 12 if h.near else 6); h.box((-.02, -.07, .592), (.16, .11, .598), "fresh_boards")
+    h.stop((-.28, -.28, 0), (.28, .28, .62))
+    if h.version < 2: h.box((-.13, -.006, .595), (.25, .006, .655), "plain_steel"); h.pole([(-.38, -.01, .63), (-.12, 0, .63)], [.017, .015], "timber", 8)
+    for x, y, turn in ((-.95, .55, 0), (-.95, .55, 1), (-.95, .55, 2), (-1.25, -.05, 0), (-1.25, -.05, 1), (.95, .75, 0)):  # bundles, tied
+        for k in range(5 if h.version < 2 else 1): z = turn * .15 + k * .026; h.box((x - .17, y - .07, z), (x + .17 - (k % 2) * .012, y + .07, z + (.020 if h.version < 2 else .13)), "fresh_boards", grain=0)
+        if h.near: h.box((x - .012, y - .076, turn * .15), (x + .012, y + .076, turn * .15 + .132), "rope")
+    h.stop((-1.45, -.2, 0), (-.72, .68, .47))
+    if h.near:
+        for i in range(46): t = h.rng.uniform(0, 6.28); q = h.rng.uniform(.3, 1.1); x, y = math.cos(t) * q, math.sin(t) * q * .8; h.box((x - .035, y - .008, -.004), (x + .035, y + .008, .008), "fresh_boards")
+
+def mallet(h): h.pole([(0, .10, 0), (0, -.24, 0)], [.015, .017], "hammer_wood", 8); h.pole([(0, -.29, -.10), (0, -.29, .10)], [.052, .052], "hammer_wood", 14)
+
+def wheel_sign(h):
+    """A board on two posts at the end of the village, a wheel burned into it: whoever lives here has Raizo's word. It looks to -y."""
+    h.weather = V((5, 8, 3))
+    for x in (-.46, .46): h.pole([(x, 0, -.2), (x, 0, 2.12)], [.055, .05], "log", 9 if h.near else 5)
+    h.box((-.56, -.035, 1.20), (.56, .0, 1.98), "boards", grain=0); h.beam((-.72, -.10, 2.10), (.72, -.10, 2.10), .26, .03, up=V((0, -.5, 1)).normalized()); h.beam((-.72, .10, 2.10), (.72, .10, 2.10), .26, .03, up=V((0, .5, 1)).normalized())
+    n = 32 if h.near else 14; c = V((0, -.0365, 1.59)); at = lambda t, r: c + V((math.cos(t) * r, 0, math.sin(t) * r))
+    def ring(r, w):
+        for i in range(n): a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; h.face([at(a, r), at(a, r + w), at(b, r + w), at(b, r)], [(0, -1, 0)] * 4, [(0, 0)] * 4, "burned")
+    ring(.27, .035); ring(.05, .04)
+    for i in range(8): t = i * math.pi / 4; d = V((math.cos(t), 0, math.sin(t))); s = V((-d.z, 0, d.x)) * .012; h.face([c + d * .08 - s, c + d * .28 - s, c + d * .28 + s, c + d * .08 + s], [(0, -1, 0)] * 4, [(0, 0)] * 4, "burned")
+    h.stop((-.55, -.08, 0), (.55, .08, 2.1))
 
 def skin_frame(h):
     """A hide laced into a frame of poles to dry, leaning on its props. Its good side looks to -y."""
@@ -1224,7 +1303,8 @@ THINGS = {
     "WatchPost": (watch_post, False, (-3.2, 4.6, 2.1)), "BrushShelter": (brush_shelter, False, (-2.2, -3.6, 1.5)), "StolenRice": (stolen_rice, False, (-1.6, -3.0, 1.6)),
     "TollGate": (toll_gate, False, (-4, -7.5, 1.7)), "TollLeaf": (toll_leaf, False, (-1.5, -3.6, 1.6)), "TollBar": (toll_bar, False, (-.9, -1.6, .5)), "TollWall": (toll_wall, False, (-3, -4.5, 1.7)), "TollBreach": (toll_breach, False, (-2, -4.2, 1.7)),
     "TollHut": (toll_hut, False, (-2.6, -5.5, 1.7)), "TollTable": (toll_table, False, (-1.2, -2.2, 1.5)), "Strongbox": (strongbox, False, (-.7, -1.1, .8)), "StrongboxLid": (strongbox_lid, False, (-.7, -1.1, .6)), "CoinString": (coin_string, False, (-.10, -.16, .14)), "Comb": (comb_alone, False, (-.04, -.10, .11)), "Scroll": (scroll, False, (-.16, -.24, .20)), "KeepBox": (keep_box, False, (-.3, -.5, .45)), "KeepBoxLid": (keep_box_lid, False, (-.3, -.6, .4)), "Keepsakes": (keepsakes, False, (-.04, -.10, .11)),
-    "BurnerHut": (burner_hut, False, (-4, -8.5, 1.7)), "HunterHut": (hunter_hut, False, (3.6, -8, 1.7)), "RuinedHouse": (ruined_house, False, (4.5, -10, 1.8)), "Kiln": (kiln, False, (-2.6, -5, 1.7)), "WoodPile": (wood_pile, False, (-1.6, -3.2, 1.5)), "SkinFrame": (skin_frame, False, (-1.6, -3.6, 1.6)),
+    "BurnerHut": (burner_hut, False, (-4, -8.5, 1.7)), "HunterHut": (hunter_hut, False, (3.6, -8, 1.7)), "RuinedHouse": (ruined_house, False, (4.5, -10, 1.8)), "Kiln": (kiln, False, (-2.6, -5, 1.7)), "ForestHouse0": (lambda h: forest_house(h, 3, 2, (4, 6, 1), "home"), False, (-4, -8.5, 1.7)), "ForestHouse1": (lambda h: forest_house(h, 3, 2, (9, 3, 5), "saw"), False, (4, -8.5, 1.7)), "ForestHall": (lambda h: forest_house(h, 4, 3, (2, 2, 9), "hall"), False, (-5, -10, 1.7)), "MushroomLogs": (mushroom_logs, False, (-2.2, -3.6, 1.6)), "SawPlace": (saw_place, False, (-2.6, -4.4, 1.9)), "ShingleBlock": (shingle_block, False, (-1.2, -2.4, 1.5)), "Mallet": (mallet, False, (-.5, -.5, .3)), "WheelSign": (wheel_sign, False, (-1.6, -3.4, 1.6)),
+    "WoodPile": (wood_pile, False, (-1.6, -3.2, 1.5)), "SkinFrame": (skin_frame, False, (-1.6, -3.6, 1.6)),
     "Bridge": (bridge, False, (-6, -8, 2.2)), "Hokora": (hokora, False, (-1.8, -3.2, 1.6)),
     "CageLock": (cage_lock, False, (-.4, -.9, .45)), "TradeGoods": (trade_goods, False, (-2.2, -3.6, 1.8)), "CampFire": (camp_fire, False, (-1.6, -2.9, 1.6)), "CampBed": (camp_bed, False, (-2.4, -3.4, 1.5)), "Grave": (grave, False, (-1.9, -3.2, 1.6)), "Hitch": (hitch, False, (-1.8, 2.8, 1.4)),
     "SchoolGate": (school_gate, False, (-4, -7.5, 1.7)), "SchoolLeaf": (school_leaf, False, (-1.5, 3.6, 1.6)), "GateBar": (gate_bar, False, (-.9, -1.6, .5)), "SchoolWall": (school_wall, False, (-3, -4.5, 1.7)),
@@ -1239,4 +1319,4 @@ THINGS = {
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:
         build, thatched, eye = THINGS[name]; publish(name, build, thatched=thatched)
-        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "VillageGate", "SchoolGate", "TollGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .3 if name == "FallenTrunk" else .0 if name in ("SmallSandal", "Hoe", "Bokken", "CoinString", "StrongboxLid", "KeepBox", "KeepBoxLid", "Keepsakes") else .9))
+        if M.ARGS[1] != "-": picture(f"{M.ARGS[1]}/v_{name}.png", eye, (0, 0, 2.2 if name in ("Cottage0", "Cottage1", "Shop", "Smithy", "Storehouse", "Barn", "PracticeHouse", "BurnerHut", "HunterHut", "RuinedHouse", "ForestHouse0", "ForestHouse1", "ForestHall", "VillageGate", "SchoolGate", "TollGate") else .35 if name in ("CageLock", "TradeGoods", "CampFire", "CampBed", "Hitch", "GateBar") else .3 if name == "FallenTrunk" else .0 if name in ("SmallSandal", "Hoe", "Bokken", "CoinString", "StrongboxLid", "KeepBox", "KeepBoxLid", "Keepsakes") else .9))

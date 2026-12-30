@@ -65,6 +65,9 @@ namespace Game.Core
             step = Apart((Camp.X, Camp.Z), road);
             CampAhead = ((road.X - Camp.X) / step, (road.Z - Camp.Z) / step);
             Village = On("ForestVillage", 950f, 0f, 0f, 33f);
+            (from, to) = (At(946f), At(954f));
+            step = Apart(from, to);
+            VillageAhead = ((to.X - from.X) / step, (to.Z - from.Z) / step);
             Fort = On("Fort", 1300f, -14f, 37f, 35f);
             Places = new[] { TollGate, Camp, Village, Fort };
             Burner = Beside("Burner", -8f, 232f, 10f);
@@ -113,6 +116,13 @@ namespace Game.Core
             float dx = x - Camp.X, dz = z - Camp.Z;
             return (dx * CampAhead.Z - dz * CampAhead.X, dx * CampAhead.X + dz * CampAhead.Z);
         }
+
+        /// <summary>The way of the road through the middle of the village in the forest.</summary>
+        private static readonly (float X, float Z) VillageAhead;
+        public static float VillageYaw => (float)(Math.Atan2(VillageAhead.X, VillageAhead.Z) * 180.0 / Math.PI);
+
+        /// <summary>A place in the village in the forest: metres to the right of the road, and ahead of its middle; those who come from the Vale are at minus.</summary>
+        public static (float X, float Z) AtVillage(float right, float ahead) => (Village.X + VillageAhead.Z * right + VillageAhead.X * ahead, Village.Z - VillageAhead.X * right + VillageAhead.Z * ahead);
 
         /// <summary>From the trunk where he mends the sandal, the way he looks when he sits there.</summary>
         private static readonly (float X, float Z) MenderAhead;

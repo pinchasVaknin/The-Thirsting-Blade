@@ -64,6 +64,7 @@ namespace Game.EditorTools
             Floors.AddRange(LonelyPlaces.Floors());
             Floors.AddRange(TollPlace.Floors());
             Floors.AddRange(CampPlace.Floors());
+            Floors.AddRange(ForestVillagePlace.Floors());
             Floors.Add(new Vector3(CedarRoad.Overturned.X + 1f, CedarRoad.Overturned.Z, 4.5f)); // where the cart lies: RoadTrap puts it there
             (float mx, float mz) = CedarRoad.AtMender(0f, .8f);
             Floors.Add(new Vector3(mx, mz, 1.9f)); // where the man with the sandal has his feet
@@ -267,6 +268,7 @@ namespace Game.EditorTools
             }
             TollPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             CampPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
+            ForestVillagePlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             if (Holds(CedarRoad.Mender.Z))
             {
                 Put("FallenTrunk", CedarRoad.Mender.X, CedarRoad.Mender.Z, CedarRoad.MenderYaw, 1f, 2.6f, null);

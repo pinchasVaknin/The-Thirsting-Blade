@@ -18,6 +18,7 @@ namespace Game
         [SerializeField] private VillageSpot[] day = new VillageSpot[0];
         [SerializeField, Tooltip("Places where only the story sends them.")] private VillageSpot[] story = new VillageSpot[0];
         [SerializeField] private GameObject bowl, hammer;
+        [SerializeField, Tooltip("Never looks at anybody.")] private bool blind;
 
         public static readonly List<VillagerMind> All = new List<VillagerMind>();
         /// <summary>Whoever lives in land that is unloaded and loaded again does not begin from the beginning.</summary>
@@ -88,7 +89,7 @@ namespace Game
                 Vector3 home = Spot.transform.forward;
                 if (!_day.Attends || Stranger == null || _day.Activity == Activity.Captive) return home;
                 float yaw = Vector3.SignedAngle(home, Flat(Stranger.position), Vector3.up);
-                return Quaternion.Euler(0f, OnTheirFeet ? yaw : Mathf.Clamp(yaw, -TurnsSeated, TurnsSeated), 0f) * home;
+                return Quaternion.Euler(0f, OnTheirFeet ? yaw : _day.Activity == Activity.Bench ? 0f : Mathf.Clamp(yaw, -TurnsSeated, TurnsSeated), 0f) * home;
             }
         }
 
@@ -112,7 +113,7 @@ namespace Game
         /// <summary>They stand where they were going.</summary>
         public bool IsThere => _day.State != DayState.Walking;
         public bool CanTalk => isActiveAndEnabled && !Shuns && !(_day.Activity == Activity.Sleep && _day.State != DayState.Walking);
-        public Vector3 Head => transform.position + Vector3.up * (_day.Settled > .5f && _day.Activity != Activity.Field && _day.Activity != Activity.Forge ? 1.05f : 1.65f);
+        public Vector3 Head => transform.position + Vector3.up * (_day.Settled > .5f && _day.Activity != Activity.Field && _day.Activity != Activity.Forge && _day.Activity != Activity.Stand && _day.Activity != Activity.Play ? _day.Activity == Activity.Bench ? 1.25f : 1.05f : 1.65f);
 
         /// <summary>For the tests: ways that were barred, times somebody had to be lifted onto a place, places reached.</summary>
         public int GaveUp { get; private set; }
@@ -218,10 +219,11 @@ namespace Game
                 if (_day.State == DayState.Settling) Visits++;
                 _was = _day.State;
             }
+            else if (walking && _day.Index != _goes) SetOut(); // sent somewhere else on the way
             _body.Activity = _day.Activity;
             _body.Down = _day.Settled;
             _body.Softness = Spot.Softness * _day.Settled;
-            _body.LooksAt = _curiosity.Looks && CanTalk ? Stranger : null;
+            _body.LooksAt = _curiosity.Looks && CanTalk && !blind ? Stranger : null;
             if (_day.Activity == Activity.Sleep && _day.State != DayState.Walking) { Spot.Cover(_day.Settled); _body.Quilt = Spot.Quilt; }
         }
 
@@ -238,9 +240,13 @@ namespace Game
             _day.GiveUp();
         }
 
+        /// <summary>The place the way they walk leads to.</summary>
+        private int _goes;
+
         private void SetOut()
         {
             _tries = 0;
+            _goes = _day.Index;
             FindWay();
         }
 

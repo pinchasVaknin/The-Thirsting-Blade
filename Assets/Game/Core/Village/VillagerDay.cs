@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Game.Core
 {
     /// <summary>What somebody does at a place in the village.</summary>
-    public enum Activity { Stand, Sell, Tea, Field, Rest, Sleep, Forge, Play, Captive }
+    public enum Activity { Stand, Sell, Tea, Field, Rest, Sleep, Forge, Play, Captive, Bench }
 
     public enum DayState { Walking, Settling, Busy, Rising }
 
@@ -95,6 +95,7 @@ namespace Game.Core
                     if (arrived && !held) State = DayState.Settling;
                     break;
                 case DayState.Settling:
+                    if (IsWantedElsewhere && !held && _places[_kept].Take(this)) { _next = _kept; State = DayState.Rising; break; }
                     if (LeavesWork(dt, arrived)) break;
                     Settled = Math.Min(1f, Settled + dt / SettleTime(Activity));
                     if (Settled < 1f) break;
@@ -116,7 +117,9 @@ namespace Game.Core
                     break;
                 case DayState.Rising:
                     Settled = Math.Max(0f, Settled - dt / SettleTime(Activity));
-                    if (Settled <= 0f) SetOut(_next);
+                    if (Settled > 0f) break;
+                    if (_kept >= 0 && _places[_next] != _places[_kept] && _places[_kept].Take(this)) { _places[_next].Leave(this); _next = _kept; } // sent for while getting up
+                    SetOut(_next);
                     break;
             }
         }
@@ -132,6 +135,7 @@ namespace Game.Core
         }
 
         private int _next;
+        private bool IsWantedElsewhere => _kept >= 0 && Index != _kept;
 
         /// <summary>The story needs them at a place: they go there and stay until <see cref="LetGo"/>.</summary>
         public void Send(int place)

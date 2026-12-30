@@ -58,7 +58,7 @@ namespace Game.EditorTools
         {
             string half = $"{Paths.Models}/ArrowHalf.fbx"; // it bends in the game
             if (AssetImporter.GetAtPath(half) is ModelImporter bends && !bends.isReadable) { bends.isReadable = true; bends.SaveAndReimport(); }
-            foreach (string name in new[] { "ArrowHalf", "ArrowBundle", "SmallSandal", "Hoe", "TeaBowl", "Hammer", "Token", "RedCloth", "WrappedStick", "CageDoor", "CageKey", "CageLock", "GateBar", "Bokken", "StrawMan", "WinderCrank", "WinderShaft", "WinderTable", "WinderWeight", "WinderRope", "Arrow", "Quiver", "RopeTurn", "RopeKnot" })
+            foreach (string name in new[] { "ArrowHalf", "ArrowBundle", "SmallSandal", "Hoe", "TeaBowl", "Hammer", "Mallet", "Token", "RedCloth", "WrappedStick", "CageDoor", "CageKey", "CageLock", "GateBar", "Bokken", "StrawMan", "WinderCrank", "WinderShaft", "WinderTable", "WinderWeight", "WinderRope", "Arrow", "Quiver", "RopeTurn", "RopeKnot" })
             {
                 var root = new GameObject(name);
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/{name}.fbx"), root.transform);

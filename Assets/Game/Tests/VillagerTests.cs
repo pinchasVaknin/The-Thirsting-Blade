@@ -9,7 +9,7 @@ namespace Game.Tests
     /// <summary>People without swords walk and stand as people can, and their clothes go with them.</summary>
     public sealed class VillagerTests
     {
-        [TestCase("Farmer", 1.2f), TestCase("Weaver", 1.2f), TestCase("Merchant", 1.2f), TestCase("Smith", 1.2f), TestCase("Grandmother", 1.2f), TestCase("Burner", 1.2f), TestCase("Boy", 1.2f)]
+        [TestCase("Farmer", 1.2f), TestCase("Weaver", 1.2f), TestCase("Merchant", 1.2f), TestCase("Smith", 1.2f), TestCase("Grandmother", 1.2f), TestCase("Burner", 1.2f), TestCase("Boy", 1.2f), TestCase("Headman", .95f), TestCase("WellWoman", 1.15f), TestCase("WellWoman", 3.1f), TestCase("Sawyer", 1.2f), TestCase("Sawyer", 3.1f), TestCase("Girl", 3.1f)]
         [TestCase("Boy", 3.1f)] // the only one who runs
         public void Walking_IsHumanlyPossible_AndClothesStayOnTheBody(string prefab, float pace)
         {
@@ -42,7 +42,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void Activities_AreHumanlyPossible([Values("Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy", "Burner")] string prefab, [Values(Activity.Sell, Activity.Tea, Activity.Rest, Activity.Field, Activity.Forge, Activity.Sleep)] Activity activity)
+        public void Activities_AreHumanlyPossible([Values("Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy", "Burner", "Headman", "WellWoman", "Sawyer", "BlindWoman", "OldRider")] string prefab, [Values(Activity.Bench, Activity.Sell, Activity.Tea, Activity.Rest, Activity.Field, Activity.Forge, Activity.Sleep)] Activity activity)
         {
             GameObject person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/{prefab}.prefab"));
             var skirt = person.GetComponent<HangingCloth>();
@@ -68,25 +68,27 @@ namespace Game.Tests
         }
 
         [Test]
-        public void EveryPlaceOfEverybodysDay_CanBeReached()
+        public void EveryPlaceOfEverybodysDay_CanBeReached([Values("Region_Vale", "Region_Cedar2")] string land)
         {
-            UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Game/Scenes/Region_Vale.unity");
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene($"Assets/Game/Scenes/{land}.unity");
             VillagerMind[] people = Object.FindObjectsByType<VillagerMind>(FindObjectsSortMode.None);
             Assert.That(people.Length, Is.GreaterThanOrEqualTo(5));
             var path = new UnityEngine.AI.NavMeshPath();
             foreach (VillagerMind who in people)
             {
-                SerializedProperty day = new SerializedObject(who).FindProperty("day");
+                var mind = new SerializedObject(who);
+                var spots = new System.Collections.Generic.List<Object>();
+                foreach (string list in land == "Region_Vale" ? new[] { "day" } : new[] { "day", "story" }) { SerializedProperty some = mind.FindProperty(list); for (int k = 0; k < some.arraySize; k++) spots.Add(some.GetArrayElementAtIndex(k).objectReferenceValue); }
                 Vector3 On(int i)
                 {
-                    Vector3 at = ((VillageSpot)day.GetArrayElementAtIndex(i).objectReferenceValue).transform.position;
+                    Vector3 at = ((VillageSpot)spots[i]).transform.position;
                     Assert.That(UnityEngine.AI.NavMesh.SamplePosition(at, out UnityEngine.AI.NavMeshHit hit, 1.2f, UnityEngine.AI.NavMesh.AllAreas), $"{who.name}, place {i}: no ground to walk on");
                     Assert.That(Mathf.Abs(hit.position.y - at.y), Is.LessThan(.35f), $"{who.name}, place {i}: found another floor");
                     return hit.position;
                 }
-                for (int i = 0; i < day.arraySize; i++)
+                for (int i = 0; i < spots.Count; i++)
                 {
-                    int next = (i + 1) % day.arraySize;
+                    int next = (i + 1) % spots.Count;
                     UnityEngine.AI.NavMesh.CalculatePath(On(i), On(next), UnityEngine.AI.NavMesh.AllAreas, path);
                     Assert.That(path.status, Is.EqualTo(UnityEngine.AI.NavMeshPathStatus.PathComplete), $"{who.name}, from place {i} to {next}");
                 }

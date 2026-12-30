@@ -47,6 +47,8 @@ namespace Game.Core
         public IReadOnlyList<Line> Lines => _lines;
         /// <summary>Somebody has begun, and nobody has walked away.</summary>
         public bool Going { get; private set; }
+        /// <summary>Something has been said already.</summary>
+        public bool Begun => _next > 0;
         /// <summary>Every line has been said.</summary>
         public bool Over => _next >= _lines.Length;
 

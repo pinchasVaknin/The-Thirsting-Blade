@@ -11,7 +11,7 @@ namespace Game.EditorTools
     internal static class ArtSetup
     {
         private const float RunOffset = -34f, DuelWalkOffset = -41f;
-        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung", "CampCook", "CampGuard", "CampArcher", "Daikichi" };
+        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung", "CampCook", "CampGuard", "CampArcher", "Daikichi", "Headman", "WellWoman", "Sawyer", "BlindWoman", "Girl", "OldRider" };
         private static readonly string[] Textured = { "rock", "wood", "lacquer", "plaster", "thatch", "bamboo", "shoji", "tsuka", "steel", "bark_pine", "bark_maple", "bark_cedar" };
 
         public static void Apply()
@@ -79,7 +79,7 @@ namespace Game.EditorTools
             Glow("lantern_glow", new Color(1f, .62f, .25f), 3.2f);
 
             // People made by Tools/AssetPipeline/make_human.py on the shared body.
-            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung", "CampCook", "CampGuard", "CampArcher", "Daikichi" })
+            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung", "CampCook", "CampGuard", "CampArcher", "Daikichi", "Headman", "WellWoman", "Sawyer", "BlindWoman", "Girl", "OldRider" })
             {
                 Lit(who + "_skin", Color.white, who + "_skin", .38f);
                 Lit(who + "_eye", Color.white, who + "_eye", .85f);
@@ -129,6 +129,12 @@ namespace Game.EditorTools
             Garments("CampGuard", new Color(.25f, .30f, .36f), new Color(1.25f, 1.05f, .85f), "kimono_plain"); // faded blue over brown
             Garments("CampArcher", new Color(.27f, .33f, .22f), new Color(.80f, .78f, .66f), "kimono_plain"); // moss green: he does not want to be seen
             Garments("Daikichi", new Color(.60f, .62f, .60f), new Color(.92f, .86f, .76f), "kimono_plain"); // cheap blue, washed out by the rain
+            Garments("Headman", new Color(.30f, .27f, .34f), new Color(1.0f, .95f, .90f), "kimono_plain"); // dark plum, the one good kimono of the village
+            Garments("WellWoman", new Color(.20f, .29f, .42f), new Color(1.15f, 1.10f, 1.05f), "kimono_plain"); // indigo, dyed at home
+            Garments("Sawyer", new Color(.55f, .47f, .33f), new Color(1.1f, .95f, .75f), "kimono_plain"); // the colour of sawdust
+            Garments("BlindWoman", new Color(.62f, .59f, .52f), new Color(1.3f, 1.25f, 1.15f), "kimono_plain"); // undyed: she does not see it
+            Garments("Girl", new Color(.74f, .36f, .22f), new Color(1.35f, 1.1f, .95f), "kimono_plain"); // persimmon, to be found among the trees
+            Garments("OldRider", new Color(.24f, .28f, .24f), new Color(.75f, .66f, .56f), "kimono_plain"); // the dark green of Raizo's riders, gone pale
             Garments("Burner", new Color(.27f, .26f, .25f), new Color(.95f, .85f, .75f), "kimono_plain"); // whatever colour it was, the smoke has taken it
             Lit("Wanderer_hat", new Color(.72f, .60f, .38f), "thatch", .1f).SetFloat("_Cull", (float)CullMode.Off);
             // Characters imported whole (Tools/AssetPipeline/import_character.py) carry one textured material.
@@ -209,6 +215,8 @@ namespace Game.EditorTools
             Built("mugwort", null, new Color(.52f, .62f, .44f), .1f).SetFloat("_Cull", (float)CullMode.Off);
             Built("mugwort_tip", null, new Color(.86f, .74f, .46f), .1f);
             Built("persimmon", null, new Color(.80f, .30f, .06f), .45f);
+            Built("mushroom", null, new Color(.46f, .31f, .20f), .25f);
+            Built("fresh_boards", "boards", new Color(2.7f, 2.5f, 2.15f));
             Built("radish", null, new Color(.80f, .78f, .70f), .3f);
             Built("plain_steel", null, new Color(.42f, .43f, .45f), .7f);
 
