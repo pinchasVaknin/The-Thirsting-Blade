@@ -68,6 +68,9 @@ namespace Game
                 if (_bow == null) _bow = Instantiate(bow).GetComponent<Bow>();
                 _bow.GiveTo(_body, false);
             }
+            // It came from a place that falls asleep when he is far away: left there it would vanish from his back, and he could draw neither it nor the sword.
+            _bow.transform.SetParent(null, true);
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(_bow.gameObject, player.gameObject.scene);
             _bow.IsLedBy(_hands);
         }
 
@@ -190,7 +193,7 @@ namespace Game
                     (nearest, _near) = (off, one);
                 }
             }
-            talk.OfferAside(this, _near != null ? "E  Take the arrow back" : "");
+            talk.OfferAside(this, _near == null ? "" : _near.GetComponentInParent<Combatant>() != null ? "E  Pull your arrow out of him" : "E  Take your arrow back", true);
         }
 
         private void TakeBack()
@@ -226,6 +229,7 @@ namespace Game
             if (_taking == null) return;
             _taking.TakenBack();
             player.Pack.TakesOneBack();
+            hud.Found(Find.OneArrow.Of(player.Pack.Arrows));
             _told = 2.5f;
         }
     }

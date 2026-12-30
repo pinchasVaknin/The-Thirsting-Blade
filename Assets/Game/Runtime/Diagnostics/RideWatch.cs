@@ -119,7 +119,7 @@ namespace Game
                 t += Step;
                 yield return null;
             }
-            Check(Horse.Mood == HorseMood.Follows && !Horse.Body.Lame, $"it is sound after {t:0.0} s and follows him");
+            Check(Horse.Mood == HorseMood.Waits && !Horse.Body.Lame, $"it is sound after {t:0.0} s and waits for him");
             Check(Horse.Bandage.IsOn, "the white cloth is on its leg");
             Snap("bandage_done", Horse.Bandage.Middle + horse.right * .1f + horse.forward * .6f + Vector3.up * .1f, Horse.Bandage.Middle, 40f);
             yield return Pass(1.5f);
@@ -376,6 +376,9 @@ namespace Game
             yield return Pass(.2f);
             Horse.Place(Ground(place + new Vector3(4f, 0f, -14f)), 0f);
             float far = Vector3.Distance(Horse.transform.position, _self.transform.position);
+            Vector3 left = Horse.transform.position;
+            yield return Pass(5f);
+            Check(Vector3.Distance(left, Horse.transform.position) < .3f, "it stays where it was left, nobody has called it");
             _next.Whistle = true;
             yield return null;
             _next.Whistle = false;

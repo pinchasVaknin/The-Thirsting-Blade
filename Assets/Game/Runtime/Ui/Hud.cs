@@ -96,6 +96,18 @@ namespace Game
         public string Offered => _offer.text;
         public void Offer(string what) { if (_offer.text != what) _offer.text = what; }
 
+        /// <summary>What the sword can do here with its button kept down: a line of its own, so that nothing else takes its place. Empty words of whoever wrote it take it away.</summary>
+        public void Hold(object by, string what)
+        {
+            if (what.Length > 0) _holdOf = by;
+            else if (_holdOf != by) return;
+            else _holdOf = null;
+            if (_hold.text != what) _hold.text = what;
+        }
+        public string Held => _hold.text;
+        private object _holdOf;
+        private Text _hold;
+
         /// <summary>Words on the black screen, and smaller ones below; empty takes them away.</summary>
         public void Tell(string words, string below = "", bool upright = false)
         {
@@ -178,6 +190,7 @@ namespace Game
             _skip.enabled = Skips > .08f;
             if (_skip.enabled) _skip.rectTransform.sizeDelta = new Vector2(300f * Mathf.Clamp01(Skips), 3f);
             bool away = Quiet || Film || GameTime.Paused || _fadeGoal > 0f || _telling, busy = away || player.Target != null || _speech.text.Length > 0;
+            _hold.enabled = !away;
             _tasks.Tick(dt, busy);
             _found.Tick(dt, away);
             for (int i = 0; i < _ways.Length; i++) _ways[i].Tick(dt, _goals[i], view, player.transform.position, away || player.Target != null);
@@ -262,6 +275,7 @@ namespace Game
             _speaker = Label("", 24, TextAnchor.LowerCenter, new Vector2(.5f, 0f), new Vector2(0f, 176f), new Vector2(800f, 40f));
             _speaker.color = new Color(.96f, .80f, .55f, .95f);
             _offer = Label("", 22, TextAnchor.LowerCenter, new Vector2(.5f, 0f), new Vector2(0f, 30f), new Vector2(800f, 40f));
+            _hold = Label("", 22, TextAnchor.LowerCenter, new Vector2(.5f, 0f), new Vector2(0f, 62f), new Vector2(800f, 40f));
             _skip = Picture(transform, null, Vector2.zero);
             _skip.color = new Color(.96f, .80f, .55f, .95f);
             _skip.rectTransform.anchorMin = _skip.rectTransform.anchorMax = new Vector2(.5f, 0f);

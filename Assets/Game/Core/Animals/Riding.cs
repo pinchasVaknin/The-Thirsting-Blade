@@ -50,27 +50,27 @@ namespace Game.Core
         public static float Looks(float speed, float brakes) => Keeps + 1.5f + speed * speed / (2f * brakes) + speed * .25f;
     }
 
-    public enum HorseMood { Lame, Follows, Waits, Goes, Comes, Ridden }
+    public enum HorseMood { Lame, Waits, Goes, Comes, Ridden }
 
     /// <summary>
-    /// What a horse without a rider does: it walks after Ren, goes out of the way of a fight and waits there until it is whistled for, waits too where it finds no way to him.
+    /// What a horse without a rider does: it stays where it is left and comes when it is whistled for, goes out of the way of a fight and waits there until it is whistled for, waits too where it finds no way to him.
     /// A lame one stands where it is.
     /// </summary>
     public sealed class HorseWill
     {
-        /// <summary>It sets off when he is so far, and stops when it is so near; so far from danger it goes; so long it looks for a way.</summary>
-        public const float SetsOff = 6.5f, Near = 3.4f, Safe = 17f, Patience = 4f;
+        /// <summary>It stops when it is so near; so far from danger it goes; so long it looks for a way.</summary>
+        public const float Near = 3.4f, Safe = 17f, Patience = 4f;
 
         private float _lost;
         private bool _walks;
 
         public HorseMood Mood { get; private set; }
 
-        public HorseWill(bool lame) => Mood = lame ? HorseMood.Lame : HorseMood.Follows;
+        public HorseWill(bool lame) => Mood = lame ? HorseMood.Lame : HorseMood.Waits;
 
-        public void Heals() { if (Mood == HorseMood.Lame) Mood = HorseMood.Follows; }
+        public void Heals() { if (Mood == HorseMood.Lame) Mood = HorseMood.Waits; }
         public void Mounted() { if (Mood != HorseMood.Lame) Mood = HorseMood.Ridden; }
-        public void Dismounted() { if (Mood == HorseMood.Ridden) Set(HorseMood.Follows); }
+        public void Dismounted() { if (Mood == HorseMood.Ridden) Set(HorseMood.Waits); }
         /// <returns>False if it cannot come.</returns>
         public bool Whistled()
         {
@@ -97,14 +97,14 @@ namespace Game.Core
             if (Mood == HorseMood.Waits) return 0f;
             _lost = hasWay ? 0f : _lost + dt;
             if (_lost > Patience) { Set(HorseMood.Waits); return 0f; }
-            _walks = toHim > (_walks ? Near : Mood == HorseMood.Comes ? Near + .3f : SetsOff);
-            if (!_walks) { if (Mood == HorseMood.Comes) Set(HorseMood.Follows); return 0f; }
+            _walks = toHim > (_walks ? Near : Near + .3f);
+            if (!_walks) { Set(HorseMood.Waits); return 0f; } // it stays where it is left; only the whistle fetches it (the user's decision)
             if (!hasWay) return 0f;
-            return Pace(toHim, Mood == HorseMood.Comes, paces);
+            return Pace(toHim, paces);
         }
 
         /// <summary>Near him it walks, further away it trots, and only from far away it comes at a gallop.</summary>
-        public static float Pace(float far, bool called, HorsePaces paces) => far > (called ? 20f : 26f) ? paces.gallop * .72f : far > (called ? 7f : 10f) ? paces.trot : paces.walk;
+        public static float Pace(float far, HorsePaces paces) => far > 20f ? paces.gallop * .72f : far > 7f ? paces.trot : paces.walk;
     }
 
     /// <summary>

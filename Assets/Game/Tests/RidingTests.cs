@@ -56,17 +56,23 @@ namespace Game.Tests
             will.Mounted();
             Assert.That(will.Mood, Is.EqualTo(HorseMood.Lame), "nobody rides it");
             will.Heals();
-            Assert.That(will.Tick(12f, float.MaxValue, true, Paces, Dt), Is.GreaterThan(0f), "then it goes after him");
+            Assert.That(will.Whistled());
+            Assert.That(will.Tick(12f, float.MaxValue, true, Paces, Dt), Is.GreaterThan(0f), "then it comes when it is called");
         }
 
         [Test]
-        public void ItFollows_AndStopsBesideHim()
+        public void ItStaysWhereItIsLeft_AndComesOnlyWhenCalled()
         {
             var will = new HorseWill(false);
-            Assert.That(will.Tick(5f, float.MaxValue, true, Paces, Dt), Is.Zero, "it does not crowd him");
-            Assert.That(will.Tick(8f, float.MaxValue, true, Paces, Dt), Is.EqualTo(Paces.walk));
-            Assert.That(will.Tick(5f, float.MaxValue, true, Paces, Dt), Is.EqualTo(Paces.walk), "until it is near");
+            will.Mounted();
+            will.Dismounted();
+            Will(20f, will, 200f);
+            Assert.That(will.Tick(200f, float.MaxValue, true, Paces, Dt), Is.Zero, "nobody has called it");
+            Assert.That(will.Whistled());
+            Assert.That(will.Tick(8f, float.MaxValue, true, Paces, Dt), Is.GreaterThan(0f));
             Assert.That(will.Tick(3f, float.MaxValue, true, Paces, Dt), Is.Zero);
+            Will(20f, will, 30f);
+            Assert.That(will.Mood, Is.EqualTo(HorseMood.Waits), "and there it stays again");
         }
 
         [Test]
@@ -82,11 +88,13 @@ namespace Game.Tests
             Assert.That(will.Whistled());
             Assert.That(will.Tick(30f, float.MaxValue, true, Paces, Dt), Is.GreaterThan(Paces.trot));
             will.Tick(3f, float.MaxValue, true, Paces, Dt);
-            Assert.That(will.Mood, Is.EqualTo(HorseMood.Follows));
+            Assert.That(will.Mood, Is.EqualTo(HorseMood.Waits));
         }
 
+        private static HorseWill Called() { var will = new HorseWill(false); will.Whistled(); return will; }
+
         [Test]
-        public void WithoutAWay_ItWaits() => Assert.That(Will(HorseWill.Patience + 1f, new HorseWill(false), 20f, way: false).Mood, Is.EqualTo(HorseMood.Waits));
+        public void WithoutAWay_ItWaits() => Assert.That(Will(HorseWill.Patience + 1f, Called(), 20f, way: false).Mood, Is.EqualTo(HorseMood.Waits));
 
         [Test]
         public void TheBandage_GoesRoundFromHandToHand_AndIsTiedLast()

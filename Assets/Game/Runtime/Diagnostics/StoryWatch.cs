@@ -50,6 +50,7 @@ namespace Game
                 if (type == LogType.Exception && stack.Contains(nameof(StoryWatch))) { _failed++; End(); }
             };
             _path = new NavMeshPath();
+            if (Array.IndexOf(args, "-returns") >= 0) (Saved.SoFar, Saved.Pack, Saved.Place) = ("Morning|0|the hoof", "10:1:5:", Left.Kept);
             _self = player.GetComponent<Combatant>();
             talk.Said += line => Note($"    {line.Who}: {line.Words}");
             talk.Finished += who => Note($"finished with {who}");
@@ -106,6 +107,7 @@ namespace Game
             Story.Began += scene => Note($"== {scene}");
             Story.StandoffChanged += how => Note($"-- Jubei {how}");
             Scene first = Story.Scene;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-returns") >= 0) { yield return GoesOnWhereHeWas(); End(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-waking") >= 0) { yield return TheWaking(); End(); yield break; }
             if (first == Scene.Path) yield return ThePath();
             if (first <= Scene.Village) yield return TheVillage();
@@ -125,6 +127,28 @@ namespace Game
             Check(Story.Scene == Scene.Morning, "the morning came");
             yield return TheCampAfterwards();
             End();
+        }
+
+        private static Whereabouts Left
+        {
+            get
+            {
+                (float x, float z) = CedarRoad.AtVillage(0f, -40f);
+                return new Whereabouts(x, RoadTrap.Feet(new Vector3(x, 0f, z)).y, z, 0f, x + 3f, 0f, z, 90f);
+            }
+        }
+
+        /// <summary>The game was left far up in the forest: there he stands again, with horse and bow, and what is kept follows him.</summary>
+        private IEnumerator GoesOnWhereHeWas()
+        {
+            for (float t = 0f; t < 30f && (player.StandsStill || t < 1f); t += Time.unscaledDeltaTime) yield return null;
+            yield return new WaitForSecondsRealtime(2f);
+            Vector3 was = new Vector3(Left.X, 0f, Left.Z);
+            Check(Flat(was).magnitude < 2f, $"he is {Flat(was).magnitude:0.0} m from where he was, at {_self.transform.position}");
+            Check(Steed.Here != null && Flat(Steed.Here.transform.position).magnitude < 5f, "his horse stands beside him");
+            Check(Bow.All.Count > 0, "he has his bow");
+            Check(Whereabouts.Read(Saved.Place, out Whereabouts now) && Flat(new Vector3(now.X, 0f, now.Z)).magnitude < 1f, "and this place is kept: " + Saved.Place);
+            yield return Shoot("returns");
         }
 
         private IEnumerator ThePath()
@@ -439,7 +463,7 @@ namespace Game
             Check(talk.Aside.Length > 0, "he can see to its leg: " + talk.Aside);
             player.AskToTalk();
             for (float t = 0f; !Story.HorseIsSound && t < 20f; t += Time.deltaTime) yield return null;
-            Check(Story.HorseIsSound && horse.Mood == HorseMood.Follows, "the horse is sound and his");
+            Check(Story.HorseIsSound && horse.Mood == HorseMood.Waits, "the horse is sound and his");
             yield return new WaitForSecondsRealtime(2f);
             yield return Shoot("horse_is_his");
         }

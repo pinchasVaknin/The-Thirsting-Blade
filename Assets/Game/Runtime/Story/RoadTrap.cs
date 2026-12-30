@@ -99,7 +99,7 @@ namespace Game
         private void OnDestroy() { if (_film != null) _film.GivesBack(); }
 
         // ------------------------------------------------ setting it up
-        private static bool Ground(Vector3 at, out Vector3 point)
+        internal static bool Ground(Vector3 at, out Vector3 point)
         {
             bool found = Physics.Raycast(new Vector3(at.x, 95f, at.z), Vector3.down, out RaycastHit hit, 130f, Layers.Scenery, QueryTriggerInteraction.Ignore);
             point = hit.point;

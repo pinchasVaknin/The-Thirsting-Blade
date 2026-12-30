@@ -124,6 +124,8 @@ namespace Game
             Scene first = BlackCloth.Again(_first);
             _story = new BlackCloth(first, Saved.SoFar);
             if (first == Scene.Path) Saved.Known = Saved.Pack = "";
+            if (first != Scene.Morning || Array.IndexOf(Environment.GetCommandLineArgs(), "-scene") >= 0 && !Saved.PlaysItself) Saved.Place = "";
+            _returns = Whereabouts.Read(Saved.Place, out Whereabouts was);
             player.Pack.Remember(Saved.Pack);
             player.Pack.Changed += () => { Saved.Pack = player.Pack.Kept; Keep(); };
             FindFirstObjectByType<Savings>().Open();
@@ -154,6 +156,7 @@ namespace Game
             StoryPlace start = StoryPlace.Find(first == Scene.Village || first == Scene.BoyGone ? "Village" : first <= Scene.After ? "ClearingEdge" : "Morning");
             if (first >= Scene.Freeing) { _mark.Grown = FirstCrack; _mark.Heat = Ember; _body.Lids.Wear(redEyes); }
             PutPlayer(start);
+            if (_returns) StartCoroutine(GoesBack(was));
             if (first != Scene.Morning) hud.FadeIn(); // that one opens the screen itself
         }
 
@@ -165,6 +168,50 @@ namespace Game
             if (first >= Scene.BoyGone) Way("Village", "Square", "Forge", "Square", "Farmhouse", "Glade");
             if (first >= Scene.Freeing) Way("EmptyClearing", "ClearingEdge", "Camp");
         }
+
+        private bool _returns;
+        private float _sinceKept;
+        private int _notes;
+
+        /// <summary>He goes on where he was when the game was left. It stays dark until the land there is loaded and everybody stands in his place.</summary>
+        private IEnumerator GoesBack(Whereabouts was)
+        {
+            Vector3 at = new Vector3(was.X, was.Y, was.Z);
+            Quaternion way = Quaternion.Euler(0f, was.Yaw, 0f);
+            player.StandsStill = true;
+            bool ground = false;
+            float settles = 0f;
+            for (float t = 0f; t < 25f && settles < 1.5f; t += Time.unscaledDeltaTime)
+            {
+                if (!ground && Physics.Raycast(at + Vector3.up * .8f, Vector3.down, out RaycastHit hit, 3f, Layers.Scenery, QueryTriggerInteraction.Ignore)) (ground, at) = (true, hit.point);
+                if (!ground && t > 4f && RoadTrap.Ground(at, out Vector3 land)) (ground, at) = (true, land); // the land is not as high there as it was
+                if (ground) settles += Time.unscaledDeltaTime;
+                _self.Motor.Teleport(at + Vector3.up * .05f, way);
+                cameraRig.LookAlong(was.Yaw);
+                yield return null;
+            }
+            if (!ground) PutPlayer(StoryPlace.Find("Morning")); // there is no such place any more
+            if (_story.HorseIsSound)
+            {
+                Horsemanship horse = FindFirstObjectByType<Horsemanship>();
+                if (ground) horse.HasHorse(RoadTrap.Feet(new Vector3(was.HorseX, was.HorseY, was.HorseZ)), was.HorseYaw);
+                else BringHorse(horse, StoryPlace.Find("Morning").transform);
+            }
+            player.StandsStill = _returns = false;
+            hud.FadeIn();
+        }
+
+        /// <summary>Where he is, while nobody fights him and nothing holds him: whoever leaves in the middle of a fight goes on just before it.</summary>
+        private void NotesPlace()
+        {
+            if (_returns || _story.Scene != Scene.Morning || _self.Target != null || player.IsAttacked || !_self.Fighter.CanAct || hud.Film || player.StandsStill || player.Partner != null || player.Labours && !player.Rides) return;
+            Steed horse = Steed.Here;
+            Transform stands = horse != null ? horse.transform : player.transform;
+            Vector3 here = player.Rides ? stands.position - stands.right * 1.3f : player.transform.position;
+            Saved.Place = new Whereabouts(here.x, here.y, here.z, player.transform.eulerAngles.y, stands.position.x, stands.position.y, stands.position.z, stands.eulerAngles.y).Kept;
+        }
+
+        private void OnApplicationQuit() { if (_story != null) Keep(); }
 
         private void Keep()
         {
@@ -238,6 +285,7 @@ namespace Game
 
             if ((_sinceLook += Time.deltaTime) < LookAgain) return;
             _sinceLook = 0f;
+            if ((_sinceKept += LookAgain) > 1f) { _sinceKept = 0f; NotesPlace(); if (++_notes % 20 == 0) Keep(); }
             foreach (StoryPlace place in _onTheWay)
                 if (_story.Scene == Scene.Path && place.Holds(here) && _story.Reaches(place.Called) && BlackClothWords.OnThePath.TryGetValue(place.Called, out string words)) talk.Murmur(words);
             if (_story.Scene == Scene.BoyGone && (StoryPlace.Find("EmptyClearing").Holds(here) || StoryPlace.Find("ClearingEdge").Holds(here)) && _story.FindsTracks()) { Keep(); talk.Murmur(BlackClothWords.TheTracks); }
@@ -450,7 +498,7 @@ namespace Game
                     _self.Fighter.Revive(); // a night's sleep
                     Horsemanship horse = FindFirstObjectByType<Horsemanship>();
                     horse.MayHeal = !_story.HorseIsSound;
-                    if (_story.HorseIsSound) BringHorse(horse, StoryPlace.Find("Morning").transform);
+                    if (_story.HorseIsSound && !_returns) BringHorse(horse, StoryPlace.Find("Morning").transform);
                     else horse.Healed += () => { _story.HealsHorse(); Keep(); };
                     StoryPlace.Find("Stick").Show(true);
                     FindFirstObjectByType<TollGate>().Open(_thirst, _story.Toll, kept => { _story.Toll = kept; Keep(); });
@@ -465,7 +513,7 @@ namespace Game
                     sun.transform.rotation = Quaternion.Euler(morningSun);
                     sun.color = morningLight;
                     PutPlayer(StoryPlace.Find("Morning"));
-                    hud.FadeIn();
+                    if (!_returns) hud.FadeIn();
                     break;
             }
         }

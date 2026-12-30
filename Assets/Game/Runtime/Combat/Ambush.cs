@@ -233,8 +233,8 @@ namespace Game
                     float away = Flat(Lies(one));
                     if (away < nearest && Level(Lies(one))) (nearest, _near) = (away, one);
                 }
-                if (_near != null) what = (_near.Searched ? "" : _near.Self.Fighter.IsDead || _near.Tied || IsUp(_near) ? "E  Search him" : ties) + (_near.Self.Fighter.IsDead ? "" : (_near.Searched ? "" : "     ") + (_self.BladeReady ? "Hold left button  Finish him" : "R  Draw the sword"));
-                if (BowIsNear && (_near == null || Flat(_bow.Place) < nearest)) (_near, what) = (null, Pack.Bow ? "E  Take the arrows" : "E  Take the bow and quiver");
+                if (_near != null) what = _near.Searched ? "" : _near.Self.Fighter.IsDead || _near.Tied || IsUp(_near) ? "E  Search him for money" : ties;
+                if (BowIsNear && (_near == null || Flat(_bow.Place) < nearest)) (_near, what) = (null, Pack.Bow ? $"E  Take {arrows} arrows" : $"E  Take the bow and {arrows} arrows");
             }
             talk.OfferAside(this, what);
         }
@@ -253,7 +253,9 @@ namespace Game
         /// <summary>The last thrust, only when he means it.</summary>
         private void Finishes()
         {
-            Bandit him = _self.BladeReady && _self.Target == null && !player.Labours && !player.Works && !player.PicksUp && !GameTime.Paused ? Beaten() : null;
+            Bandit him = _self.Target == null && !player.Labours && !player.Works && !player.PicksUp && !player.Rides && !GameTime.Paused ? Beaten() : null;
+            hud.Hold(this, him == null ? "" : _self.BladeReady ? "Hold left button  Execute him" : "R  Draw the sword to execute him");
+            if (!_self.BladeReady) him = null;
             float was = _resolve.Part;
             bool now = _resolve.Tick(Time.deltaTime, player.HoldsGrip, him != null);
             if (was > 0f || _resolve.Part > 0f) hud.Skips = _resolve.Part;
@@ -267,7 +269,7 @@ namespace Game
             if (_near == null)
             {
                 bool has = Pack.Bow;
-                if (BowIsNear) player.PickUp(_bow.Place, () => { _bowTaken = true; TakesBow(); Pack.TakeBow(arrows); }, () => { if (has) hud.Found(Find.Arrows(arrows)); else hud.Found(Find.Bow, Find.Arrows(arrows)); });
+                if (BowIsNear) player.PickUp(_bow.Place, () => { _bowTaken = true; TakesBow(); Pack.TakeBow(arrows); }, () => { Find got = Find.Arrows(arrows).Of(Pack.Arrows); if (has) hud.Found(got); else hud.Found(Find.Bow, got); });
                 return;
             }
             Bandit one = _near;
@@ -282,7 +284,7 @@ namespace Game
             Vector3 at = Lies(one);
             if (one.Sits) at += one.SeatWay * Vector3.forward * .22f;
             int had = coins[Index(one)];
-            player.PickUp(at, () => one.Searched = true, () => { Pack.TakeCoins(had); hud.Found(Find.Coins(had)); });
+            player.PickUp(at, () => one.Searched = true, () => { Pack.TakeCoins(had); hud.Found(Find.Coins(had).Of(Pack.Coins)); });
         }
 
         private void TieUp(Bandit one)

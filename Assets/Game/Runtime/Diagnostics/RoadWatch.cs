@@ -327,6 +327,9 @@ namespace Game
                 player.AskToTalk();
                 yield return Pass(5f);
                 Check(trap.Band.BowTaken, "he takes the bow");
+                yield return null;
+                yield return null;
+                Check(trap.Band.Bow.transform.parent == null && trap.Band.Bow.gameObject.scene == player.gameObject.scene, "the bow is his and does not fall asleep with the place");
             }
             Snap("tied", trap.Cast.At(-3.2f, -6f, 2.4f), trap.Cast.At(-.2f, -1f, .4f), 50f);
             string kept = trap.Trap.Kept;

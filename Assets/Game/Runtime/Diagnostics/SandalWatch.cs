@@ -344,7 +344,7 @@ namespace Game
             Check(meeting.Seated >= 1f && Mender.Stage == MenderStage.Hurt, "he sits there wounded");
             yield return Press(new PlayerIntent { ToggleSword = true });
             yield return Pass(1.6f);
-            Check(talk.Aside.Contains("Finish him"), "offered: " + talk.Aside);
+            Check(hud.Held.Contains("Execute him"), "offered: " + hud.Held);
             yield return Holds();
         }
 

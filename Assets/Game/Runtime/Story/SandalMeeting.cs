@@ -546,9 +546,9 @@ namespace Game
                 switch (_mender.Stage)
                 {
                     case MenderStage.Armed: if (_since > 1.2f && Distance < 9f) what = "R  Put the sword away"; break;
-                    case MenderStage.Kneels: if (_since > 1.7f && Distance < Near + 1.5f) what = "R  Put the sword away" + (_self.BladeReady && Distance < Near ? "     Hold left button  Finish him" : ""); break;
+                    case MenderStage.Kneels: if (_since > 1.7f && Distance < Near + 1.5f) what = "R  Put the sword away"; break;
                     case MenderStage.Parted:
-                    case MenderStage.Hurt: if (Distance < Near + (_man.Body.Seated > 0f ? .3f : 0f) && _since > 1f) what = "E  Talk to Daikichi" + (_mender.Stage == MenderStage.Hurt && _self.BladeReady ? "     Hold left button  Finish him" : ""); break;
+                    case MenderStage.Hurt: if (Distance < Near + (_man.Body.Seated > 0f ? .3f : 0f) && _since > 1f) what = "E  Talk to Daikichi"; break;
                     case MenderStage.Dead: if (!_mender.SandalTaken && _kept == Kept.Ground && _moved >= 1f && !_thirst.InHim && Flat(player.transform.position - _ground) < 1.7f) what = "E  Take the sandal"; break;
                 }
             Offer(what);
@@ -568,6 +568,7 @@ namespace Game
         private void Finishes()
         {
             bool may = _mender.MayBeKilled && !_busy && !_leaves && _gathers >= 1f && (_mender.Stage == MenderStage.Kneels ? _since > 1.7f : _man.Body.Seated >= 1f) && _self.BladeReady && _self.Target == null && !player.Labours && !player.Works && !player.PicksUp && Distance < Near;
+            hud.Hold(this, may ? "Hold left button  Execute him" : "");
             float was = _resolve.Part;
             bool now = _resolve.Tick(Time.deltaTime, player.HoldsGrip, may);
             if (was > 0f || _resolve.Part > 0f) hud.Skips = _resolve.Part;

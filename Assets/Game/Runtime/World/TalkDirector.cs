@@ -42,12 +42,14 @@ namespace Game
         /// <summary>What there is here beside the story, when that offers nothing; the key calls <see cref="AsideTaken"/>.</summary>
         public string Aside { get; private set; } = "";
         private object _asideOf;
+        private bool _asideFirst;
 
         /// <summary>Somebody offers something, or with empty words no longer does. Nobody takes away what another one offers.</summary>
-        public void OfferAside(object by, string what)
+        /// <param name="first">It comes before whatever else there is to do here, so that the words do not change from one moment to the next.</param>
+        public void OfferAside(object by, string what, bool first = false)
         {
-            if (what.Length > 0) (Aside, _asideOf) = (what, by);
-            else if (_asideOf == by) (Aside, _asideOf) = ("", null);
+            if (what.Length > 0) { if (first || !_asideFirst || _asideOf == by) (Aside, _asideOf, _asideFirst) = (what, by, first); }
+            else if (_asideOf == by) (Aside, _asideOf, _asideFirst) = ("", null, false);
         }
 
         /// <summary>What is offered now is his: the key means him.</summary>
@@ -124,17 +126,9 @@ namespace Game
             if (seat != null) hud.Offer(NameOfSeat?.Invoke(seat) ?? "E  Sit down");
             else if (near != null && _partner == near && near.Talk != null && near.Talk.Going) hud.Offer(GoesOn);
             else if (near != null && near.HasMuchToSay) hud.Offer(near.Offer);
-            else hud.Offer(player.Seated && !player.StandsStill ? "Move  Get up" : _left <= 0f && Fence() ? "Space  Over it" : "");
+            else hud.Offer(player.Seated && !player.StandsStill ? "Move  Get up" : ""); // a fence needs no word: the user finds it plain
         }
 
-        /// <summary>He stands before something he can get over. Felt for some times a second only.</summary>
-        private bool Fence()
-        {
-            if ((_feels -= Time.deltaTime) > 0f) return _fence;
-            _feels = .12f;
-            return _fence = player.isActiveAndEnabled && player.MayVault(out _);
-        }
-        private float _feels;
         private bool _fence;
 
         private void Speak()

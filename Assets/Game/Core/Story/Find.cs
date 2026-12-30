@@ -18,6 +18,13 @@ namespace Game.Core
             Sandal = new Find("sandal", "A child's sandal", "Straw, mended many times. It has come a long way from the Vale."),
             Scroll = new Find("scroll", "The master's scroll", "The ways of the sword, painted by his own hand. More than half of it is bare.");
 
+        public static Find OneArrow => new Find("arrows", "1 arrow", "Yours. The point is still good.");
+
+        /// <summary>He has put it to what he had: how much came, and how much it is now.</summary>
+        public Find Of(int all) => new Find(Picture, $"+{Name}     {all} in all", Words);
+        /// <summary>The same for whatever it is: only what is counted has a number.</summary>
+        public Find In(Pack pack) => Picture == "coins" ? Of(pack.Coins) : Picture == "arrows" ? Of(pack.Arrows) : this;
+
         /// <summary>All the money he has.</summary>
         public static Find Purse(int count) => new Find("coins", $"{count} mon", "Copper, worn smooth. It weighs more than it buys.");
         public static Find Quiver(int count, bool bow) => new Find("arrows", count == 1 ? "One arrow" : $"{count} arrows", bow ? "Hawk feathers, iron points. They belong to the bow on your back." : "Hawk feathers, iron points, and no bow to shoot them with.");

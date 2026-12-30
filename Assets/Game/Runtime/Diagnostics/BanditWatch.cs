@@ -417,7 +417,7 @@ namespace Game
             // He changes his mind about the leader, who is tied already.
             Put(boss.SeatAt + boss.SeatWay * Vector3.forward * 1.3f, boss.SeatAt);
             yield return Pass(1f);
-            Check(talk.Aside == (_self.BladeReady ? "Hold left button  Finish him" : "R  Draw the sword"), $"who is tied and searched can still be killed: '{talk.Aside}'");
+            Check(hud.Held == (_self.BladeReady ? "Hold left button  Execute him" : "R  Draw the sword to execute him"), $"who is tied and searched can still be killed: '{talk.Aside}'");
             yield return Finish(boss);
             yield return Pass(1.5f);
             Check(ambush.Thirst.Drunk == 2 && !ambush.Thirst.Drinks, $"the sword has drunk {ambush.Thirst.Drunk}");
@@ -453,7 +453,9 @@ namespace Game
             _next.Thrust = true; yield return null; _next = default; yield return Pass(.6f);
             _next.Grip = true; _next.Look = new Vector2(30f, 0f); yield return Pass(.4f); _next = default; yield return Pass(.6f);
             Check(!player.Labours && one.Self.Fighter.IsBeaten, "a click and a short cut with the sword drawn do nothing to him");
-            Check(talk.Aside.Contains("Hold left button"), $"it says how: '{talk.Aside}'");
+            Check(hud.Held.Contains("Hold left button"), $"it says how: '{hud.Held}', beside '{talk.Aside}'");
+            ScreenCapture.CaptureScreenshot(Path.Combine(_folder, "words.png"));
+            yield return null;
             _next.Grip = true;
             for (float t = 0f; !player.Labours && t < 2f; t += Step) yield return null;
             _next = default;

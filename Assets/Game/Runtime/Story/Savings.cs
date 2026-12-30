@@ -80,7 +80,7 @@ namespace Game
             Transform money = _lies;
             player.PickUp(money.position, () => Carry(money), () =>
             {
-                if (player.Pack.Empties(Shrine, Toll.AtShrine)) hud.Found(Find.Offering(Toll.AtShrine));
+                if (player.Pack.Empties(Shrine, Toll.AtShrine)) hud.Found(Find.Offering(Toll.AtShrine).In(player.Pack));
                 Destroy(money.gameObject);
                 _lies = null;
             });

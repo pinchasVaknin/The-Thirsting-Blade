@@ -3,26 +3,27 @@
 In this order. Several at a time, one build, one check at the end; what does not pass or wants polish is written down here and not chased at once (asked for by the user, few tokens left this week).
 
 ## 1. Broken: first
-- [ ] **Saving.** After leaving the game in chapter 2 Ren is back in the first village at the end of chapter 1, though what he has done in chapter 2 is kept. He must go on where he was (place, horse).
-- [ ] **The bow vanishes** somewhere in chapter 2, surely gone near the hunter; there **the sword could not be drawn any more** either. Before that the user went through the forest village and talked with everybody. Place unknown.
-- [ ] **The horse** must stay where it is left. It comes only when C is pressed, then from anywhere, also past the gate and its guards.
-- [ ] No "Space: over it" on the screen at everything that can be vaulted.
+- [x] **Saving.** After leaving the game in chapter 2 Ren is back in the first village at the end of chapter 1, though what he has done in chapter 2 is kept. He must go on where he was (place, horse).
+- [x] **The bow vanishes** somewhere in chapter 2, surely gone near the hunter; there **the sword could not be drawn any more** either. Before that the user went through the forest village and talked with everybody. Place unknown.
+- [x] **The horse** must stay where it is left. It comes only when C is pressed, then from anywhere, also past the gate and its guards.
+- [x] No "Space: over it" on the screen at everything that can be vaulted.
 
 ## 2. Unclear while playing
-- [ ] **E at a beaten or dead man** does everything (arrows, tie, money) and nobody knows what comes. To be designed WITH the user: every action named before it is done, what was gained named after it, the execution (held left button) named always.
+- [x] **E at a beaten or dead man** does everything (arrows, tie, money) and nobody knows what comes. Agreed with the user: one press does one thing and is named before it ("E  Take 12 arrows", then "E  Search for money"; alive: "E  Tie him"), what was gained is told after it with its number, and "Hold left button  Execute" stands there whenever it is possible.
 - [ ] **Map of the forest.** The old man at the beginning of chapter 2 (the charcoal burner Mosuke) says at the end of his talk that a map lies in his house that will help. Ren goes in, takes it, and M shows the new land.
-- [ ] **A bench can be sat on** (the hunter's). Is he on it, he sits to one side and Ren beside him; is he not, Ren sits in the middle.
+- [ ] **A bench can be sat on** (the hunter's). Is he on it, he sits to one side and Ren beside him; is he not, Ren sits in the middle. A bench is there to be used, not only to be jumped over.
 
 ## 3. Water
 - [ ] Parts of the stream hang in the air.
-- [ ] It does not look like water ("horrible"). Real: reflections, one sees through it to the bed, movement, foam at stones and banks.
+- [ ] It does not look like water ("horrible"). Real: reflections, one sees through it to the bed, movement, foam at stones and banks. In the manner of the beautiful words the user wrote at the beginning: read them again first (`Docs/Story.md`, the first messages).
 
-## 4. The bag
-- [ ] Seen from Ren's own eyes, not from the other side.
-- [ ] Everything has a place of its own, tidy. Now the arrows lie askew and half inside the bag. Laid out as if it were full of everything: fangs, pelts of wolf and bear, meat, money, arrows, comb, sandal, knife, scroll, map.
-- [ ] A mouse pointer: what it points at lights up and says its name, what it is for, how many.
-- [ ] Piles grow with the number up to a limit (pelts 5, fangs 3); above it the pile stays and only the number grows. Never 300 pelts drawn.
-- [ ] The child's sandal in it, if Ren has it (he takes it only when Daikichi was killed, until Gohei has it).
+## 4. The bag (inventory)
+- [ ] Seen from Ren's own eyes, as he looks down at it; not from the other side.
+- [ ] First a list of everything that can be carried in the whole game, now and later: money, arrows, comb, child's sandal, map, scroll, old knife, the hunter's knife, pelts of wolf, pelts of bear, fangs, meat. Each has its own place and its own most that is shown.
+- [ ] Laid out as if it were full of all of it, so that it is tidy with little and with much. Now the arrows lie askew on the mat and half inside the bag.
+- [ ] A mouse pointer while it is open. What it points at lights up and tells: its name, how many, what it is for.
+- [ ] One is seen as one, two as two, up to the most: pelts 5 of a kind, fangs 3. Above it the pile stays and only the number tells (12 pelts: five are seen, "12" is written). Never 300 drawn, it would weigh on the game.
+- [ ] The child's sandal in it while Ren has it. The user never saw it: he has it only when Daikichi was killed and the sandal taken, until Gohei gets it. The game must tell when it is taken.
 
 ## 5. Skinning
 - [ ] An old knife early, before the wolves (in the ruined house or so): pelts taken with it are poor.
@@ -31,9 +32,9 @@ In this order. Several at a time, one build, one check at the end; what does not
 
 ## 6. The user's models that are not used yet
 - [ ] Hunter: his clothes, his knife. His house: our pelts of bear and wolf on the floor, on the frame, in a pile; not the ones we made up.
-- [ ] Forest village: straw hat, straw cape and the other models that were sent. Go through `ArtSource` and list what nothing uses.
+- [ ] Forest village: straw hat, straw cape and the other models that were sent. Nothing uses yet, by a search of the generators: `Clothes/HunterVest`, `Clothes/StrawCape`, `Headwear/StrawHat`, `Gear/HunterKnife`, `Gear/WolfPelt`, `Gear/Fang`, `Props/FireBasket`, `Props/StolenGoods`, `Weapons/Tachi` with scabbard, `Armour/*` (chest, collar of fur, shoulders: Raizo). `Gear/BearPelt` is made and lies nowhere.
 
 ## 7. Later
-- [ ] The forest village as a real village on the road: fence and gates; sometimes they do not let him in and send him round it.
+- [ ] The forest village as a real village on the road: fence and gates; not everybody goes through the gate, sometimes they send him round the village (so there must be a way round).
 - [ ] Wolves attack the horse if Ren rides on (`Docs/Later.md`).
 - [ ] Hand on the eye of a dead animal: look at it in the game. General checks not run since the hunt: bow, forest, practice, bandits, forest village, all tests.

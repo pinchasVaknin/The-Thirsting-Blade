@@ -16,7 +16,7 @@ namespace Game
         {
             public float sound = 1f, mouse = 1f;
             public bool help = true, window, learned, burns;
-            public string scene = "", sofar = "", known = "", pack = "";
+            public string scene = "", sofar = "", known = "", pack = "", place = "";
         }
 
         private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure", "-practice", "-banditcheck", "-forest", "-ridecheck", "-roadcheck", "-movecheck", "-tollcheck", "-chestcheck", "-campcheck", "-sandalcheck", "-bagcheck", "-chargecheck", "-bowcheck", "-hamletcheck", "-bearcheck" };
@@ -75,6 +75,9 @@ namespace Game
 
         /// <summary>What he carries (<see cref="Core.Pack.Kept"/>).</summary>
         public static string Pack { get => Now.pack; set => Now.pack = value; }
+
+        /// <summary>Where he was last while nothing held him (<see cref="Whereabouts"/>).</summary>
+        public static string Place { get => Now.place; set => Now.place = value; }
 
         public static void Keep()
         {
