@@ -27,6 +27,9 @@ namespace Game
         /// <param name="turn">Degrees a second to the right.</param>
         public void Want(float speed, float turn) => (_wantedSpeed, _wantedTurn) = (Mathf.Max(0f, speed), turn);
 
+        /// <summary>A leap or a fall has taken it out of its own legs: so fast it goes now, whatever it wanted.</summary>
+        public void Launch(float speed) => (Speed, _gain) = (Mathf.Max(0f, speed), 0f);
+
         /// <summary>Puts it somewhere, standing.</summary>
         public void Place(Vector3 at, float yaw)
         {

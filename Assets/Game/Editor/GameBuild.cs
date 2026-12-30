@@ -25,6 +25,7 @@ namespace Game.EditorTools
             ArtSetup.Apply();
             PrefabSetup.Apply();
             HorseSetup.Apply();
+            BeastSetup.Apply();
         }
 
         [MenuItem("Game/Rebuild Scenes Only")]
@@ -36,6 +37,7 @@ namespace Game.EditorTools
             StudioScene.Build();
             PrologueScene.Build();
             HorseSetup.BuildStudio();
+            BeastSetup.BuildStudio();
             EditorBuildSettings.scenes = Scenes;
             AssetDatabase.SaveAssets();
             Debug.Log("World rebuilt");
@@ -69,7 +71,7 @@ namespace Game.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        private static EditorBuildSettingsScene[] Scenes => new[] { MainScene.SceneName, ValeRegion.SceneName, MotionStudio.SceneName, Prologue.SceneName, HorseStudio.SceneName }.Concat(CedarRegion.Scenes).Select(Scene).ToArray();
+        private static EditorBuildSettingsScene[] Scenes => new[] { MainScene.SceneName, ValeRegion.SceneName, MotionStudio.SceneName, Prologue.SceneName, HorseStudio.SceneName, BeastStudio.SceneName }.Concat(CedarRegion.Scenes).Select(Scene).ToArray();
 
         [MenuItem("Game/Open Playable Scene")]
         public static void Open() => EditorSceneManager.OpenScene($"{Paths.Scenes}/{MainScene.SceneName}.unity");

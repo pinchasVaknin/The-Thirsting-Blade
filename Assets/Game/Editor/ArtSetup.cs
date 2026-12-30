@@ -385,7 +385,7 @@ namespace Game.EditorTools
             {
                 var importer = (ModelImporter)AssetImporter.GetAtPath(path);
                 bool person = People.Contains(Path.GetFileNameWithoutExtension(path));
-                importer.animationType = person ? ModelImporterAnimationType.Human : HorseSetup.IsModel(path) ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None; // None leaves the skin without its bones
+                importer.animationType = person ? ModelImporterAnimationType.Human : HorseSetup.IsModel(path) || BeastSetup.IsModel(path) ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None; // None leaves the skin without its bones
                 if (person)
                 {
                     importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
