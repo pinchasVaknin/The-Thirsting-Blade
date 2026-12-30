@@ -35,10 +35,29 @@ namespace Game
         private static void ResetStatics() => (Ended, Slowed, _moment) = (null, null, new LastMoment());
 
         public bool Flies => _flies;
+        /// <summary>Ren has shot it: it stays where it has come to rest until he takes it back.</summary>
+        public bool IsRens { get; private set; }
+        public bool Rests => gameObject.activeInHierarchy && !_flies && !_tumbles;
+        private const float KeepsRens = 900f, RensFarAway = 140f;
+        private float _damage = Damage, _falls = ArrowFlight.Falls;
+
+        /// <summary>Ren shoots: straight where he looks, as fast and as hard as he has drawn.</summary>
+        public void Fly(Combatant archer, Vector3 from, Vector3 at, float power, AudioClip sticks)
+        {
+            Shoot(archer, null, from, at, sticks);
+            (IsRens, _damage, _falls) = (true, RenShot.Hurts(power), RenShot.Falls);
+            Vector3 way = (at - from).normalized;
+            _speed = Vector3.RotateTowards(way, Vector3.up, RenShot.Tilt * Mathf.Deg2Rad, 0f) * RenShot.Speed(power);
+            transform.rotation = Quaternion.LookRotation(_speed);
+        }
+
+        /// <summary>It is in his hand again, or gone.</summary>
+        public void TakenBack() { transform.SetParent(null); gameObject.SetActive(false); }
 
         public void Shoot(Combatant archer, Combatant mark, Vector3 from, Vector3 at, AudioClip sticks)
         {
             (_archer, _mark, _sticks, _flies, _tumbles, _slows, _time) = (archer, mark, sticks, true, false, false, 0f);
+            (IsRens, _damage, _falls) = (false, Damage, ArrowFlight.Falls);
             transform.SetParent(null);
             transform.localScale = Vector3.one;
             Vector3 way = at - from;
@@ -63,18 +82,18 @@ namespace Game
             if (!_flies)
             {
                 if (_tumbles) Tumble(dt);
-                if (_time > Stays) gameObject.SetActive(false);
+                if (_time > (IsRens ? KeepsRens : Stays)) gameObject.SetActive(false);
                 return;
             }
             Vector3 from = transform.position;
-            _speed += Vector3.down * (ArrowFlight.Falls * dt);
+            _speed += Vector3.down * (_falls * dt);
             Vector3 to = from + _speed * dt, way = _speed.normalized;
             transform.SetPositionAndRotation(to, Quaternion.LookRotation(way));
             if (Meets(from, to, way)) { NoLongerSlow(); return; }
             Remember();
             if (Physics.Linecast(from, to + way * Half, out RaycastHit wall, Layers.Scenery, QueryTriggerInteraction.Ignore)) { NoLongerSlow(); Stick(wall.point - way * (Half - .07f), null); return; }
             Slow(to + way * Half);
-            if (_time * ArrowFlight.Speed > FarAway) { _flies = false; gameObject.SetActive(false); Ended?.Invoke(null, false); }
+            if (_time * (IsRens ? RenShot.Slowest : ArrowFlight.Speed) > (IsRens ? RensFarAway : FarAway)) { _flies = false; gameObject.SetActive(false); Ended?.Invoke(null, false); }
         }
 
         /// <summary>The moment before it lands on the player.</summary>
@@ -127,10 +146,11 @@ namespace Game
         private bool Meets(Vector3 from, Vector3 to, Vector3 way)
         {
             var all = Combatant.All;
-            for (int step = 1; step <= Steps; step++)
+            int steps = Mathf.Max(Steps, Mathf.CeilToInt(_speed.magnitude * Time.deltaTime / .1f));
+            for (int step = 1; step <= steps; step++)
             {
-                float t = step / (float)Steps;
-                Vector3 head = Vector3.Lerp(from, to, t) + way * Half, behind = Vector3.Lerp(from, to, (step - 1f) / Steps) + way * Half;
+                float t = step / (float)steps;
+                Vector3 head = Vector3.Lerp(from, to, t) + way * Half, behind = Vector3.Lerp(from, to, (step - 1f) / steps) + way * Half;
                 for (int i = 0; i < all.Count; i++)
                 {
                     Combatant one = all[i];
@@ -141,7 +161,7 @@ namespace Game
                         if (BladeGeometry.SegmentDistance(behind, head, low, high, out Vector3 met) < Reach) { Aside(one, met, way); return true; }
                     }
                     if (!one.TryGetComponent(out ITouchable body) || !body.Touches(behind, head, out BodyZone zone, out Vector3 point)) continue;
-                    if (one.Pierced(_archer, Damage, zone, point, way) != StrikeOutcome.Hit) continue; // it goes past him
+                    if (one.Pierced(_archer, _damage, zone, point, way) != StrikeOutcome.Hit) continue; // it goes past him
                     Stick(point - way * (Half - .09f), one.TryGetComponent(out HurtBody hurt) ? hurt.Nearest(point) : one.transform);
                     Ended?.Invoke(one, false);
                     return true;

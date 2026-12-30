@@ -123,9 +123,14 @@ namespace Game
             Vector3 thrown = Vector3.ProjectOnPlane(way, Vector3.up).normalized;
             Motor.Push(thrown);
             Jolted?.Invoke(thrown);
+            ByArrow = true;
             BladeContact?.Invoke(archer, this, outcome, point);
+            ByArrow = false;
             return outcome;
         }
+
+        /// <summary>What <see cref="BladeContact"/> tells of just now was done by an arrow, not by the sword of the archer.</summary>
+        public static bool ByArrow { get; private set; }
 
         /// <summary>His blade was in the way of an arrow.</summary>
         public void TurnedAside(Combatant archer, Vector3 point, Vector3 way)

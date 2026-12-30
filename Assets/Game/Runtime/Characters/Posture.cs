@@ -516,20 +516,40 @@ namespace Game
         /// </summary>
         /// <param name="raised">0 the bow low before him, 1 held out to the mark.</param>
         /// <param name="reaches">0 the right hand at the string, 1 at the quiver on his hip.</param>
-        public static Posture Shooting(float raised, float drawn, float reaches)
+        public static Posture Shooting(float raised, float drawn, float reaches, float pitch = 0f)
         {
             Vector3 way = Quaternion.Euler(0f, -Bow.Aside, 0f) * Vector3.forward, held = new Vector3(-.475f, 1.445f, .455f);
             float turn = Mathf.Clamp01(reaches);
-            Vector3 low = new Vector3(-.03f, 1.02f, .29f), rest = held - way * .19f, back = new Vector3(.175f, 1.475f, .095f);
+            Vector3 low = new Vector3(-.03f, 1.02f, .29f), rest = held - way * .19f, back = new Vector3(.155f, 1.535f, .105f); // the string at the cheek
             Vector3 atString = Vector3.Lerp(Vector3.Lerp(low, rest, raised), back, drawn);
-            Limb hand = Hand(atString.x, atString.y, atString.z, Vector3.Slerp(new Vector3(.8f, -.7f, -.2f), new Vector3(.75f, .22f, -.65f), Mathf.Max(raised * .6f, drawn)));
+            Limb hand = Hand(atString.x, atString.y, atString.z, Vector3.Slerp(new Vector3(.8f, -.7f, -.2f), new Vector3(.75f, -.08f, -.65f), Mathf.Max(raised * .6f, drawn)));
             hand = Limb.Lerp(hand, Hand(.34f, 1.24f, -.05f, new Vector3(.7f, .1f, -.8f)), turn);
             hand.At += new Vector3(.12f, .10f, .06f) * Mathf.Sin(Mathf.PI * turn); // round the elbow of the other side, not through the chest
-            return new Posture
+            Limb bow = Limb.Lerp(Hand(-.21f, 1.03f, .35f, new Vector3(-.8f, -.6f, -.1f)), Hand(held.x, held.y, held.z, new Vector3(-.5f, -.8f, -.2f)), raised);
+            if (pitch != 0f)
             {
-                ChestPitch = -2f * raised, LeftCurl = .95f, RightCurl = .85f,
-                LeftHand = Limb.Lerp(Hand(-.21f, 1.03f, .35f, new Vector3(-.8f, -.6f, -.1f)), Hand(held.x, held.y, held.z, new Vector3(-.5f, -.8f, -.2f)), raised), RightHand = hand
-            };
+                // Up or down he goes with both arms, round the shoulders.
+                Vector3 round = new Vector3(0f, 1.42f, 0f);
+                Quaternion tips = Quaternion.AngleAxis(pitch * raised * (1f - turn), Vector3.Cross(Vector3.up, way));
+                (bow.At, hand.At) = (round + tips * (bow.At - round), round + tips * (hand.At - round));
+            }
+            return new Posture { ChestPitch = -2f * raised, LeftCurl = .95f, RightCurl = .85f, LeftHand = bow, RightHand = hand };
+        }
+
+        /// <summary>An arrow is pulled out of what it stands in, at the height of the hand: the course of <see cref="Core.Plucking"/>.</summary>
+        /// <param name="shaft">Where the hand takes hold of it, seen from him.</param>
+        public static Posture PluckingAnArrow(float t, Vector3 shaft)
+        {
+            Posture p = Upright;
+            float goes = Rises(t, 0f, Core.Plucking.Grips), pulls = Rises(t, Core.Plucking.Grips + .06f, Core.Plucking.Out), away = Rises(t, Core.Plucking.Out, Core.Plucking.Stowed);
+            Vector3 elbow = new Vector3(.75f, -.65f, -.35f), hip = new Vector3(.30f, 1.0f, -.02f), out_ = new Vector3(.22f, Mathf.Lerp(shaft.y, 1.15f, .5f), .28f);
+            Limb rests = Hand(.24f, .86f, .12f, new Vector3(.7f, 0f, -.8f));
+            Limb takes = Limb.Lerp(Hand(shaft.x, shaft.y, shaft.z, elbow), Hand(out_.x, out_.y, out_.z, elbow), pulls);
+            p.RightHand = Limb.Lerp(Limb.Lerp(rests, Limb.Lerp(takes, Hand(hip.x, hip.y, hip.z, elbow), away), goes), rests, Rises(t, Core.Plucking.Stowed, 1f));
+            p.RightCurl = Mathf.Lerp(.25f, .9f, Rises(t, Core.Plucking.Grips - .06f, Core.Plucking.Grips));
+            p.ChestPitch += 6f * goes * (1f - pulls);
+            p.HeadPitch = Mathf.Lerp(0f, Mathf.Clamp((1.45f - shaft.y) * 40f, -20f, 26f), goes * (1f - away));
+            return p;
         }
 
         /// <summary>Only the arms: the bow is lifted over the head and let down on the back.</summary>

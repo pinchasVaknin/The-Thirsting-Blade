@@ -32,6 +32,6 @@ The bag and the scroll of skills are built (2026-12-30); what they are to hold i
 - **Taking an animal apart:** better skins, a little more meat, fangs. Belongs to the hunter and the bear.
 - **Turning cut** (later): cuts everybody around him; two who surround him are both struck from the same side.
 - The hunter teaches one or more of them. (ours) The bow and the animals from him, the charged cut from the sword itself.
-- The burning cut is built (2026-12-30), waits for judgement.
-- Ren cannot shoot with the bow yet; that comes first.
+- The burning cut is built, made easier and given a movement of its own (2026-12-30), waits for judgement.
+- Ren shoots with the bow like in Skyrim (2026-12-30), waits for judgement. The held breath of the hunter: nearer and slow time while he aims.
 - With the sandal still open: Daikichi's fingers go through it while he mends it (seen by the user, wants it fixed).

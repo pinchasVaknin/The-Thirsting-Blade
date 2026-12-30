@@ -20,6 +20,16 @@ namespace Game.Core
 
         public void TakeCoins(int coins) { Coins += Math.Max(0, coins); Changed?.Invoke(); }
         public void TakeBow(int arrows) { (Bow, Arrows) = (true, Math.Min(Quiver, Arrows + Math.Max(0, arrows))); Changed?.Invoke(); }
+        /// <returns>False when the quiver is empty.</returns>
+        public bool ShootsOne()
+        {
+            if (Arrows <= 0) return false;
+            Arrows--;
+            Changed?.Invoke();
+            return true;
+        }
+        /// <summary>He picks up an arrow that he has shot.</summary>
+        public void TakesOneBack() { Arrows = Math.Min(Quiver, Arrows + 1); Changed?.Invoke(); }
         public void Pays(int coins)
         {
             if (coins < 0 || coins > Coins) throw new ArgumentOutOfRangeException(nameof(coins));

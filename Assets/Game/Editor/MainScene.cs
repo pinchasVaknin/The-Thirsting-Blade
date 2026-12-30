@@ -115,6 +115,9 @@ namespace Game.EditorTools
                 ("crack", ArtSetup.Material("crack")), ("wetBlood", ArtSetup.Material("wet_blood")));
             Paths.Wire(systems.AddComponent<SwordCharge>(), ("player", player.GetComponent<PlayerController>()), ("smoke", ArtSetup.Material("smoke")), ("sparks", ArtSetup.Material("sparks")), ("burns", PrefabSetup.Sound("steel_burns")), ("isHot", PrefabSetup.Sound("steel_hot")));
             Paths.Wire(systems.AddComponent<ChargeWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("ambush", ambush));
+            var archer = systems.AddComponent<RenArcher>();
+            Paths.Wire(archer, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("bow", Props.Load("BowAndQuiver")));
+            Paths.Wire(systems.AddComponent<BowWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("ambush", ambush), ("archer", archer));
             var camp = systems.AddComponent<BanditCamp>();
             Paths.Wire(camp, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("men", three), ("knocks", PrefabSetup.Sound("wood_knock")));
             Paths.Wire(systems.AddComponent<CampWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("camp", camp));

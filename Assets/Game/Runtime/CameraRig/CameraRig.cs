@@ -30,10 +30,16 @@ namespace Game
         [SerializeField] private Framing duel = new Framing { distance = 2.9f, height = 1.58f, side = .5f, fieldOfView = 50f };
         [SerializeField, Tooltip("When several fight him: further back, to see who comes from the side.")] private Framing crowd = new Framing { distance = 4.0f, height = 1.72f, side = .45f, fieldOfView = 57f };
         [SerializeField] private Framing seated = new Framing { distance = 3.1f, height = 1.0f, side = .3f, fieldOfView = 56f };
+        [SerializeField, Tooltip("Over the shoulder, with the bow in his hand.")] private Framing bow = new Framing { distance = 1.95f, height = 1.60f, side = .56f, fieldOfView = 54f };
         [SerializeField] private Framing ride = new Framing { distance = 5.2f, height = 2.15f, side = .35f, fieldOfView = 58f };
         [SerializeField, Tooltip("The horse gallops.")] private Framing gallop = new Framing { distance = 7.2f, height = 2.35f, side = .25f, fieldOfView = 65f };
         [SerializeField, Tooltip("Degrees the duel camera swings out to the right, so the player never hides the opponent.")] private float duelSwing = 28f;
         [SerializeField, Range(0f, 1f)] private float shakeStrength = .7f;
+
+        /// <summary>He aims with the bow; and how far it is drawn: the view comes nearer.</summary>
+        public bool AimsBow { get; set; }
+        public float Draws { get; set; }
+        private float _bow;
 
         private float _pitch = 10f;
         private float _duelBlend, _crowdBlend;
@@ -74,6 +80,7 @@ namespace Game
         public void Turn(Vector2 look)
         {
             if (look.sqrMagnitude > .0004f) _sinceTurned = 0f;
+            look *= 1f - .45f * _bow * Draws; // a steady hand
             Yaw += look.x;
             _pitch = Mathf.Clamp(_pitch - look.y, -35f, 65f);
         }
@@ -194,6 +201,13 @@ namespace Game
             if (_body == null) _body = player.GetComponent<SwordAnimator>();
             Framing f = Framing.Lerp(Framing.Lerp(travel, seated, Mathf.SmoothStep(0f, 1f, _body.Astride ? 0f : _body.Seated)), Framing.Lerp(duel, crowd, several), Mathf.SmoothStep(0f, 1f, _duelBlend));
             if (_riding > 0f) f = Framing.Lerp(f, Framing.Lerp(ride, gallop, Mathf.SmoothStep(0f, 1f, _far)), Mathf.SmoothStep(0f, 1f, _riding));
+            _bow = Mathf.MoveTowards(_bow, AimsBow ? 1f : 0f, dt * 3.2f);
+            if (_bow > 0f)
+            {
+                f = Framing.Lerp(f, bow, Mathf.SmoothStep(0f, 1f, _bow));
+                f.fieldOfView -= 8f * Draws * _bow;
+                if (_body.Stoops) f.height -= .22f * _bow;
+            }
             float close = Mathf.SmoothStep(0f, 1f, _pushIn);
             f.fieldOfView -= 8f * close;
             f.distance *= 1f - .12f * close;

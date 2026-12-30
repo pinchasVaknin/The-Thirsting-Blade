@@ -84,7 +84,7 @@ namespace Game
         private void OnContact(Combatant striker, Combatant victim, StrikeOutcome outcome, Vector3 point)
         {
             Combatant man = StrawMan.Here != null ? StrawMan.Here.Body : null;
-            if (_lesson == null || man == null) return;
+            if (_lesson == null || man == null || Combatant.ByArrow) return;
             if (striker == _self && victim == man && (outcome == StrikeOutcome.Hit || outcome == StrikeOutcome.Decisive)) _lesson.Landed(_self.Fighter.Line, _self.Fighter.Flow);
             if (striker != man) return;
             if (outcome == StrikeOutcome.Blocked || outcome == StrikeOutcome.Parried || outcome == StrikeOutcome.GuardBroken) _lesson.Stopped();

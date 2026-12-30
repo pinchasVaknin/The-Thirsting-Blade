@@ -234,6 +234,7 @@ namespace Game.Core
             if (State == CombatState.Dodge && Progress <= _spec.DodgeSafeShare) return StrikeOutcome.Evaded;
             Health.Drain(damage * ZoneFactor(zone));
             if (!GivesOut()) Shake(damage, _spec.HitStagger);
+            StrikeReceived?.Invoke(StrikeOutcome.Hit, new StrikeContact(BladeLine.Thrust, damage, 0f, zone, true)); // who is struck by it knows that he is attacked
             TellTheEnd();
             return StrikeOutcome.Hit;
         }

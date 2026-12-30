@@ -127,7 +127,15 @@ namespace Game
         public bool Stoops { get; set; }
         private float _stoops;
         /// <summary>The sword is in the scabbard and both hands are free of it.</summary>
-        public bool Sheathed => _drawn <= 0f;
+        public bool Sheathed => SwordIsAway && !HasBow;
+        public bool SwordIsAway => _drawn <= 0f;
+        /// <summary>A bow is in his hands: they are not free for anything else.</summary>
+        public bool HasBow { get; set; }
+        /// <summary>He changes from one weapon to the other while somebody fights him.</summary>
+        public bool Hurries { get; set; }
+        private const float Hurry = 1.5f;
+        /// <summary>He stands to his bow, sideways, on both feet.</summary>
+        public bool Shoots { get; set; }
         private float Down => Mathf.SmoothStep(0f, 1f, Seated);
         /// <summary>What the body is doing, for the corrections made by hand in the motion editor.</summary>
         public MovementTracker Movements => _movements;
@@ -292,7 +300,7 @@ namespace Game
             _lids.Tick(dt, fighter.IsDead);
 
             bool wasInside = _drawn < SwordDraw.Free;
-            _drawn = Mathf.MoveTowards(_drawn, _combatant.SwordDrawn ? 1f : 0f, dt * _movements.DrawPace * (DrawsInto.HasValue ? Haste : 1f) / (_combatant.SwordDrawn ? SwordDraw.DrawTime : SwordDraw.SheatheTime));
+            _drawn = Mathf.MoveTowards(_drawn, _combatant.SwordDrawn ? 1f : 0f, dt * _movements.DrawPace * (DrawsInto.HasValue ? Haste : Hurries ? Hurry : 1f) / (_combatant.SwordDrawn ? SwordDraw.DrawTime : SwordDraw.SheatheTime));
             _combatant.BladeReady = _drawn >= .93f;
             if (_carried && _lost == null)
             {
@@ -305,7 +313,7 @@ namespace Game
             if (fighter.State == CombatState.Load) depth += .06f; // the legs are drawn like a spring
             _sink = Mathf.SmoothDamp(_sink, depth + Crouches, ref _sinkSpeed, .11f);
             bool both = _drawn > SwordDraw.LeftFree && (_combatant.Target != null || fighter.State != CombatState.Idle || Wields.HasValue);
-            _body.Planted = Wields.HasValue || DrawsInto.HasValue;
+            _body.Planted = Wields.HasValue || DrawsInto.HasValue || Shoots;
             _wantsBothHands = both;
             _bothHands = Mathf.SmoothDamp(_bothHands, both ? 1f : 0f, ref _bothHandsSpeed, .09f);
 
@@ -708,7 +716,7 @@ namespace Game
                 foreach (Renderer part in _sword.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = false;
             }
             (Bends, OnTheGround, Astride, LapLaid, Seated, LeftGiven, RightGiven) = (null, false, false, 0f, 0f, 0f, 0f);
-            (Wields, DrawsInto, LooksAt, Crouches, Knife, Stoops) = (null, null, null, 0f, 0f, false);
+            (Wields, DrawsInto, LooksAt, Crouches, Knife, Stoops, Shoots) = (null, null, null, 0f, 0f, false, false);
             if (_sword.parent == transform) { if (_drawn > 0f && !_combatant.SwordDrawn) _drawn = 0f; return; }
             Destroy(_sword.GetComponent<BoxCollider>());
             Destroy(_sword.GetComponent<Rigidbody>());

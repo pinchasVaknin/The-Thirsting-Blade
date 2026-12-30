@@ -66,7 +66,7 @@ namespace Game
         }
 
         /// <summary>Tools that begin on the road, where no story opens it.</summary>
-        private static bool ByItself => Asked("-roadcheck") || Asked("-banditcheck") || Asked("-chargecheck") || Asked("-forest") && !Asked("-costs") && !Asked("-pictures") && !ForestWatch.Measures;
+        private static bool ByItself => Asked("-roadcheck") || Asked("-banditcheck") || Asked("-chargecheck") || Asked("-bowcheck") || Asked("-forest") && !Asked("-costs") && !Asked("-pictures") && !ForestWatch.Measures;
         private static bool Asked(string what) => Array.IndexOf(Environment.GetCommandLineArgs(), what) >= 0;
 
         private void Awake()

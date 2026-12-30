@@ -62,6 +62,45 @@ namespace Game
         /// <summary>He does not want to hit: the arrow goes there.</summary>
         public Vector3? AimsAt { get; set; }
         public Archery Cycle => _cycle;
+
+        // ------------------------------------------------ in the hands of Ren, who shoots as the player wants
+        /// <summary>His hands are quicker at it than those of a man who has time.</summary>
+        private const float RenSlings = 1f;
+        private readonly List<Arrow> _rens = new List<Arrow>();
+        private Drawing _led;
+        private float _way = 1f;
+        /// <summary>Where he aims, for who leads it.</summary>
+        public Vector3 Aim { get; set; } = Vector3.forward;
+        public IReadOnlyList<Arrow> RenArrows => _rens;
+        private IBowHands Hands => _led ?? (IBowHands)_cycle;
+        public bool InHand => _where == Where.InHand;
+
+        /// <summary>From now on it does what these hands do.</summary>
+        public void IsLedBy(Drawing hands)
+        {
+            if (_led == hands) return;
+            _led = hands;
+            hands.Bends += () => { if (_led == hands) _creaks.Play(); };
+            hands.LetDown += () => _creaks.Stop();
+        }
+
+        /// <summary>He takes it from his back.</summary>
+        public void Unsling()
+        {
+            if (_where == Where.OnTheBack) (_where, _sling, _given) = (Where.OnTheWay, 1f, 0f);
+            if (_where == Where.OnTheWay) _way = -1f;
+        }
+
+        /// <summary>The string is let go, and an arrow flies to that place.</summary>
+        public void Fly(Vector3 at, float power)
+        {
+            Arrow one = null;
+            for (int i = _rens.Count - 1; i >= 0; i--) { if (_rens[i] == null) _rens.RemoveAt(i); else if (!_rens[i].gameObject.activeSelf) one = _rens[i]; }
+            if (one == null) _rens.Add(one = Instantiate(shot));
+            one.Fly(_archer, nocked.position, at, power, sticks);
+            _creaks.Stop();
+            _voice.PlayOneShot(looses, .6f + .4f * power);
+        }
         /// <summary>How soon it shoots at its mark.</summary>
         public Threat Threat => _where == Where.InHand && Mark != null && Instead == null ? ArrowWarning.Of(_cycle.Drawn) : Threat.None;
         public bool Slung => _where == Where.OnTheBack;
@@ -85,12 +124,13 @@ namespace Game
         private void OnEnable() => Bows.Add(this);
         private void OnDisable() => Bows.Remove(this);
 
-        private void OnDestroy() { foreach (Arrow one in _shots) if (one != null) Destroy(one.gameObject); }
+        private void OnDestroy() { foreach (Arrow one in _shots) if (one != null) Destroy(one.gameObject); foreach (Arrow one in _rens) if (one != null) Destroy(one.gameObject); }
 
         /// <summary>It belongs to him from now on, in his hand or on his back.</summary>
         public void GiveTo(SwordAnimator body, bool inHand)
         {
             LetGo();
+            (_led, _way) = (null, 1f);
             quiver.gameObject.SetActive(true);
             _body = body;
             foreach (Transform worn in body.GetComponentsInChildren<Transform>(true)) _besideBag |= worn.name == BagModel.Worn;
@@ -104,12 +144,17 @@ namespace Game
             foreach (Arrow one in _shots) if (one != null) { one.transform.SetParent(null); one.gameObject.SetActive(false); }
         }
 
-        public bool IsWornBy(SwordAnimator body) => _body == body && _where == Where.OnTheBack;
+        public bool IsWornBy(SwordAnimator body) => _body == body && _where != Where.Lies;
         /// <summary>Its arrows are gone; the bow stays where it lies.</summary>
         public void IsEmptied() => quiver.gameObject.SetActive(false);
 
         /// <summary>He puts it on his back, to have his hands free.</summary>
-        public void Sling() { if (_where == Where.InHand) (_where, _sling, Mark) = (Where.OnTheWay, 0f, null); }
+        public void Sling()
+        {
+            if (_where == Where.InHand) (_where, _sling, Mark) = (Where.OnTheWay, 0f, null);
+            if (_where == Where.OnTheWay) _way = 1f;
+            nocked.gameObject.SetActive(false);
+        }
 
         /// <summary>The strap is cut: bow and quiver fall where he stands.</summary>
         public void Fall()
@@ -158,19 +203,21 @@ namespace Game
             float dt = Time.deltaTime;
             if (_where == Where.OnTheWay)
             {
-                _sling += dt / Slings;
-                _body.Arms = Posture.Slinging(Mathf.Clamp01(_sling));
-                _body.LeftGiven = _body.RightGiven = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.86f, 1f, _sling));
-                if (_sling < 1f) return;
+                _sling = Mathf.Clamp01(_sling + _way * dt / (_led != null ? RenSlings : Slings));
+                _body.Arms = Posture.Slinging(_sling);
+                _body.LeftGiven = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.80f, 1f, _sling));
+                _body.RightGiven = _body.LeftGiven * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, .16f, _sling));
+                if (_way < 0f && _sling <= 0f) { _where = Where.InHand; return; }
+                if (_way < 0f || _sling < 1f) return;
                 _where = Where.OnTheBack;
                 _body.LeftGiven = _body.RightGiven = 0f;
                 return;
             }
-            bool shoots = Mark != null;
-            if (shoots) _cycle.Tick(dt, WayIsFree); else _cycle.Leave();
-            _given = Mathf.MoveTowards(_given, shoots ? 1f : 0f, dt * 2.2f);
+            bool shoots = _led != null ? _led.Aims : Mark != null;
+            if (_led == null) { if (shoots) _cycle.Tick(dt, WayIsFree); else _cycle.Leave(); }
+            _given = Mathf.MoveTowards(_given, shoots ? 1f : 0f, dt * (_led != null ? 3.6f : 2.2f));
             float given = Mathf.SmoothStep(0f, 1f, _given);
-            _body.Arms = Posture.Lerp(Posture.CarryingABow, Posture.Shooting(_cycle.Raised, _cycle.Drawn, _cycle.Reaches), given);
+            _body.Arms = Posture.Lerp(Posture.CarryingABow, Posture.Shooting(Hands.Raised, Hands.Drawn, Hands.Reaches, _led != null ? -Mathf.Asin(Mathf.Clamp(Aim.y, -.7f, .7f)) * Mathf.Rad2Deg : 0f), given);
             _body.LeftGiven = 1f;
             _body.RightGiven = given;
         }
@@ -210,26 +257,27 @@ namespace Game
                 Bend(0f, null, dt);
                 return;
             }
-            float given = Mathf.SmoothStep(0f, 1f, _given), raised = _cycle.Raised;
+            float given = Mathf.SmoothStep(0f, 1f, _given), raised = Hands.Raised;
             Vector3 fist = _body.RightFist, toMark = facing * Quaternion.Euler(0f, -Aside, 0f) * Vector3.forward;
-            if (Mark != null) toMark = Vector3.Slerp(toMark, (Mark.transform.position + Vector3.up * 1.2f - grip).normalized, raised);
+            if (_led != null) toMark = Vector3.Slerp(toMark, Aim, raised);
+            else if (Mark != null) toMark = Vector3.Slerp(toMark, (Mark.transform.position + Vector3.up * 1.2f - grip).normalized, raised);
             Quaternion before = facing * Quaternion.LookRotation(new Vector3(-.75f, -.12f, .65f), new Vector3(.12f, .88f, .46f));
-            Vector3 aims = Vector3.Slerp(toMark, (grip - fist).normalized, _cycle.Drawn);
+            Vector3 aims = Vector3.Slerp(toMark, (grip - fist).normalized, Hands.Drawn);
             Quaternion out_ = Quaternion.LookRotation(aims, facing * new Vector3(.10f, 1f, 0f));
             bow.SetPositionAndRotation(grip, Quaternion.Slerp(low, Quaternion.Slerp(before, out_, raised), given));
 
-            bool has = Mark != null && _cycle.HasArrow;
+            bool has = _led != null ? _led.HasArrow : Mark != null && _cycle.HasArrow;
             if (nocked.gameObject.activeSelf != has) nocked.gameObject.SetActive(has);
-            float free = Mathf.Clamp01(_cycle.Reaches);
+            float free = Mathf.Clamp01(Hands.Reaches);
             Vector3 onString = bow.TransformPoint(new Vector3(0f, 0f, -Braced));
-            Vector3 notch = Vector3.Lerp(_cycle.Drawn > 0f ? Vector3.Lerp(onString, fist, Mathf.Clamp01(_cycle.Drawn * 6f)) : onString, fist, Mathf.Clamp01(free * 5f));
+            Vector3 notch = Vector3.Lerp(Hands.Drawn > 0f ? Vector3.Lerp(onString, fist, Mathf.Clamp01(Hands.Drawn * 6f)) : onString, fist, Mathf.Clamp01(free * 5f));
             if (has)
             {
                 Quaternion pulled = facing * Quaternion.LookRotation(new Vector3(-.25f, -.9f, .3f), Vector3.forward), laid = Quaternion.LookRotation((grip + bow.up * .02f - notch).normalized, bow.up);
                 Quaternion turn = Quaternion.Slerp(laid, pulled, Mathf.SmoothStep(0f, 1f, free));
                 nocked.SetPositionAndRotation(notch + turn * Vector3.forward * Arrow.Half, turn);
             }
-            Bend(_cycle.Drawn > 0f ? Mathf.Clamp01((Vector3.Distance(grip, notch) - Braced) / (Full - Braced)) : 0f, _cycle.Drawn > 0f ? notch : (Vector3?)null, dt);
+            Bend(Hands.Drawn > 0f ? Mathf.Clamp01((Vector3.Distance(grip, notch) - Braced) / (Full - Braced)) : 0f, Hands.Drawn > 0f ? notch : (Vector3?)null, dt);
         }
 
         /// <summary>The wood follows the hand; let go it springs back and trembles.</summary>

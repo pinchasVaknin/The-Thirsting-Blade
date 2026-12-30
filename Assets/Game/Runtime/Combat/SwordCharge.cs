@@ -76,7 +76,7 @@ namespace Game
 
         private void OnContact(Combatant striker, Combatant victim, StrikeOutcome outcome, Vector3 point)
         {
-            if (striker != _self || !_self.Fighter.Burns) return;
+            if (Combatant.ByArrow || striker != _self || !_self.Fighter.Burns) return;
             Spit(point, 26, 2.6f);
             // Whom it kills it drinks as it always does.
             if ((outcome == StrikeOutcome.Hit || outcome == StrikeOutcome.Decisive) && victim.Definition.bleeds && !victim.Fighter.IsDead) _thirst.Sip(victim);

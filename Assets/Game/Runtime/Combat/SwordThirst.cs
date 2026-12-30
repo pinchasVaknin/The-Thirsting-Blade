@@ -69,7 +69,7 @@ namespace Game
 
         private void OnContact(Combatant striker, Combatant victim, StrikeOutcome outcome, Vector3 point)
         {
-            if (striker != _self || !victim.Definition.bleeds || outcome != StrikeOutcome.Hit && outcome != StrikeOutcome.Decisive) return;
+            if (Combatant.ByArrow || striker != _self || !victim.Definition.bleeds || outcome != StrikeOutcome.Hit && outcome != StrikeOutcome.Decisive) return;
             _mark.Blood = _wet = Mathf.Min(1f, _mark.Blood + (outcome == StrikeOutcome.Hit ? .45f : .7f));
             if (!Drinks) _blood.Rate = 1.2f * _mark.Blood;
             if (!victim.Fighter.IsDead || !Awake_ || _count >= Most) return;

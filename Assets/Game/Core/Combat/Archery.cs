@@ -5,7 +5,7 @@ namespace Game.Core
     /// <summary>
     /// One shot after the other: an arrow out of the quiver, onto the string, the bow drawn, held, let go. He holds it until the way is free, and lets it down when that takes too long.
     /// </summary>
-    public sealed class Archery
+    public sealed class Archery : IBowHands
     {
         public const float Takes = .75f, Nocks = .55f, Draws = 1.05f, Holds = .45f, Rests = .7f;
         /// <summary>Nobody holds a drawn bow longer.</summary>

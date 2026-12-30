@@ -49,6 +49,7 @@ namespace Game
                 case StrikeOutcome.Hit:
                     Emit(blood, point, away, 16);
                     Play(hit, point, 1f);
+                    if (Combatant.ByArrow && victim.Definition.faction != Faction.Player) break; // far away: nothing shakes here
                     bool burns = striker.Fighter.Burns;
                     if (burns) { Emit(blood, point, away, 24); GameTime.SlowMotion(.4f, .55f); }
                     GameTime.HitStop(burns ? .12f : .06f);

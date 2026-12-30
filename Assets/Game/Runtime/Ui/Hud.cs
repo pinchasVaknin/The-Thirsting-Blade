@@ -18,6 +18,7 @@ namespace Game
             "WASD  Move     Shift  Run     Space  Dodge, over a fence     Q  Kick     Ctrl  Stoop\n" +
             "E  Talk, sit down     R  Draw sword     B  Bag     K  Scroll     M  Map     H  Hide help     Esc  Pause";
         private const string RiderControls = "W  Ahead     Shift  Gallop     S  Slow down, stop\nA D  Turn     E  Get off     M  Map     H  Hide help     Esc  Pause";
+        private const string BowControls = "Left button kept down  Draw     Let go  Shoot     Right button  Let it down\nT  Put the bow away     R  Sword     Ctrl  Stoop     Space  Dodge\nE  Take an arrow back     M  Map     H  Hide help     Esc  Pause", HasABow = "\nT  Take the bow in hand";
         private const string Whistle = "\nC  Whistle for the horse";
 
         [SerializeField] private Combatant player;
@@ -108,8 +109,40 @@ namespace Game
         /// <summary>He sits on the horse; he has one.</summary>
         public bool Riding { set { if (_riding != value) { _riding = value; WriteHelp(); } } }
         public bool HasHorse { set { if (_hasHorse != value) { _hasHorse = value; WriteHelp(); } } }
-        private bool _riding, _hasHorse;
-        private void WriteHelp() { if (_help != null) _help.text = _riding ? RiderControls : _hasHorse ? Controls + Whistle : Controls; }
+        private bool _riding, _hasHorse, _hasBow, _bowInHand;
+        public bool HasBow { set { if (_hasBow != value) { _hasBow = value; WriteHelp(); } } }
+        public bool BowInHand { set { if (_bowInHand != value) { _bowInHand = value; WriteHelp(); } } }
+        private void WriteHelp()
+        {
+            if (_help == null) return;
+            string on = _hasHorse && _hasBow ? HasABow + "     " + Whistle.Substring(1) : _hasHorse ? Whistle : _hasBow ? HasABow : "";
+            _help.text = _riding ? RiderControls : _bowInHand ? BowControls : Controls + on;
+        }
+
+        /// <summary>The mark in the middle where the arrow goes: how much of it is seen, how far the string is drawn, and whether he may shoot there. And how many arrows he has left.</summary>
+        public void Aiming(float shown, float drawn, bool free, int arrows, float told)
+        {
+            bool hidden = Quiet || Film || GameTime.Paused;
+            shown = hidden ? 0f : shown;
+            for (int i = 0; i < _cross.Length; i++)
+            {
+                Image one = _cross[i];
+                one.enabled = shown > .01f;
+                if (!one.enabled) continue;
+                one.color = free ? new Color(1f, .98f, .93f, shown * (i == 0 ? .95f : .35f + .55f * drawn)) : new Color(.85f, .25f, .18f, shown * .9f);
+                if (i > 0) one.rectTransform.anchoredPosition = Quaternion.Euler(0f, 0f, 120f * i - 30f) * Vector3.right * Mathf.Lerp(34f, 14f, drawn);
+            }
+            _quiver.enabled = told > .01f && !hidden;
+            if (!_quiver.enabled) return;
+            _quiver.color = new Color(1f, .98f, .93f, .9f * told);
+            if (_counted == arrows) return;
+            _counted = arrows;
+            _quiver.text = arrows == 0 ? "No arrows left" : arrows == 1 ? "1 arrow" : arrows + " arrows";
+        }
+
+        private readonly Image[] _cross = new Image[4];
+        private Text _quiver;
+        private int _counted = -1;
 
         /// <summary>A moment without help on the screen.</summary>
         public bool Quiet { get; set; }
@@ -207,6 +240,15 @@ namespace Game
             Fill(_wound);
             _mark = Picture(transform, WedgeSprite(), new Vector2(34f, 11f));
             _mark.color = new Color(1f, .90f, .78f, 0f);
+
+            for (int i = 0; i < _cross.Length; i++)
+            {
+                _cross[i] = Picture(transform, HazeSprite(), i == 0 ? new Vector2(8f, 8f) : new Vector2(16f, 4.5f));
+                _cross[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, 120f * i - 30f);
+                _cross[i].enabled = false;
+            }
+            _quiver = Label("", 24, TextAnchor.LowerCenter, new Vector2(.5f, 0f), new Vector2(0f, 128f), new Vector2(500f, 40f));
+            _quiver.enabled = false;
 
             _ways = new[] { new WayMark(transform, way), new WayMark(transform, way) };
             _learn = new WayMark(transform, book, 4.9f);

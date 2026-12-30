@@ -35,7 +35,7 @@ namespace Game
 
         public void SitDown(Seat seat)
         {
-            if (_sitting.Going || _self.Target != null || !_self.Fighter.CanAct) return;
+            if (_sitting.Going || IsAttacked || _self.Target != null || !_self.Fighter.CanAct) return;
             _seat = seat;
             _self.SwordDrawn = false;
             _sitting.Sit();
@@ -73,7 +73,7 @@ namespace Game
         /// <returns>False when he cannot now.</returns>
         public bool PickUp(Vector3 lies, System.Action taken, System.Action putAway)
         {
-            if (_picking.Going || _sitting.Going || _self.Target != null || !_self.Fighter.CanAct) return false;
+            if (_picking.Going || _sitting.Going || IsAttacked || _self.Target != null || !_self.Fighter.CanAct) return false;
             (_lies, _taken, _putAway) = (lies, taken, putAway);
             _self.SwordDrawn = false;
             _picking.Begin();
@@ -106,13 +106,19 @@ namespace Game
         /// <summary>Asked before a cut when nobody is there to fight, one after the other. True: something else has come of it.</summary>
         public System.Collections.Generic.List<System.Func<bool>> InsteadOfACut { get; } = new System.Collections.Generic.List<System.Func<bool>>();
 
+        /// <summary>Ren with his bow; null before the world is there.</summary>
+        public RenArcher Archer { get; set; }
+        private bool HasBow => Archer != null && Archer.Out;
+        /// <summary>Somebody fights him, also while he has the bow in his hand and no opponent for his sword.</summary>
+        public bool IsAttacked { get; private set; }
+
         /// <summary>What he carries with him.</summary>
         public Pack Pack { get; } = new Pack();
 
         /// <param name="armed">He does it with the sword.</param>
         public bool Begin(ILabour labour, bool armed = false)
         {
-            if (Labours || Works || _picking.Going || _sitting.Going || _self.Target != null || !_self.Fighter.CanAct) return false;
+            if (Labours || Works || _picking.Going || _sitting.Going || IsAttacked || _self.Target != null || !_self.Fighter.CanAct) return false;
             if (!armed) _self.SwordDrawn = false;
             _labour = labour;
             return true;
@@ -131,7 +137,7 @@ namespace Game
         /// <param name="given">Asked every frame: how much of standing at ease is gone.</param>
         public bool Work(Handwork work, Vector3 stand, Vector3 toward, System.Func<Posture> pose, System.Func<float> given)
         {
-            if (Works || _picking.Going || _sitting.Going || _self.Target != null || !_self.Fighter.CanAct) return false;
+            if (Works || _picking.Going || _sitting.Going || IsAttacked || _self.Target != null || !_self.Fighter.CanAct) return false;
             (_work, _stand, _toward, _pose, _given) = (work, stand, Vector3.ProjectOnPlane(toward, Vector3.up), pose, given);
             _self.SwordDrawn = false;
             _work.Begin();
@@ -214,7 +220,8 @@ namespace Game
                 return;
             }
             if (intent.Dodge && MayVault(out Ledge ledge) && Begin(new Vault(this, cameraRig, ledge))) { _labour.Goes(Time.deltaTime); return; }
-            HandleSword(intent, fighter);
+            if (HasBow) { _self.SwordDrawn = false; _sinceDuel = 0f; fighter.LowerGuard(); fighter.DropLoad(); }
+            else HandleSword(intent, fighter);
             HandleMovement(intent, fighter);
         }
 
@@ -267,6 +274,8 @@ namespace Game
             }
             int chosen = _attention.Decide(Time.deltaTime);
             Combatant best = chosen >= 0 ? all[chosen] : null;
+            IsAttacked = best != null;
+            if (HasBow) best = null; // he looks where he wants to shoot
             if (best != null && _self.Target == null) _self.SwordDrawn = true;
             _self.Target = best;
         }
@@ -329,6 +338,14 @@ namespace Game
                 _self.Motor.Push((move.sqrMagnitude > .1f ? move.normalized : -transform.forward) * DodgeSpeed);
 
             if (intent.Kick && fighter.TryKick()) _self.Motor.Push(transform.forward * KickStep);
+
+            if (HasBow && Archer.Aims)
+            {
+                // Sideways to what he shoots at, and slowly, one foot after the other.
+                _self.Motor.Move(move * (RenArcher.Walks * Footing(fighter.State)));
+                _self.Motor.Face(heading * Quaternion.Euler(0f, Bow.Aside, 0f) * Vector3.forward);
+                return;
+            }
 
             float speed = _self.Target != null && !intent.Run ? body.duelSpeed : intent.Run ? body.runSpeed : Stoops ? StoopSpeed : body.walkSpeed;
             _self.Motor.Move(move * (speed * Footing(fighter.State)));
