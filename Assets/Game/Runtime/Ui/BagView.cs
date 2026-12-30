@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Game
 {
     /// <summary>
-    /// The bag: B, and Ren kneels down, takes it from his back, rolls out his mat, sets the bag on it and opens its mouth. Small things stay in it, what is large he lays beside it.
+    /// The bag: B, and Ren kneels down, takes it from his back, rolls out his mat, sets the bag on it, undoes the knot and spreads the cloth open. Small things stay in the middle of it, what is large he lays beside it.
     /// The camera is before him and looks into it; the mouse leads his look from one thing to the next, and a few words come with it.
     /// The world goes on meanwhile. Whoever attacks makes him pack up. The course is <see cref="Unpacking"/>, the body and the places of all things <see cref="BagPosture"/>.
     /// </summary>
@@ -153,6 +153,7 @@ namespace Game
             _mat = BagMat.Make(straw, hem);
             _mat.Feel(InWorld(BagPosture.Begins + Vector3.up * Ground), _way);
             _bag = Instantiate(bag).GetComponent<BagModel>();
+            _bag.Feel(InWorld(BagPosture.Stands + Vector3.up * Ground), _way);
             _arrows = false;
             foreach (Belonging one in _all)
                 switch (one.What)
@@ -169,7 +170,7 @@ namespace Game
         }
 
         private void Put(Belonging what, GameObject model, Place where, Vector2 at, float turned) =>
-            _things.Add(new Laid { What = what, Thing = Instantiate(model).transform, Where = where, At = new Vector3(at.x, BagModel.Floor, at.y), Turn = Quaternion.Euler(0f, turned, 0f) });
+            _things.Add(new Laid { What = what, Thing = Instantiate(model).transform, Where = where, At = new Vector3(at.x, where == Place.Bag ? _bag.LiesAt(at.x, at.y, .03f) : BagModel.Floor, at.y), Turn = Quaternion.Euler(0f, turned, 0f) });
 
         private static readonly (float X, float Z, float Turned)[] Strings = { (.075f, -.035f, 20f), (.020f, -.075f, -70f), (.085f, .025f, 130f), (.005f, -.020f, 200f) };
 
@@ -182,7 +183,7 @@ namespace Game
                 one.localPosition = new Vector3(Strings[i].X - Strings[0].X, .006f * i, Strings[i].Z - Strings[0].Z);
                 one.localRotation = Quaternion.Euler(0f, Strings[i].Turned, 0f);
             }
-            _things.Add(new Laid { What = what, Thing = all.transform, At = new Vector3(Strings[0].X, BagModel.Floor + .003f, Strings[0].Z), Turn = Quaternion.identity });
+            _things.Add(new Laid { What = what, Thing = all.transform, At = new Vector3(Strings[0].X, _bag.LiesAt(Strings[0].X, Strings[0].Z, .04f), Strings[0].Z), Turn = Quaternion.identity });
         }
 
         private void Bunch(Belonging what)
@@ -211,8 +212,8 @@ namespace Game
 
         private Vector2 Spot(int thing) { Vector3 at = Lies(thing); return new Vector2(at.x, at.z) * _size; }
 
-        /// <summary>The hand goes to what lies on the mat. Into the bag he only looks, the hand on its rim, so that it hides nothing.</summary>
-        private Vector3 Touched(int thing) => _things[thing].Where == Place.Bag ? BagPosture.Bag(1f, Ground) + new Vector3(BagModel.Rim + .01f, BagModel.High, -.03f) / _size : Lies(thing) + new Vector3(.03f, .01f, -.05f);
+        /// <summary>The hand goes to what lies on the mat. At what lies in the cloth he only looks, the hand at its edge, so that it hides nothing.</summary>
+        private Vector3 Touched(int thing) => _things[thing].Where == Place.Bag ? BagPosture.Bag(1f, Ground) + new Vector3(-BagPosture.Rests.x, BagPosture.Rests.y, BagPosture.Rests.z) / _size : Lies(thing) + new Vector3(.03f, .01f, -.05f);
 
         private Posture Pose() => BagPosture.At(_work.Laid, Ground, 1f / _size, _arrows, _touches);
 
@@ -229,7 +230,7 @@ namespace Game
 
         private void Shows()
         {
-            float laid = _work.Laid, ground = Ground, flat = Unpacking.Rolled(laid), mouth = Unpacking.Mouth(laid), scale = 1f; // things are as large as they are
+            float laid = _work.Laid, ground = Ground, flat = Unpacking.Rolled(laid), opened = Unpacking.Opened(laid);
             bool off = laid > Unpacking.Off;
             if (_worn != null) _worn.enabled = !off;
             _mat.gameObject.SetActive(off);
@@ -240,16 +241,16 @@ namespace Game
             float land = _mat.Land((BagPosture.Stands.x - BagPosture.Begins.x) * _size), set = Mathf.InverseLerp(Unpacking.Out, Unpacking.Stands, laid);
             stands.y += land * set;
             _bag.transform.SetPositionAndRotation(stands, _way * Quaternion.Euler(Mathf.Lerp(-40f, 0f, Mathf.InverseLerp(Unpacking.Off, Unpacking.Lies - .06f, laid)), 0f, 0f));
-            _bag.Show(Unpacking.Untied(laid), mouth);
+            _bag.Show(opened, set);
             for (int i = 0; i < _things.Count; i++)
             {
                 Laid one = _things[i];
-                bool lies = laid > Unpacking.Takes, seen = one.Where == Place.Arrows ? laid > Unpacking.Wide : mouth > .06f;
+                bool lies = laid > Unpacking.Takes, seen = one.Where == Place.Arrows ? laid > Unpacking.Wide : laid > (Unpacking.Knot + Unpacking.Undone) * .5f; // the knot is still over it
                 one.Thing.gameObject.SetActive(seen);
                 if (!seen) continue;
                 Vector3 at;
                 Quaternion way = one.Turn;
-                if (one.Where == Place.Bag) at = stands + _way * (one.At * scale);
+                if (one.Where == Place.Bag) at = stands + _way * one.At;
                 else if (one.Where == Place.Scroll)
                 {
                     at = InWorld(BagPosture.Scroll(laid, ground)) + Vector3.up * (lies ? _mat.Land((BagPosture.ScrollLies.x - BagPosture.Begins.x) * _size) : land);
@@ -271,7 +272,7 @@ namespace Game
             _touches = Vector3.Lerp(_touches, Touched(_at), 1f - Mathf.Exp(-7f * Time.deltaTime));
         }
 
-        /// <summary>The mat, the cloth of the mouth, and the coins.</summary>
+        /// <summary>The mat, the cloth, and the coins.</summary>
         private void Sound(float laid)
         {
             int now = laid > Unpacking.Wide - .02f ? 3 : laid > Unpacking.Undone ? 2 : laid > Unpacking.Lies ? 1 : 0;

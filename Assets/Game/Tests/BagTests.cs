@@ -34,7 +34,7 @@ namespace Game.Tests
             work.Pack();
             Assert.That(work.IsOpen, Is.False);
             Assert.That(work.Laid, Is.EqualTo(1f), "nothing leaps");
-            Assert.That(Runs(work, 30f, () => !work.Going), Is.EqualTo(Unpacking.Length * .5f / 1.35f).Within(.1f));
+            Assert.That(Runs(work, 30f, () => !work.Going), Is.EqualTo(Unpacking.Length * .5f / 1.6f).Within(.1f));
             work.LayOut();
             Assert.That(work.Going && !work.Packs && work.Laid == 0f, "and once more");
         }
@@ -83,8 +83,9 @@ namespace Game.Tests
                 Transform left = animator.GetBoneTransform(HumanBodyBones.LeftHand), right = animator.GetBoneTransform(HumanBodyBones.RightHand), knee = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
                 var worst = new System.Collections.Generic.SortedDictionary<string, (float Most, float From, float To)>();
                 void Say(string what, float much, float t) => worst[what] = worst.TryGetValue(what, out var w) ? (Mathf.Max(w.Most, much), w.From, t) : (much, t, t);
+                Transform[] pinches = new[] { HumanBodyBones.LeftThumbDistal, HumanBodyBones.LeftIndexDistal, HumanBodyBones.RightThumbDistal, HumanBodyBones.RightIndexDistal }.Select(animator.GetBoneTransform).ToArray();
                 Vector3 before = left.position, beforeRight = right.position;
-                const int frames = 312;
+                const int frames = (int)(Unpacking.Length * 30f); // as fast as in the game
                 for (int i = 0; i <= frames; i++)
                 {
                     float t = i / (float)frames;
@@ -98,8 +99,13 @@ namespace Game.Tests
                     if (t > Unpacking.Out + .02f && t < Unpacking.Stands) At(left, bag + Vector3.up * BagModel.Knot / size, "left hand off the bag");
                     if (t > Unpacking.Knot && t < Unpacking.Wide)
                     {
-                        At(left, bag + BagModel.Half(-1f, Unpacking.Untied(t), Unpacking.Mouth(t)) / size, "left hand off the knot");
-                        if (t < Unpacking.Wide - .03f) At(right, bag + BagModel.Half(1f, Unpacking.Untied(t), Unpacking.Mouth(t)) / size, "right hand off the knot");
+                        // Thumb and finger are at the cloth they hold. On the way from the two ears to the two other corners the hands are empty.
+                        float seconds = Unpacking.Opened(t) * 5.6f;
+                        for (int h = 0; h < 2 && (seconds < 3.35f || seconds > 3.9f); h++)
+                        {
+                            float off = Vector3.Distance((pinches[h * 2].position + pinches[h * 2 + 1].position) * .5f, person.transform.position + bag * size + BagModel.Grip(h * 2 - 1, Unpacking.Opened(t)));
+                            if (off > .06f) Say(h == 0 ? "left fingers off the cloth" : "right fingers off the cloth", off, t);
+                        }
                     }
                     if (t > Unpacking.Takes && t < Unpacking.AllOut - .01f) { At(left, BagPosture.Scroll(t, ground), "left hand off the scroll"); if (arrows) At(right, BagPosture.Arrows(t, ground), "right hand off the arrows"); }
                     float fast = Mathf.Max(Vector3.Distance(left.position, before), Vector3.Distance(right.position, beforeRight)) * 60f;
@@ -110,6 +116,39 @@ namespace Game.Tests
                 Assert.That(string.Join("\n", worst.Select(w => $"{w.Key}: {w.Value.Most:0.00}, {w.Value.From:0.00} to {w.Value.To:0.00}")), Is.Empty);
             }
             finally { SittingTests.Undress(person); }
+        }
+
+        /// <summary>The hands hold the cloth itself, not the air beside it; and it never leaps from one moment to the next.</summary>
+        [Test]
+        public void TheCloth_IsHeld_AndMovesWithoutALeap()
+        {
+            byte[] file = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Art/Models/BagCloth.bytes").bytes;
+            int side = System.BitConverter.ToInt32(file, 0), moments = System.BitConverter.ToInt32(file, 4), count = side * side;
+            Vector3 At(int m, int k)
+            {
+                int from = 12 + moments * 24 + (m * count + k) * 6;
+                return new Vector3(System.BitConverter.ToInt16(file, from), System.BitConverter.ToInt16(file, from + 2), System.BitConverter.ToInt16(file, from + 4)) / 40000f;
+            }
+            Assert.That(BagGrips.At.Length, Is.EqualTo(moments * 6), "cloth and hands were made together");
+            const float seconds = 5.6f;
+            for (int m = 0; m < moments; m++)
+            {
+                float t = m * seconds / (moments - 1);
+                float low = 1f, wide = 0f, fast = 0f, left = 1f, right = 1f;
+                for (int k = 0; k < count; k++)
+                {
+                    Vector3 at = At(m, k);
+                    (low, wide) = (Mathf.Min(low, at.y), Mathf.Max(wide, new Vector2(at.x, at.z).magnitude));
+                    left = Mathf.Min(left, Vector3.Distance(at, BagModel.Grip(-1f, m / (moments - 1f))));
+                    right = Mathf.Min(right, Vector3.Distance(at, BagModel.Grip(1f, m / (moments - 1f))));
+                    if (m > 0) fast = Mathf.Max(fast, Vector3.Distance(at, At(m - 1, k)));
+                }
+                Assert.That(low, Is.GreaterThan(-.001f), $"moment {m}: under the mat");
+                Assert.That(wide, Is.LessThan(.50f), $"moment {m}: it lies too wide");
+                Assert.That(fast, Is.LessThan(.16f), $"moment {m}: a leap");
+                if (t > 3.3f && t < 3.9f) continue; // over to the other corners
+                Assert.That(Mathf.Max(left, right), Is.LessThan(.035f), $"moment {m}: a hand holds nothing");
+            }
         }
 
         [Test]

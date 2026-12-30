@@ -32,7 +32,7 @@ namespace Game
 
         protected override IEnumerator Watch()
         {
-            yield return Pass(1.5f);
+            yield return Pass(AsPlayed ? 6f : 1.5f); // what is measured is the bag, not the loading of the game
             // Little is in it yet: only the scroll.
             yield return Opens("little", 1);
             yield return Closes();
@@ -120,13 +120,19 @@ namespace Game
             Vector3 stood = Self.transform.position;
             yield return Press(new PlayerIntent { Bag = true });
             Check(bag.Going, name + ": he begins");
-            float t = 0f, shot = 0f;
-            for (; bag.Going && !bag.IsOpen && t < 9f; t += Step)
+            float t = 0f, shot = 0f, seen = .2f, longest = 0f, at = 0f;
+            int late = 0;
+            for (; bag.Going && !bag.IsOpen && t < 11f; t += Step)
             {
+                float took = Time.unscaledDeltaTime * 1000f;
+                if (took > 25f) late++;
+                if (took > longest) (longest, at) = (took, t);
                 if (t >= shot) { shot += .4f; Snap(name + "_opens", bag.Middle + Self.transform.forward * 1.5f + Self.transform.right * 1.2f + Vector3.up * .9f, bag.Middle - Self.transform.forward * .25f + Vector3.up * .35f, 44f); }
+                else if (t >= seen) { seen += t > 4.6f && t < 6.6f ? .15f : .4f; Shoot(name + "_seen"); } // and as the player sees it, the corners falling apart closely
                 yield return null;
             }
             Check(bag.IsOpen, $"{name}: open after {t:0.0} s");
+            if (AsPlayed) Check(late < 4, $"{late} late frames meanwhile, the longest {longest:0} ms after {at:0.0} s");
             Check(bag.Things.Count == things, $"{bag.Things.Count} things lie there");
             Check(Vector3.Distance(stood, Self.transform.position) < .25f, "he stays where he was");
             yield return Pass(.8f);
