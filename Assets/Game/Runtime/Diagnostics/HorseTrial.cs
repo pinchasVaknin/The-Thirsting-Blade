@@ -240,7 +240,7 @@ namespace Game
             UnityEngine.Object.DestroyImmediate(picture);
         }
 
-        private static void Photograph(Camera view, Texture2D onto, int wide, int high, int x, int y)
+        internal static void Photograph(Camera view, Texture2D onto, int wide, int high, int x, int y)
         {
             RenderTexture target = RenderTexture.GetTemporary(wide, high, 24), was = RenderTexture.active;
             view.targetTexture = target;

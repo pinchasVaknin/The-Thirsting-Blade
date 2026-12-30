@@ -119,7 +119,7 @@ namespace Game.EditorTools
             EditorSceneManager.SaveScene(scene, $"{Paths.Scenes}/{HorseStudio.SceneName}.unity");
         }
 
-        private static Camera Light()
+        internal static Camera Light()
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(.62f, .66f, .72f);

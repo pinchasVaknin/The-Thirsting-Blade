@@ -5,7 +5,7 @@ namespace Game
 {
     /// <summary>What a horse can do: its speeds, how soon it reaches them and how sharply it turns.</summary>
     [CreateAssetMenu(menuName = "Game/Horse")]
-    public sealed class HorseDefinition : ScriptableObject
+    public class HorseDefinition : ScriptableObject
     {
         public HorsePaces paces = new HorsePaces();
         [Tooltip("Metres a second gained in a second, from standing and in a gallop.")]

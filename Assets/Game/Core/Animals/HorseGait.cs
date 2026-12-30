@@ -12,19 +12,15 @@ namespace Game.Core
     public sealed class HorseGait
     {
         public const int HindLeft = 0, ForeLeft = 1, HindRight = 2, ForeRight = 3, Legs = 4;
-        /// <summary>The fewest strides a horse takes: it sets off, stops and puts its feet in order with short steps, not slow ones, strides a second.</summary>
-        private const float Slowest = .92f;
         private const float Still = .05f;
 
-        private static readonly float[] WalkLands = { 0f, .25f, .5f, .75f }, TrotLands = { 0f, .5f, .5f, 1f };
-        // Right lead: the left hind leg begins, the right front leg is the last to leave the ground.
-        private static readonly float[] CanterLands = { 0f, .31f, .28f, .56f }, GallopLands = { 0f, .37f, .12f, .49f };
-
         private readonly HorsePaces _paces;
+        private readonly GaitStyle _style;
         private readonly float[] _at = new float[Legs];
         private float _trot, _gallop, _left, _leadGoal, _wishesOther;
 
-        public HorseGait(HorsePaces paces) => _paces = paces;
+        /// <param name="style">How this animal goes; a horse if nothing is said.</param>
+        public HorseGait(HorsePaces paces, GaitStyle style = null) => (_paces, _style) = (paces, style ?? GaitStyle.Horse);
 
         public HorsePace Pace { get; private set; }
         /// <summary>0..1 through a stride; at 0 the left hind leg lands.</summary>
@@ -67,9 +63,9 @@ namespace Game.Core
             _gallop = Go(_gallop, Pace == HorsePace.Gallop ? 1f : 0f, dt / .5f);
             ChooseLead(turn, dt);
             Moving = Ease(Moving, Math.Min(1f, speed / 1.1f), 5f, dt);
-            Stride = StrideAt(speed, Smooth(_trot), Smooth(_gallop));
-            Duty = DutyAt(speed, Smooth(_trot), Smooth(_gallop));
-            Rate = Math.Max(speed / Stride, Slowest);
+            Stride = _style.Stride(speed, Smooth(_trot), Smooth(_gallop));
+            Duty = _style.Duty(speed, Smooth(_trot), Smooth(_gallop));
+            Rate = Math.Max(speed / Stride, _style.Slowest);
             if (was == HorsePace.Stand) Begin();
             Phase = Wrap(Phase + Rate * dt);
             // A leg that carries cannot wait: the ground takes it along. It waits in the air.
@@ -80,22 +76,16 @@ namespace Game.Core
             }
         }
 
-        /// <summary>Metres of a stride: it grows with the speed, and more than the number of strides does.</summary>
-        public static float StrideAt(float speed, float trot, float gallop) => Mix(Mix(.80f + .50f * speed, 1.25f + .33f * speed, trot), 1.50f + .30f * speed, gallop);
-
-        public static float DutyAt(float speed, float trot, float gallop) =>
-            Mix(Mix(Clamp(.66f - .03f * speed, .60f, .66f), Clamp(.52f - .025f * speed, .41f, .47f), trot), Clamp(.445f - .023f * speed, .225f, .33f), gallop);
-
         /// <summary>When a leg lands within the stride.</summary>
         public float Lands(int leg, float speed)
         {
             float gallop = Smooth(_gallop);
-            float slow = Mix(WalkLands[leg], TrotLands[leg], Smooth(_trot));
+            float slow = Mix(_style.WalkLands[leg], _style.TrotLands[leg], Smooth(_trot));
             if (gallop <= 0f) return slow;
-            float fast = Clamp((speed - 5f) / 3.5f, 0f, 1f), left = Smooth(_left);
+            float fast = Clamp((speed - _style.StretchesFrom) / _style.StretchesOver, 0f, 1f), left = Smooth(_left);
             // On the other lead the same with left and right exchanged, half a stride later: so no leg has far to go from a trot or from the other lead.
             int mirrored = (leg + 2) % Legs;
-            float right = Mix(CanterLands[leg], GallopLands[leg], fast), other = Mix(CanterLands[mirrored], GallopLands[mirrored], fast) + (leg < 2 ? -.5f : .5f);
+            float right = Mix(_style.CanterLands[leg], _style.GallopLands[leg], fast), other = Mix(_style.CanterLands[mirrored], _style.GallopLands[mirrored], fast) + (leg < 2 ? -.5f : .5f);
             return Mix(slow, Mix(right, other, left), gallop);
         }
 
@@ -113,7 +103,7 @@ namespace Game.Core
         {
             Phase = Duty - .03f;
             _at[HindLeft] = Phase;
-            _at[ForeLeft] = Phase - .25f;
+            _at[ForeLeft] = Phase - _style.WalkLands[ForeLeft];
             _at[HindRight] = Phase - .5f;
             _at[ForeRight] = 0f; // it should be in the air by now, and catches up
         }
@@ -124,6 +114,58 @@ namespace Game.Core
         internal static float Wrap(float x) => x - (float)Math.Floor(x);
         private static float Go(float from, float to, float step) => Math.Abs(to - from) <= step ? to : from + Math.Sign(to - from) * step;
         private static float Ease(float from, float to, float rate, float dt) => from + (to - from) * (1f - (float)Math.Exp(-rate * dt));
+    }
+
+    /// <summary>
+    /// How an animal on four legs goes: when each leg lands within a stride (left hind, left fore, right hind, right fore), how long its strides are and how much of one a leg
+    /// spends on the ground, each as a line over the speed: what it is at rest, what it gains with every metre a second, and between which numbers it stays.
+    /// </summary>
+    public sealed class GaitStyle
+    {
+        public readonly struct Line
+        {
+            private readonly float _base, _grows, _low, _high;
+            public Line(float at0, float grows, float low = float.MinValue, float high = float.MaxValue) => (_base, _grows, _low, _high) = (at0, grows, low, high);
+            public float At(float speed) => HorseGait.Clamp(_base + _grows * speed, _low, _high);
+        }
+
+        public float[] WalkLands, TrotLands, CanterLands, GallopLands;
+        /// <summary>The fewest strides it takes: it sets off, stops and puts its feet in order with short steps, not slow ones, strides a second.</summary>
+        public float Slowest;
+        /// <summary>From which speed on, and over how many metres a second, the slow gallop becomes the stretched one.</summary>
+        public float StretchesFrom, StretchesOver;
+        public Line WalkStride, TrotStride, GallopStride, WalkDuty, TrotDuty, GallopDuty;
+
+        /// <summary>Metres of a stride: it grows with the speed, and more than the number of strides does.</summary>
+        public float Stride(float speed, float trot, float gallop) => HorseGait.Mix(HorseGait.Mix(WalkStride.At(speed), TrotStride.At(speed), trot), GallopStride.At(speed), gallop);
+        public float Duty(float speed, float trot, float gallop) => HorseGait.Mix(HorseGait.Mix(WalkDuty.At(speed), TrotDuty.At(speed), trot), GallopDuty.At(speed), gallop);
+
+        // On the right lead: the left hind leg begins, the right front leg is the last to leave the ground.
+        public static readonly GaitStyle Horse = new GaitStyle
+        {
+            WalkLands = new[] { 0f, .25f, .5f, .75f }, TrotLands = new[] { 0f, .5f, .5f, 1f }, CanterLands = new[] { 0f, .31f, .28f, .56f }, GallopLands = new[] { 0f, .37f, .12f, .49f },
+            Slowest = .92f, StretchesFrom = 5f, StretchesOver = 3.5f,
+            WalkStride = new Line(.80f, .50f), TrotStride = new Line(1.25f, .33f), GallopStride = new Line(1.50f, .30f),
+            WalkDuty = new Line(.66f, -.03f, .60f, .66f), TrotDuty = new Line(.52f, -.025f, .41f, .47f), GallopDuty = new Line(.445f, -.023f, .225f, .33f)
+        };
+
+        /// <summary>A wolf walks like a horse, trots on diagonal pairs as if on a wire, and gallops in a circle round its feet, twice in the air: stretched out and gathered.</summary>
+        public static readonly GaitStyle Wolf = new GaitStyle
+        {
+            WalkLands = new[] { 0f, .23f, .5f, .73f }, TrotLands = new[] { 0f, .5f, .5f, 1f }, CanterLands = new[] { 0f, .44f, .16f, .34f }, GallopLands = new[] { 0f, .57f, .11f, .47f },
+            Slowest = 1.15f, StretchesFrom = 5f, StretchesOver = 3f,
+            WalkStride = new Line(.44f, .42f), TrotStride = new Line(.74f, .28f), GallopStride = new Line(1.15f, .245f),
+            WalkDuty = new Line(.69f, -.05f, .58f, .68f), TrotDuty = new Line(.55f, -.035f, .38f, .48f), GallopDuty = new Line(.40f, -.022f, .185f, .31f)
+        };
+
+        /// <summary>A bear moves both legs of a side almost together, slowly as well as in its quick amble, and runs in a heavy, rocking gallop.</summary>
+        public static readonly GaitStyle Bear = new GaitStyle
+        {
+            WalkLands = new[] { 0f, .17f, .5f, .67f }, TrotLands = new[] { 0f, .14f, .5f, .64f }, CanterLands = new[] { 0f, .38f, .17f, .53f }, GallopLands = new[] { 0f, .40f, .13f, .52f },
+            Slowest = .82f, StretchesFrom = 4f, StretchesOver = 3f,
+            WalkStride = new Line(.52f, .42f), TrotStride = new Line(.74f, .31f), GallopStride = new Line(1.05f, .27f),
+            WalkDuty = new Line(.71f, -.05f, .60f, .69f), TrotDuty = new Line(.62f, -.035f, .47f, .56f), GallopDuty = new Line(.44f, -.022f, .27f, .36f)
+        };
     }
 
     /// <summary>How fast a horse goes in each pace, metres a second. The numbers are data, not a rule.</summary>
