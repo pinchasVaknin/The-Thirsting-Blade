@@ -18,13 +18,11 @@ namespace Game
         private const float Braced = .145f, Full = .72f;
         // The tips at rest and drawn, as printed by make_bow.py.
         private static readonly Vector3 TopRest = new Vector3(0f, .9604f, -.145f), LowRest = new Vector3(0f, -.6076f, -.145f), TopDrawn = new Vector3(0f, .8477f, -.40f), LowDrawn = new Vector3(0f, -.5363f, -.40f);
-        // Worn: slanting over the back, the string to it; the quiver at the right hip.
-        private static readonly Vector3 OnBack = new Vector3(.02f, 1.20f, -.215f), AtHip = new Vector3(.235f, .93f, -.055f);
-        /// <summary>With a bag on his back it hangs beside it.</summary>
-        private static readonly Vector3 BesideBag = new Vector3(.205f, 1.20f, -.265f);
-        private static readonly Quaternion UprightWay = Quaternion.LookRotation(Vector3.back, new Vector3(.12f, .99f, 0f));
-        private bool _besideBag;
-        private static readonly Quaternion BackWay = Quaternion.LookRotation(Vector3.back, new Vector3(.52f, .85f, 0f)), HipWay = Quaternion.LookRotation(new Vector3(.25f, .30f, 1f), new Vector3(.20f, .95f, -.26f));
+        // Worn: it hangs on the right shoulder, the wood close to the back beside the bag, the string straight before the shoulder. The quiver at the right hip.
+        private static readonly Vector3 OnBack = new Vector3(.212f, 1.44f, -.092f), AtHip = new Vector3(.235f, .90f, -.075f);
+        /// <summary>The shoulder just fits between wood and string: it holds the bow a little open. The string stays straight.</summary>
+        private const float Tight = .28f;
+        private static readonly Quaternion BackWay = Quaternion.LookRotation(Vector3.back, new Vector3(.03f, 1f, 0f)), HipWay = Quaternion.LookRotation(new Vector3(.25f, .30f, 1f), new Vector3(.20f, .95f, -.26f));
 
         [SerializeField] private SkinnedMeshRenderer wood;
         [SerializeField] private LineRenderer line;
@@ -66,6 +64,8 @@ namespace Game
         // ------------------------------------------------ in the hands of Ren, who shoots as the player wants
         /// <summary>His hands are quicker at it than those of a man who has time.</summary>
         private const float RenSlings = 1f;
+        /// <summary>So far the top of the bow leans to the right while he shoots, degrees: the arrow lies on the wood and his eye is free.</summary>
+        private const float Leans = 28f;
         private readonly List<Arrow> _rens = new List<Arrow>();
         private Drawing _led;
         private float _way = 1f;
@@ -133,7 +133,6 @@ namespace Game
             (_led, _way) = (null, 1f);
             quiver.gameObject.SetActive(true);
             _body = body;
-            foreach (Transform worn in body.GetComponentsInChildren<Transform>(true)) _besideBag |= worn.name == BagModel.Worn;
             _archer = body.GetComponent<Combatant>();
             _where = inHand ? Where.InHand : Where.OnTheBack;
             Mark = null;
@@ -244,8 +243,8 @@ namespace Game
             }
             _body.Worn(false, AtHip, HipWay, out Vector3 place, out Quaternion way);
             quiver.SetPositionAndRotation(place, way);
-            _body.Worn(true, _besideBag ? BesideBag : OnBack, _besideBag ? UprightWay : BackWay, out Vector3 back, out Quaternion backWay);
-            if (_where == Where.OnTheBack) { bow.SetPositionAndRotation(back, backWay); Bend(0f, null, dt); return; }
+            _body.Worn(true, OnBack, BackWay, out Vector3 back, out Quaternion backWay);
+            if (_where == Where.OnTheBack) { bow.SetPositionAndRotation(back, backWay); Bend(0f, null, dt, 1f); return; }
 
             Vector3 grip = _body.LeftFist;
             Quaternion facing = _body.transform.rotation, low = facing * Quaternion.LookRotation(new Vector3(-.12f, -1f, .30f), new Vector3(-.05f, .30f, 1f));
@@ -254,7 +253,7 @@ namespace Game
                 float lifts = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, .38f, _sling)), lies = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.50f, .80f, _sling));
                 Quaternion held = Quaternion.Slerp(low, facing * Quaternion.LookRotation(new Vector3(0f, .9f, .5f), new Vector3(.8f, .3f, -.45f)), lifts);
                 bow.SetPositionAndRotation(Vector3.Lerp(grip, back, lies), Quaternion.Slerp(held, backWay, lies));
-                Bend(0f, null, dt);
+                Bend(0f, null, dt, Mathf.InverseLerp(.6f, 1f, lies));
                 return;
             }
             float given = Mathf.SmoothStep(0f, 1f, _given), raised = Hands.Raised;
@@ -263,7 +262,7 @@ namespace Game
             else if (Mark != null) toMark = Vector3.Slerp(toMark, (Mark.transform.position + Vector3.up * 1.2f - grip).normalized, raised);
             Quaternion before = facing * Quaternion.LookRotation(new Vector3(-.75f, -.12f, .65f), new Vector3(.12f, .88f, .46f));
             Vector3 aims = Vector3.Slerp(toMark, (grip - fist).normalized, Hands.Drawn);
-            Quaternion out_ = Quaternion.LookRotation(aims, facing * new Vector3(.10f, 1f, 0f));
+            Quaternion out_ = Quaternion.LookRotation(aims, facing * new Vector3(.10f, 1f, 0f)) * Quaternion.Euler(0f, 0f, _led != null ? -Leans : 0f);
             bow.SetPositionAndRotation(grip, Quaternion.Slerp(low, Quaternion.Slerp(before, out_, raised), given));
 
             bool has = _led != null ? _led.HasArrow : Mark != null && _cycle.HasArrow;
@@ -281,9 +280,11 @@ namespace Game
         }
 
         /// <summary>The wood follows the hand; let go it springs back and trembles.</summary>
-        private void Bend(float wanted, Vector3? notch, float dt)
+        /// <param name="worn">1: it hangs on his shoulder.</param>
+        private void Bend(float wanted, Vector3? notch, float dt, float worn = 0f)
         {
-            if (notch.HasValue) (_bent, _bentSpeed) = (wanted, 0f);
+            if (worn > 0f) (_bent, _bentSpeed) = (Tight * worn, 0f);
+            else if (notch.HasValue) (_bent, _bentSpeed) = (wanted, 0f);
             else
                 for (float left = Mathf.Min(dt, .05f); left > 0f; left -= .002f)
                 {
@@ -295,7 +296,7 @@ namespace Game
             Transform bow = wood.transform;
             Vector3 top = bow.TransformPoint(Vector3.LerpUnclamped(TopRest, TopDrawn, _bent)), low = bow.TransformPoint(Vector3.LerpUnclamped(LowRest, LowDrawn, _bent));
             line.SetPosition(0, top);
-            line.SetPosition(1, notch ?? bow.TransformPoint(new Vector3(0f, 0f, -Mathf.LerpUnclamped(Braced, Full, _bent))));
+            line.SetPosition(1, notch ?? (worn > 0f ? (top + low) * .5f : bow.TransformPoint(new Vector3(0f, 0f, -Mathf.LerpUnclamped(Braced, Full, _bent)))));
             line.SetPosition(2, low);
         }
     }

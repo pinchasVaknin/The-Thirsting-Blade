@@ -120,15 +120,31 @@ namespace Game
         }
 
         // ------------------------------------------------ one after the other
+        /// <summary>The bow on his shoulder from all sides, standing and at a run.</summary>
+        private IEnumerator Wears()
+        {
+            void Round(string name)
+            {
+                Vector3 mid = Self.transform.position + Vector3.up * 1.25f;
+                foreach ((string side, float yaw) in new[] { ("front", 25f), ("right", 80f), ("back", 150f), ("left", 250f) })
+                    Snap(name + "_" + side, mid + Self.transform.rotation * Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 1.9f + Vector3.up * .2f, mid, 50f);
+            }
+            Round("worn");
+            for (float t = 0f; t < 1.6f; t += Step) { Next = new PlayerIntent { Move = Vector2.up, Run = true }; yield return null; if (t < 1.2f && t + Step >= 1.2f || t < 1.4f && t + Step >= 1.4f) Round("runs"); }
+            Next = default;
+            yield return Pass(.6f);
+        }
+
         private IEnumerator Takes()
         {
             player.Pack.TakeBow(8);
             yield return Pass(.2f);
             Check(archer.Bow != null && archer.Bow.Slung && !archer.Out, "the bow hangs on his back");
+            yield return Wears();
             Self.SwordDrawn = true;
             yield return Pass(1.4f);
             yield return Press(new PlayerIntent { Bow = true });
-            yield return Pass(1.7f);
+            for (float t = 0f; archer.Bow.Slung && t < 4f; t += Step) yield return null;
             for (int i = 0; i < 5; i++) { yield return Pass(.2f); Beside("takes"); }
             yield return Pass(.3f);
             Check(archer.InHand && Body.SwordIsAway && Vector3.Distance(archer.Bow.Place, Body.LeftFist) < .02f, $"the sword goes home and the bow is in his left hand ({Vector3.Distance(archer.Bow.Place, Body.LeftFist) * 1000f:0} mm)");
