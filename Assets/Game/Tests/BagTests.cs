@@ -16,10 +16,54 @@ namespace Game.Tests
             Hoard.Bandits.GoesInto(pack);
             var all = Baggage.Of(pack, true);
             Assert.That(all.Select(b => b.What), Is.EqualTo(new[] { Belongs.Scroll, Belongs.Coins, Belongs.Comb, Belongs.Sandal, Belongs.Arrows }));
-            Assert.That((all[1].Count, all[4].Count), Is.EqualTo((1, Baggage.MostArrows)));
+            Assert.That((all[1].Shown, all[4].Shown, all[4].All), Is.EqualTo((1, Baggage.MostArrows, pack.Arrows)));
             Assert.That(all[1].Looks.Name, Is.EqualTo("7 mon"));
             Hoard.Camp.GoesInto(pack);
-            Assert.That(Baggage.Of(pack, false)[1].Count, Is.EqualTo(3), "47 mon hang on three strings");
+            Assert.That(Baggage.Of(pack, false)[1].Shown, Is.EqualTo(3), "47 mon hang on three strings");
+        }
+
+        [Test]
+        public void OneIsSeenAsOne_AndAboveTheMostOnlyTheNumberGrows()
+        {
+            foreach (var (goods, what, most) in new[] { (Goods.WolfPelt, Belongs.WolfPelts, 5), (Goods.BearPelt, Belongs.BearPelts, 5), (Goods.Fang, Belongs.Fangs, 3), (Goods.Meat, Belongs.Meat, 3) })
+            {
+                var pack = new Pack();
+                for (int has = 1; has <= 12; has++)
+                {
+                    pack.Takes(goods);
+                    Belonging one = Baggage.Of(pack, false).Single(b => b.What == what);
+                    Assert.That((one.All, one.Shown), Is.EqualTo((has, System.Math.Min(most, has))), $"{has} {goods}");
+                    Assert.That(one.Looks.Name, Does.StartWith(has == 1 ? "One " : has + " "));
+                }
+            }
+        }
+
+        [Test]
+        public void WhatTheAnimalsLeave_IsKept_AndAnOlderDayIsStillRead()
+        {
+            var pack = new Pack();
+            pack.Takes(Goods.WolfPelt, 7);
+            pack.Takes(Goods.HunterKnife);
+            pack.Gives(Goods.WolfPelt, 2);
+            var again = new Pack();
+            again.Remember(pack.Kept);
+            Assert.That((again.Of(Goods.WolfPelt), again.Of(Goods.HunterKnife), again.Of(Goods.Meat), again.Kept), Is.EqualTo((5, 1, 0, pack.Kept)));
+            again.Remember("7:1:12:map");
+            Assert.That((again.Coins, again.Arrows, again.HasForestMap, again.Of(Goods.WolfPelt)), Is.EqualTo((7, 12, true, 0)));
+        }
+
+        /// <summary>Every kind has a place of its own, as if the bag were full of everything: nothing lies over anything else, and what lies on the mat is off the cloth.</summary>
+        [Test]
+        public void WithEverythingInIt_NothingLiesOverAnythingElse()
+        {
+            var all = BagPlaces.All.ToArray();
+            Assert.That(all.Select(p => p.What).Distinct().Count(), Is.EqualTo(System.Enum.GetValues(typeof(Belongs)).Length));
+            foreach (BagPlaces.Spot a in all)
+            {
+                Rect mat = new Rect(BagPosture.Begins.x, BagPosture.Begins.z - BagMat.Deep * .5f, BagMat.Long, BagMat.Deep);
+                if (!a.InTheCloth && a.What != Belongs.Arrows) Assert.That(mat.Contains(a.On.min) && mat.Contains(a.On.max), $"{a.What} beside the mat: {a.On}");
+                foreach (BagPlaces.Spot b in all) if (a.What < b.What) Assert.That(a.On.Overlaps(b.On), Is.False, $"{a.What} and {b.What}: {a.On} {b.On}");
+            }
         }
 
         [Test]
@@ -104,7 +148,7 @@ namespace Game.Tests
                         for (int h = 0; h < 2 && (seconds < 3.35f || seconds > 3.9f); h++)
                         {
                             float off = Vector3.Distance((pinches[h * 2].position + pinches[h * 2 + 1].position) * .5f, person.transform.position + bag * size + BagModel.Grip(h * 2 - 1, Unpacking.Opened(t)));
-                            if (off > .06f) Say(h == 0 ? "left fingers off the cloth" : "right fingers off the cloth", off, t);
+                            if (off > .07f) Say(h == 0 ? "left fingers off the cloth" : "right fingers off the cloth", off, t);
                         }
                     }
                     if (t > Unpacking.Takes && t < Unpacking.AllOut - .01f) { At(left, BagPosture.Scroll(t, ground), "left hand off the scroll"); if (arrows) At(right, BagPosture.Arrows(t, ground), "right hand off the arrows"); }

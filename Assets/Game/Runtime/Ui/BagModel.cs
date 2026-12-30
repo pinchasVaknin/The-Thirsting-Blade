@@ -34,6 +34,9 @@ namespace Game
         private NativeArray<float3> _points;
         private NativeArray<float> _land;
         private NativeArray<int> _edge;
+        private NativeArray<float4> _weights;
+        private NativeArray<float> _under;
+        private int _weighed;
 
         private static readonly VertexAttributeDescriptor[] Layout =
         {
@@ -63,6 +66,8 @@ namespace Game
             _corners = new NativeArray<Corner>(count * 2 + rim * 2, Allocator.Persistent);
             _land = new NativeArray<float>(Fields * Fields, Allocator.Persistent);
             _edge = new NativeArray<int>(rim, Allocator.Persistent);
+            _weights = new NativeArray<float4>(12, Allocator.Persistent);
+            _under = new NativeArray<float>(12, Allocator.Persistent);
             for (int i = 0; i < _side - 1; i++) (_edge[i], _edge[i + _side - 1], _edge[i + 2 * (_side - 1)], _edge[i + 3 * (_side - 1)]) = (i, _side - 1 + i * _side, count - 1 - i, count - _side - i * _side);
             Sew(count, rim);
             gameObject.AddComponent<MeshFilter>().sharedMesh = _mesh;
@@ -109,6 +114,8 @@ namespace Game
             _corners.Dispose();
             _land.Dispose();
             _edge.Dispose();
+            _weights.Dispose();
+            _under.Dispose();
         }
 
         /// <summary>Feels the land where the cloth will lie, once.</summary>
@@ -124,27 +131,34 @@ namespace Game
             for (int i = 0; i < _land.Length; i++) _land[i] -= middle;
         }
 
-        /// <summary>How high something lies on the open cloth at that place.</summary>
-        public float LiesAt(float x, float z, float reach)
+        /// <summary>Something lies on the open cloth and presses its folds flat, or it would stand on their tips.</summary>
+        /// <param name="on">From the foot of the bag, metres.</param>
+        /// <returns>How much higher than the foot of the bag the land is there.</returns>
+        public float Weigh(Rect on)
         {
-            int count = _side * _side, from = (_moments - 1) * count * 3;
-            float high = 0f;
-            for (int k = 0; k < count; k++)
-            {
-                float dx = _all[from + k * 3] * Unit - x, dz = _all[from + k * 3 + 2] * Unit - z, y = _all[from + k * 3 + 1] * Unit;
-                if (dx * dx + dz * dz < reach * reach) high = Mathf.Max(high, y);
-            }
-            return high + Thick;
+            float land = At(_land, on.center.x, on.center.y);
+            (_weights[_weighed], _under[_weighed]) = (new float4(on.center.x, on.center.y, on.width * .5f, on.height * .5f), land);
+            _weighed++;
+            return land;
+        }
+
+        /// <summary>The land between the places where it was felt.</summary>
+        private static float At(in NativeArray<float> land, float x, float z)
+        {
+            (x, z) = (math.clamp(x / Field + Fields / 2, 0f, Fields - 1.001f), math.clamp(z / Field + Fields / 2, 0f, Fields - 1.001f));
+            int i = (int)x, j = (int)z, a = j * Fields + i;
+            return math.lerp(math.lerp(land[a], land[a + 1], x - i), math.lerp(land[a + Fields], land[a + Fields + 1], x - i), z - j);
         }
 
         /// <param name="opened">0 tied, 1 it lies open.</param>
         /// <param name="stands">1 it stands on the land, 0 it is carried.</param>
-        public void Show(float opened, float stands)
+        /// <param name="lies">1 what is in it lies there with its whole weight.</param>
+        public void Show(float opened, float stands, float lies)
         {
             int count = _side * _side;
             float t = Mathf.Clamp01(opened) * (_moments - 1);
             int a = Mathf.Min((int)t, _moments - 2);
-            var goes = new Goes { From = _all.GetSubArray(a * count * 3, count * 3), To = _all.GetSubArray((a + 1) * count * 3, count * 3), Share = t - a, Land = _land, Stands = stands, Points = _points };
+            var goes = new Goes { From = _all.GetSubArray(a * count * 3, count * 3), To = _all.GetSubArray((a + 1) * count * 3, count * 3), Share = t - a, Land = _land, Stands = stands, Weights = _weights, Under = _under, Weighed = lies > 0f ? _weighed : 0, Lies = lies, Points = _points };
             var dresses = new Dresses { Points = _points, Edge = _edge, Side = _side, Corners = _corners };
             dresses.Schedule(goes.Schedule(count, 1024)).Complete();
             _mesh.SetVertexBufferData(_corners, 0, 0, _corners.Length, 0, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers);
@@ -155,15 +169,23 @@ namespace Game
         {
             [ReadOnly] public NativeArray<short> From, To;
             [ReadOnly] public NativeArray<float> Land;
-            public float Share, Stands;
+            [ReadOnly] public NativeArray<float4> Weights;
+            [ReadOnly] public NativeArray<float> Under;
+            public int Weighed;
+            public float Share, Stands, Lies;
             [WriteOnly] public NativeArray<float3> Points;
 
             public void Execute(int k)
             {
                 float3 at = math.lerp(new float3(From[k * 3], From[k * 3 + 1], From[k * 3 + 2]), new float3(To[k * 3], To[k * 3 + 1], To[k * 3 + 2]), Share) * Unit;
-                float x = math.clamp(at.x / Field + Fields / 2, 0f, Fields - 1.001f), z = math.clamp(at.z / Field + Fields / 2, 0f, Fields - 1.001f);
-                int i = (int)x, j = (int)z, a = j * Fields + i;
-                at.y += Stands * math.lerp(math.lerp(Land[a], Land[a + 1], x - i), math.lerp(Land[a + Fields], Land[a + Fields + 1], x - i), z - j);
+                float pressed = 0f, under = 0f;
+                for (int w = 0; w < Weighed; w++)
+                {
+                    float here = 1f - math.smoothstep(.006f, .045f, math.length(math.max(math.abs(at.xz - Weights[w].xy) - Weights[w].zw, 0f)));
+                    if (here > pressed) (pressed, under) = (here, Under[w]);
+                }
+                at.y = math.lerp(at.y, .003f + (at.y - .003f) * .10f, pressed * Lies);
+                at.y += Stands * math.lerp(At(Land, at.x, at.z), under, pressed * Lies); // under a thing it lies as even as the thing
                 Points[k] = at;
             }
         }

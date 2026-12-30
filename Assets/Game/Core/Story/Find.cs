@@ -17,6 +17,8 @@ namespace Game.Core
             Comb = new Find("comb", "Wooden comb", "Two names are cut into it. Somebody left it here, and meant to come back."),
             Sandal = new Find("sandal", "A child's sandal", "Straw, mended many times. It has come a long way from the Vale."),
             Map = new Find("map", "Map of the cedar road", "From the Vale up to the old fort. M opens it."),
+            OldKnife = new Find("old_knife", "Old knife", "Rust to the handle. It takes a pelt off an animal, and spoils half of it."),
+            HunterKnife = new Find("hunter_knife", "The hunter's knife", "Matahei's own. It takes a pelt off whole."),
             Scroll = new Find("scroll", "The master's scroll", "The ways of the sword, painted by his own hand. More than half of it is bare.");
 
         public static Find OneArrow => new Find("arrows", "1 arrow", "Yours. The point is still good.");
@@ -29,6 +31,12 @@ namespace Game.Core
         /// <summary>All the money he has.</summary>
         public static Find Purse(int count) => new Find("coins", $"{count} mon", "Copper, worn smooth. It weighs more than it buys.");
         public static Find Quiver(int count, bool bow) => new Find("arrows", count == 1 ? "One arrow" : $"{count} arrows", bow ? "Hawk feathers, iron points. They belong to the bow on your back." : "Hawk feathers, iron points, and no bow to shoot them with.");
+
+        private static string Counted(int count, string one, string many) => count == 1 ? "One " + one : $"{count} {many}";
+        public static Find WolfPelts(int count) => new Find("wolf_pelt", Counted(count, "wolf pelt", "wolf pelts"), "Grey, thick at the neck. Warm on a winter road, and worth money to whoever sews.");
+        public static Find BearPelts(int count) => new Find("bear_pelt", Counted(count, "bear pelt", "bear pelts"), "Heavy, and black as wet earth. A man could sleep on it in the snow.");
+        public static Find Fangs(int count) => new Find("fang", Counted(count, "fang", "fangs"), "As long as a finger. Hunters wear them, others pay for them.");
+        public static Find Meat(int count) => new Find("meat", Counted(count, "piece of meat", "pieces of meat"), "Wrapped in a sheath of bamboo. It wants a fire.");
 
         public static Find Coins(int count) => new Find("coins", $"{count} mon", "Copper coins on a string. They were somebody else's before.");
         public static Find Savings(int count) => new Find("coins", $"{count} mon", "Jubei's savings. Nobody will ask for them.");

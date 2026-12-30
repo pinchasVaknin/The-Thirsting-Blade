@@ -11,6 +11,7 @@ Shader "Game/UI/Scroll"
         _Screen("Screen", Vector) = (1920,1080,0,0)
         _Sheet("Half Width, Half Height, Middle Shown, Whole Length", Vector) = (760,340,0,4800)
         _Hole("Middle Of The Hole Along The Scroll, Its Height, How Far It Burns, How Hot The Rim", Vector) = (0,0,0,0)
+        _Card("A Small Sheet In The Air: No Dark Round It", Float) = 0
         _Moment("Time, Picture, Visible, Looked At", Vector) = (0,0,0,0)
     }
     SubShader
@@ -27,6 +28,7 @@ Shader "Game/UI/Scroll"
             #include "UnityCG.cginc"
             sampler2D _Ink, _Paper, _Film;
             float4 _Screen, _Sheet, _Hole, _Moment;
+            float _Card;
             static const float FRAMES = 5;
 
             struct Seen { float4 at : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -46,15 +48,18 @@ Shader "Game/UI/Scroll"
                 return float2(9 * sin(a) + 5 * sin(b) + 1.6 * sin(c), 9 * .0071 * cos(a) + 5 * .0163 * cos(b) + 1.6 * .031 * cos(c));
             }
 
+            // On the small sheet the fire is broad and burns no hole: it goes over the paper and leaves the words behind it.
+            float2 Round() { return float2(lerp(1.12, 2.3, _Card), 1); }
+
             // Outside the hole above 0, in pixels; its edge is eaten, not cut.
             float Off(float2 q)
             {
-                float2 d = q - _Hole.xy; float r = length(d / float2(1.12, 1)), much = _Hole.z * 208;
+                float2 d = q - _Hole.xy; float r = length(d / Round()), much = _Hole.z * 208;
                 return r - much + (Cloud(q * .016) - .5) * 92 * smoothstep(0, .4, _Hole.z) + (Noise(q * .11) - .5) * 13;
             }
 
             // The same without what is small: flames do not repeat every tooth of the rim.
-            float Near(float2 q) { float2 d = q - _Hole.xy; return length(d / float2(1.12, 1)) - _Hole.z * 208 + (Noise(q * .016) * .55 + .22 - .5) * 92 * smoothstep(0, .4, _Hole.z); }
+            float Near(float2 q) { float2 d = q - _Hole.xy; return length(d / Round()) - _Hole.z * 208 + (Noise(q * .016) * .55 + .22 - .5) * 92 * smoothstep(0, .4, _Hole.z); }
 
             float3 Heat(float x) { return float3(1.9, .62, .13) * x + float3(.9, .75, .32) * x * x * 1.2; }
 
@@ -68,9 +73,9 @@ Shader "Game/UI/Scroll"
 
             float4 Frag(Seen i) : SV_Target
             {
-                float2 p = (i.uv - .5) * _Screen.xy; p.y -= 40;
+                float2 p = (i.uv - .5) * _Screen.xy; p.y -= 40 * (1 - _Card);
                 float W = _Sheet.x, H = _Sheet.y, time = _Moment.x;
-                float dark = .74 + .16 * saturate(length(p / _Screen.xy) * 1.4);
+                float dark = .74 + .16 * saturate(length(p / _Screen.xy) * 1.4); dark *= 1 - _Card;
                 float3 colour = 0; float alpha = dark;
 
                 float s = p.x + _Sheet.z; float2 wave = Wave(s);
@@ -85,7 +90,7 @@ Shader "Game/UI/Scroll"
                 alpha = max(alpha, dark + .2 * exp(-max(0, -inside) / 26) * step(0, across));
                 if (across > 0 && inside > 0)
                 {
-                    float whole = smoothstep(-1, 1.5, off) * saturate(inside * .8);
+                    float whole = max(smoothstep(-1, 1.5, off), _Card) * saturate(inside * .8);
                     if (whole > .001)
                     {
                         float3 paper = Old(float2(s, y) / 760 + .37);
@@ -104,15 +109,15 @@ Shader "Game/UI/Scroll"
                         // Browned, then black, then glowing where the fire is.
                         if (off < 170)
                         {
-                            float brown = exp(-max(off, 0) / 34) * saturate(hot * 1.6), black = smoothstep(17 + 16 * Noise(q * .05), 2, off) * saturate(hot * 2);
+                            float away = lerp(max(off, 0), abs(off), _Card), brown = exp(-away / 34) * saturate(hot * 1.6), black = smoothstep(17 + 16 * Noise(q * .05), 2, off) * saturate(hot * 2) * (1 - _Card);
                             c = lerp(c, c * float3(.45, .26, .13), brown); c = lerp(c, float3(.012, .008, .006), black);
-                            c += float3(1.0, .42, .12) * exp(-max(off, 0) / 90) * hot * .30 * (.8 + .2 * sin(time * 11 + 3 * sin(time * 7)));
+                            c += float3(1.0, .42, .12) * exp(-away / 90) * hot * .30 * (.8 + .2 * sin(time * 11 + 3 * sin(time * 7)));
                             c += Heat(exp(-pow((off - 2.5) / 2.6, 2)) * hot * (.55 + .6 * Noise(q * .06 + time * .9)));
                             c += Heat(smoothstep(.70, .86, Noise(q * .16 + float2(0, -time * .5))) * black * hot * .55);
                         }
                         colour = c * whole; alpha = lerp(alpha, 1, whole);
                     }
-                    if (off < 1.5 && _Hole.z > .02)
+                    if (off < 1.5 && _Hole.z > .02 && _Card < .5)
                     {
                         // Behind it: a dark that glows from below, smoke in it, and the one who shows how it is done.
                         float gone = 1 - whole; float2 d = q - _Hole.xy;

@@ -47,6 +47,9 @@ namespace Game
         private float _sinceLook;
 
         public bool NeverRests { get; set; }
+        /// <summary>Its wearer keeps still and it is looked at from near: it follows its physics slowly, so that nothing in it trembles.</summary>
+        public bool Calm { get; set; }
+        public System.Collections.Generic.IReadOnlyList<Transform> Knots => _knots;
         /// <summary>1 when its wearer sits: the skirt is spread over the folded legs, as <see cref="Lap"/> says, and needs no physics.</summary>
         public float Seated { get; set; }
         public Lap Lap { get; set; }
@@ -268,7 +271,7 @@ namespace Game
             if (!seen) { _asleep = true; return; } // nobody looks: no work
             Vector3 was = _cloth.Net.Now.c3.xyz, faced = _cloth.Net.Now.c0.xyz;
             if (_asleep) { _asleep = false; Wake(); return; }
-            if (Resting) return;
+            if (Resting) { if (Calm) Follow(0f); return; }
             if (Seated >= 1f) { Sit(); return; }
             if (Vector3.Distance(_carrier.position, was) > Leap * Mathf.Max(dt, .016f) || Vector3.Angle(_carrier.right, faced) > 70f) { PutOn(StepsToPutOn); return; } // moved to another place
             ReadBody();
@@ -293,7 +296,7 @@ namespace Game
             // Should a leg ever come out beside the cloth, it would stay there: put the skirt on anew.
             if ((_sinceLook += _cloth.Time) < LooksEvery) return;
             _sinceLook = 0f;
-            bool escaped = !_cloth.Lying && Seated <= 0f && Escaped() > 1;
+            bool escaped = !Calm && !_cloth.Lying && Seated <= 0f && Escaped() > 1;
             if (escaped && _escaped) PutOn(StepsToPutOn);
             _escaped = escaped;
         }
@@ -352,7 +355,32 @@ namespace Game
         {
             if (Seated > 0f) Spread(Seated >= 1f ? 1f : 1f - Mathf.Exp(-60f * Seated * Seated * Seated * Seated * seconds));
             if (Quilt != null) PressDown();
+            if (Calm) { Follow(1f - Mathf.Exp(-4f * seconds)); return; }
+            _follows = false;
             for (int i = 0; i < _knots.Length; i++) _knots[i].SetPositionAndRotation(_cloth.At[i], _cloth.Turn[i]);
+        }
+
+        private bool _follows;
+        private Vector3[] _keptAt;
+        private Quaternion[] _keptTurn;
+
+        /// <summary>From where the knots were, seen from the hips, a part of the way to where they should be. The Animator puts them back in every frame, so it is kept here.</summary>
+        private void Follow(float share)
+        {
+            _keptAt ??= new Vector3[_knots.Length];
+            _keptTurn ??= new Quaternion[_knots.Length];
+            if (!_follows) share = 1f;
+            _follows = true;
+            Quaternion hips = _hips.rotation, back = Quaternion.Inverse(hips);
+            for (int i = 0; i < _knots.Length; i++)
+            {
+                if (share > 0f)
+                {
+                    _keptAt[i] = Vector3.Lerp(_keptAt[i], _hips.InverseTransformPoint(_cloth.At[i]), share);
+                    _keptTurn[i] = Quaternion.Slerp(_keptTurn[i], back * (Quaternion)_cloth.Turn[i], share);
+                }
+                _knots[i].SetPositionAndRotation(_hips.TransformPoint(_keptAt[i]), hips * _keptTurn[i]);
+            }
         }
 
         private void PressDown()

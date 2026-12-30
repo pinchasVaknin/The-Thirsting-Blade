@@ -6,7 +6,7 @@ namespace Game
     public sealed class BagMat : MonoBehaviour
     {
         /// <summary>Metres: along the way it is rolled, and across.</summary>
-        public const float Long = 1.12f, Deep = .56f, Thick = .006f, Core = .012f;
+        public const float Long = 1.30f, Deep = .56f, Thick = .006f, Core = .012f;
         private const int Along = 130, Across = 7;
         private const float Hem = .030f;
 
@@ -69,6 +69,26 @@ namespace Game
 
         /// <summary>The height of the land below that place, against where it begins.</summary>
         public float Land(float along) => _land[Mathf.Clamp(Mathf.RoundToInt(along / Long * (Along - 1)), 0, Along - 1) * Across + Across / 2];
+
+        private float At(float along, float across)
+        {
+            int z = 0;
+            for (int i = 1; i < Across; i++) if (Mathf.Abs(Row(i) - Deep * .5f - across) < Mathf.Abs(Row(z) - Deep * .5f - across)) z = i;
+            return _land[Mathf.Clamp(Mathf.RoundToInt(along / Long * (Along - 1)), 0, Along - 1) * Across + z];
+        }
+
+        /// <summary>How something lies on the mat where the land below it slopes: turned with it, and on the highest place, never into it.</summary>
+        /// <param name="along">Its middle, from where the mat begins, and across from the middle of the mat.</param>
+        public float Under(float along, float across, Vector2 size, out Quaternion turned)
+        {
+            float w = size.x * .5f, d = size.y * .5f;
+            float right = (At(along + w, across - d) + At(along + w, across) + At(along + w, across + d)) / 3f, left = (At(along - w, across - d) + At(along - w, across) + At(along - w, across + d)) / 3f;
+            float far = (At(along - w, across + d) + At(along, across + d) + At(along + w, across + d)) / 3f, near = (At(along - w, across - d) + At(along, across - d) + At(along + w, across - d)) / 3f;
+            float x = (right - left) / size.x, z = (far - near) / size.y, high = float.MinValue;
+            for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) high = Mathf.Max(high, At(along + w * i * .5f, across + d * j * .5f) - x * w * i * .5f - z * d * j * .5f);
+            turned = Quaternion.FromToRotation(Vector3.up, new Vector3(-x, 1f, -z));
+            return high;
+        }
 
         /// <param name="flat">How much of it lies flat, 0..1; at 0 it is a roll that may be anywhere.</param>
         /// <param name="lies">0 in his hand, 1 on the ground.</param>

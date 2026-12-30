@@ -9,7 +9,10 @@ namespace Game
     public static class BagPosture
     {
         /// <summary>Where the mat begins, at his left; where the bag stands on it; and the scroll and the arrows.</summary>
-        public static readonly Vector3 Begins = new Vector3(-.40f, 0f, .55f), Stands = new Vector3(-.14f, 0f, .51f), ScrollLies = new Vector3(.38f, 0f, .68f), ArrowsLie = new Vector3(.42f, 0f, .46f);
+        public static readonly Vector3 Begins = new Vector3(-.40f, 0f, .55f), Stands = new Vector3(-.14f, 0f, .51f), ScrollLies = BagPlaces.Of(Core.Belongs.Scroll).At, ArrowsLie = BagPlaces.Of(Core.Belongs.Arrows).At + new Vector3(0f, 0f, -Held);
+
+        /// <summary>He holds the arrows so far behind their middle: nearer to him.</summary>
+        public const float Held = .315f;
 
         /// <summary>Where a hand rests at the edge of the open cloth, from the middle of the bag; the right one there mirrored.</summary>
         public static readonly Vector3 Rests = new Vector3(-.23f, .05f, -.15f);
@@ -39,9 +42,17 @@ namespace Game
             return Vector3.Lerp(Goes(back, before, comes, .05f) + Vector3.right * (.30f * Mathf.Sin(Mathf.PI * comes)), Begins + Vector3.up * ground, lays);
         }
 
-        /// <summary>The scroll comes out of the bag, the arrows from his side.</summary>
-        public static Vector3 Scroll(float laid, float ground) => Goes(Stands + Vector3.up * (ground + BagModel.Floor), ScrollLies + Vector3.up * (ground + .010f), Rises(laid, Unpacking.Takes, Unpacking.AllOut), .13f);
-        public static Vector3 Arrows(float laid, float ground) => Goes(new Vector3(.24f, .55f, .04f), ArrowsLie + Vector3.up * (ground + .012f), Rises(laid, Unpacking.Takes, Unpacking.AllOut), .06f);
+        /// <summary>How far the left hand has carried what it took out of the bag, 0..1. In the middle of the way it lets the sandal down.</summary>
+        public static float Carried(float laid) => Rises(laid, Unpacking.Takes, Unpacking.AllOut);
+
+        /// <summary>The scroll comes out of the bag, in a bow over the place of the sandal, the arrows from his side.</summary>
+        public static Vector3 Scroll(float laid, float ground)
+        {
+            float t = Carried(laid);
+            Vector3 from = Stands + Vector3.up * (ground + BagModel.Floor), to = ScrollLies + Vector3.up * (ground + .010f), by = BagPlaces.Of(Core.Belongs.Sandal).At * 2f - (Stands + ScrollLies) * .5f + Vector3.up * ground;
+            return Vector3.Lerp(Vector3.Lerp(from, by, t), Vector3.Lerp(by, to, t), t) + Vector3.up * (.11f * Mathf.Sin(Mathf.PI * t));
+        }
+        public static Vector3 Arrows(float laid, float ground) => Goes(new Vector3(.36f, .38f, .12f), ArrowsLie + Vector3.up * (ground + .012f), Rises(laid, Unpacking.Takes, Unpacking.AllOut), .06f);
 
         /// <param name="ground">How high the ground lies before him.</param>
         /// <param name="scale">Metres for him are so many of ours.</param>
@@ -72,10 +83,18 @@ namespace Game
             float far = Mathf.Max(left.z, right.z), deepest = Mathf.Min(left.y, right.y);
             // Thumb and fingers have hold of the cloth.
             float holds = Rises(laid, Unpacking.Stands, Unpacking.Knot) * (1f - Rises(laid, Unpacking.Wide, Unpacking.Takes));
-            float bends = low * Mathf.Clamp01(.55f + (far - .50f) * 1.6f + (.12f - deepest) * 1.8f + .45f * holds + .35f * rests);
+            float bends = low * Mathf.Clamp01(.55f + (far - .50f) * 1.6f + (.12f - deepest) * 1.8f + .45f * holds + .45f * Rises(laid, Unpacking.Takes, Unpacking.AllOut - .02f) * (1f - rests) - .30f * rests); // all is open: he sits up and looks down on it
             float turns = low * Mathf.Clamp((left.x + right.x) * .5f, -.4f, .4f);
             // The corner that lies away from him, and the one far at his left: he leans over the cloth, the shoulder of that hand ahead.
             float over = low * Mathf.SmoothStep(0f, 1f, Mathf.Max(Mathf.InverseLerp(.60f, .84f, left.z), Mathf.InverseLerp(.22f, .48f, -left.x) * .9f)) * holds, apart = Mathf.Clamp((left.z - right.z) * 1.6f, -1f, 1f) * holds;
+            // He sits low on his heels and keeps his back: the picture is what his eyes see, and with his head over the bag one would look at it from its other side.
+            float lower = Mathf.Clamp01(-ground * 14f); // only where the ground lies lower he must go down to it
+            bends *= .42f + .25f * lower;
+            over *= .58f + .32f * lower;
+            p.Hips.y -= .18f * low * (1f - .45f * rests);
+            p.LeftFoot = Posture.Limb.Lerp(p.LeftFoot, Posture.Foot(-.12f, .18f, -.44f, new Vector3(-.22f, 0f, 1f), 100f, -6f), low);
+            p.RightFoot = Posture.Limb.Lerp(p.RightFoot, Posture.Foot(.12f, .18f, -.44f, new Vector3(.22f, 0f, 1f), 100f, 6f), low);
+            p.ChestPitch -= 16f * rests;
             p.HipsPitch += 30f * bends + 24f * over;
             p.ChestPitch += 50f * bends;
             p.ChestYaw += 64f * turns + 26f * low * apart;
@@ -89,8 +108,8 @@ namespace Game
             p.HeadPitch += 13f * near;
             Limb(ref p.LeftHand, new Vector3(-.17f, .50f, -.10f), new Vector3(-.9f, .1f, -.6f), 20f, takes * (1f - away));
             Limb(ref p.RightHand, new Vector3(.17f, .50f, -.10f), new Vector3(.9f, .1f, -.6f), -20f, takes * (1f - away));
-            p.LeftHand = Posture.Limb.Lerp(p.LeftHand, Held(left, new Vector3(-.02f, .105f, -.085f), Vector3.Lerp(new Vector3(-.075f, .08f, -.03f), new Vector3(-.01f, .105f, -.03f), Mathf.InverseLerp(.24f, .48f, -left.x)), holds, new Vector3(-Elbow.x, Elbow.y, Elbow.z)), away);
-            p.RightHand = Posture.Limb.Lerp(p.RightHand, Held(right, new Vector3(.02f, .105f, -.085f), Vector3.Lerp(new Vector3(.10f, .07f, -.015f), new Vector3(.07f, .10f, -.015f), Mathf.InverseLerp(0f, .2f, right.x)) + new Vector3(.015f, -.045f, 0f) * Mathf.Min(near, 1f), holds, Elbow), away);
+            p.LeftHand = Posture.Limb.Lerp(p.LeftHand, Holding(left, new Vector3(-.02f, .105f, -.085f), Vector3.Lerp(new Vector3(-.075f, .08f, -.03f), new Vector3(-.01f, .105f, -.03f), Mathf.InverseLerp(.24f, .48f, -left.x)), holds, new Vector3(-Elbow.x, Elbow.y, Elbow.z)), away);
+            p.RightHand = Posture.Limb.Lerp(p.RightHand, Holding(right, new Vector3(.02f, .105f, -.085f), Vector3.Lerp(new Vector3(.10f, .07f, -.015f), new Vector3(.07f, .10f, -.015f), Mathf.InverseLerp(0f, .2f, right.x)) + new Vector3(.015f, -.045f, 0f) * Mathf.Min(near, 1f), holds, Elbow), away);
             p.LeftCurl = Mathf.Lerp(.62f, .42f, rests);
             p.RightCurl = Mathf.Lerp(.62f, .34f, rests);
             return Posture.Lerp(Posture.Upright, p, Rises(laid, 0f, Unpacking.Down));
@@ -99,7 +118,7 @@ namespace Game
         private static void Limb(ref Posture.Limb limb, Vector3 at, Vector3 elbow, float palm, float share) => limb = Posture.Limb.Lerp(limb, Posture.Hand(at.x, at.y, at.z, elbow, palm), share);
 
         /// <summary>The wrist of a hand at that place, coming from above: with the whole fist, or with thumb and finger only, as one holds cloth.</summary>
-        private static Posture.Limb Held(Vector3 at, Vector3 fist, Vector3 pinch, float holds, Vector3 elbow)
+        private static Posture.Limb Holding(Vector3 at, Vector3 fist, Vector3 pinch, float holds, Vector3 elbow)
         {
             at += Vector3.Lerp(fist, pinch, holds);
             return Posture.Hand(at.x, at.y, at.z, elbow);

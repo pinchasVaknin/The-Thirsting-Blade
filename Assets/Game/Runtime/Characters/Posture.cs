@@ -57,7 +57,7 @@ namespace Game
             return p;
         }
 
-        private static Limb Foot(float x, float y, float z, Vector3 knee, float pitch, float yaw = 0f, float roll = 0f) => new Limb { At = new Vector3(x, y, z), Bend = knee, Turn = Quaternion.Euler(pitch, yaw, roll) };
+        internal static Limb Foot(float x, float y, float z, Vector3 knee, float pitch, float yaw = 0f, float roll = 0f) => new Limb { At = new Vector3(x, y, z), Bend = knee, Turn = Quaternion.Euler(pitch, yaw, roll) };
         internal static Limb Hand(float x, float y, float z, Vector3 elbow, float palm = 0f) => new Limb { At = new Vector3(x, y, z), Bend = elbow, Turn = Quaternion.identity, Palm = palm };
 
         /// <summary>Seiza: on the knees, the seat on the heels, hands on the thighs.</summary>

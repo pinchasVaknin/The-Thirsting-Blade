@@ -20,12 +20,14 @@ In this order. Several at a time, one build, one check at the end; what does not
 - [ ] It does not look like water ("horrible"). Real: reflections, one sees through it to the bed, movement, foam at stones and banks. In the manner of the beautiful words the user wrote at the beginning: read them again first (`Docs/Story.md`, the first messages).
 
 ## 4. The bag (inventory)
-- [ ] Seen from Ren's own eyes, as he looks down at it; not from the other side.
-- [ ] First a list of everything that can be carried in the whole game, now and later: money, arrows, comb, child's sandal, map, scroll, old knife, the hunter's knife, pelts of wolf, pelts of bear, fangs, meat. Each has its own place and its own most that is shown.
-- [ ] Laid out as if it were full of all of it, so that it is tidy with little and with much. Now the arrows lie askew on the mat and half inside the bag.
-- [ ] A mouse pointer while it is open. What it points at lights up and tells: its name, how many, what it is for.
-- [ ] One is seen as one, two as two, up to the most: pelts 5 of a kind, fangs 3. Above it the pile stays and only the number tells (12 pelts: five are seen, "12" is written). Never 300 drawn, it would weigh on the game.
-- [ ] The child's sandal in it while Ren has it. The user never saw it: he has it only when Daikichi was killed and the sandal taken, until Gohei gets it. The game must tell when it is taken.
+- [x] Seen from Ren's own eyes, as he looks down at it; not from the other side.
+- [x] First a list of everything that can be carried in the whole game, now and later: money, arrows, comb, child's sandal, map, scroll, old knife, the hunter's knife, pelts of wolf, pelts of bear, fangs, meat. Each has its own place and its own most that is shown.
+- [x] Laid out as if it were full of all of it, so that it is tidy with little and with much. Now the arrows lie askew on the mat and half inside the bag.
+- [x] A mouse pointer while it is open. What it points at lights up and tells: its name, how many, what it is for.
+- [x] One is seen as one, two as two, up to the most: pelts 5 of a kind, fangs 3. Above it the pile stays and only the number tells (12 pelts: five are seen, "12" is written). Never 300 drawn, it would weigh on the game.
+- [x] The child's sandal in it while Ren has it. The user never saw it: he has it only when Daikichi was killed and the sandal taken, until Gohei gets it. The game must tell when it is taken.
+- [ ] Pelts, fangs, meat and both knives have their place and are drawn, but nothing in the game gives them yet: that is part 5.
+- [ ] The sandal lies there when Ren has it; that it is told when he takes it was only read in the code (`Find.Sandal`), not looked at again.
 
 ## 5. Skinning
 - [ ] An old knife early, before the wolves (in the ruined house or so): pelts taken with it are poor.
