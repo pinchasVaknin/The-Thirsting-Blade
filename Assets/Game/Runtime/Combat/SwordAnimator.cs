@@ -383,8 +383,8 @@ namespace Game
             if (_drawn < SwordDraw.Free) { _motion.Track(_draw.Inside(_drawn), dt); _pose = _motion.Value; return; }
 
             // Guards and rest follow a hand that may be anywhere next; cuts and blows are paths of their own.
-            bool follows = fighter.State == CombatState.Guard || fighter.State == CombatState.Idle || fighter.State == CombatState.Dodge;
-            float stiffness = fighter.State == CombatState.Guard ? Mathf.Lerp(13f, 30f, fighter.StateTime / .3f) : Beholds ? 3.2f : follows ? 10f : 24f;
+            bool follows = fighter.State == CombatState.Guard || fighter.State == CombatState.Idle || fighter.State == CombatState.Dodge || fighter.State == CombatState.Load && fighter.StateTime > Charging.Raised;
+            float stiffness = fighter.State == CombatState.Guard ? Mathf.Lerp(13f, 30f, fighter.StateTime / .3f) : Beholds ? 3.2f : fighter.State == CombatState.Load ? 20f : follows ? 10f : 24f;
             _low = fighter.State == CombatState.Guard && SwordPoses.Sweeps(fighter.Line) > 0f ? _low + dt : 0f;
             _met += dt;
             SwordPose goal = DrawsInto ?? Evaluate(fighter);
@@ -404,6 +404,13 @@ namespace Game
                     _strikeReached = 0f;
                     // The last moment coils a little further back: the tell the opponent reads, and the weight behind the cut.
                     return SwordPoses.Windup(_from, fighter.Line, Mathf.SmoothStep(0f, 1f, p * 1.1f) + .06f * Mathf.SmoothStep(0f, 1f, p * 2.5f - 1.5f));
+                case CombatState.Load:
+                    // Drawn back as for any cut, then further, and it wants to be off.
+                    _strikeReached = 0f;
+                    float hot = Charging.Heat(fighter.StateTime);
+                    SwordPose back = SwordPoses.Windup(_from, fighter.Line, Mathf.SmoothStep(0f, 1f, fighter.StateTime / Charging.Raised) + .06f * hot);
+                    back.Guard += new Vector3(Mathf.Sin(fighter.StateTime * 57f), Mathf.Sin(fighter.StateTime * 43f), 0f) * (.0022f * hot * hot);
+                    return back;
                 case CombatState.Strike:
                     _strikeReached = p;
                     return SwordPoses.Cut(fighter.Line, p);

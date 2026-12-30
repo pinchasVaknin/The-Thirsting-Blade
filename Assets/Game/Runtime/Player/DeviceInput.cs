@@ -36,6 +36,7 @@ namespace Game
                 intent.Look = mouse.delta.ReadValue() * (MouseScale * Saved.Mouse);
                 intent.Grip = mouse.leftButton.isPressed;
                 intent.Feint = mouse.rightButton.wasPressedThisFrame;
+                intent.HoldsBack = mouse.rightButton.isPressed;
                 intent.Thrust |= mouse.middleButton.wasPressedThisFrame;
                 intent.Skip |= mouse.leftButton.wasPressedThisFrame;
             }
@@ -47,6 +48,7 @@ namespace Game
                 intent.Grip |= pad.rightShoulder.isPressed;
                 intent.Thrust |= pad.rightTrigger.wasPressedThisFrame;
                 intent.Feint |= pad.leftShoulder.wasPressedThisFrame;
+                intent.HoldsBack |= pad.leftShoulder.isPressed;
                 intent.Dodge |= pad.buttonEast.wasPressedThisFrame;
                 intent.Kick |= pad.rightStickButton.wasPressedThisFrame;
                 intent.ToggleSword |= pad.buttonNorth.wasPressedThisFrame;

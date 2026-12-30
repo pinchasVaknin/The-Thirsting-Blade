@@ -72,12 +72,48 @@ namespace Game.Core
         /// <summary>True while the blade can still land; a strike lands at most once.</summary>
         public bool BladeIsLive => State == CombatState.Strike && !_strikeSpent;
 
+        /// <summary>His sword can do it (<see cref="Charging"/>).</summary>
+        public bool MayLoad { get; set; }
+        /// <summary>The steel is hot: what is let go now burns.</summary>
+        public bool IsLoaded => State == CombatState.Load && StateTime >= Charging.Full;
+        /// <summary>The cut on its way, or just over, is a burning one.</summary>
+        public bool Burns { get; private set; }
+
+        /// <summary>Holds a cut back, out of a guard or a cut that has not fallen yet.</summary>
+        public bool HoldBack(BladeLine line)
+        {
+            if (!MayLoad || Stamina.Current < Charging.Costs || !CanAct && !(State == CombatState.Windup && Progress <= .85f)) return false;
+            Line = line.IsThrust ? BladeLine.Right : line;
+            _bufferedStrike = null;
+            Enter(CombatState.Load, 0f);
+            return true;
+        }
+
+        /// <summary>Turns the cut that is held back to another side.</summary>
+        public void Aim(BladeLine line) { if (State == CombatState.Load && !line.IsThrust) Line = line; }
+
+        /// <summary>The hand opens: a burning cut if the steel is hot, or nothing.</summary>
+        public void LetGo()
+        {
+            if (State != CombatState.Load) return;
+            if (!IsLoaded || !TryStrike(Line)) Enter(CombatState.Idle, 0f);
+        }
+
+        public void DropLoad() { if (State == CombatState.Load) Enter(CombatState.Idle, 0f); }
+
         /// <param name="readiness">0..1, how well the blade was already placed for this cut.</param>
         public bool TryStrike(BladeLine line, float readiness = 0f)
         {
             if (CanFlowInto(line) && !Stamina.IsEmpty)
             {
                 Begin(line, true, readiness);
+                return true;
+            }
+            if (State == CombatState.Load && !Stamina.IsEmpty)
+            {
+                bool burns = IsLoaded && !line.IsThrust;
+                Begin(line, false, 1f);
+                if (burns) { Burns = true; Stamina.Drain(Charging.Costs - _weapon.StaminaCost); }
                 return true;
             }
             if (!CanAct)
@@ -99,6 +135,7 @@ namespace Game.Core
             Flow = flowing ? Math.Min(MaxFlow, Flow + 1) : 0;
             Stamina.Drain(flowing ? _weapon.FlowStaminaCost : _weapon.StaminaCost);
             Line = line;
+            Burns = false;
             _riposte = 0f;
             _strikeSpent = false;
             _bufferedStrike = null;
@@ -176,7 +213,7 @@ namespace Game.Core
         public StrikeContact MakeContact(BodyZone zone, bool fromFront)
         {
             float damage = Line.IsThrust ? _weapon.ThrustDamage : _weapon.Damage;
-            return new StrikeContact(Line, damage * (1f + Flow * FlowDamage), _weapon.GuardPressure * (1f + Flow * FlowPressure), zone, fromFront);
+            return new StrikeContact(Line, damage * (Burns ? Charging.Damage : 1f + Flow * FlowDamage), _weapon.GuardPressure * (Burns ? Charging.Pressure : 1f + Flow * FlowPressure), zone, fromFront, Burns);
         }
 
         /// <summary>Applies an opponent's blade to this fighter and says what happened.</summary>
@@ -219,7 +256,7 @@ namespace Game.Core
         /// <summary>Somebody was thrown against him: whatever he was about to do comes to nothing.</summary>
         public void Jostle()
         {
-            if (CanAct || State == CombatState.Windup || State == CombatState.Recovery) Shake(JostleBalance, JostleTime);
+            if (CanAct || State == CombatState.Windup || State == CombatState.Load || State == CombatState.Recovery) Shake(JostleBalance, JostleTime);
         }
 
         /// <summary>Too little life left to go on: dead, or beaten if he is one who gives up.</summary>
@@ -273,7 +310,13 @@ namespace Game.Core
             _riposte = Math.Max(0f, _riposte - deltaTime);
             Health.Tick(deltaTime);
             if (State != CombatState.Stagger) Balance.Tick(State == CombatState.Guard ? deltaTime * .8f : deltaTime);
-            if (State != CombatState.Guard) Stamina.Tick(deltaTime);
+            if (State == CombatState.Load)
+            {
+                // It cannot be carried about for ever.
+                if (IsLoaded) Stamina.Drain(Charging.Tires * deltaTime);
+                if (Stamina.IsEmpty) Enter(CombatState.Idle, 0f);
+            }
+            else if (State != CombatState.Guard) Stamina.Tick(deltaTime);
             else Stamina.Tick(deltaTime * .7f);
 
             if (_stateDuration > 0f && StateTime >= _stateDuration) LeaveTimedState();
@@ -303,7 +346,8 @@ namespace Game.Core
             bool covered = State == CombatState.Guard && contact.FromFront && BladeLines.Covers(Line, contact.Line);
             if (!covered)
             {
-                Health.Drain(contact.Damage * ZoneFactor(contact.Zone));
+                float wound = contact.Damage * ZoneFactor(contact.Zone);
+                Health.Drain(contact.Burning ? Charging.Wound(wound, Health.Current, Health.Max, _spec.YieldsBelow) : wound);
                 if (!GivesOut()) Shake(contact.GuardPressure * 1.2f, _spec.HitStagger);
                 return StrikeOutcome.Hit;
             }
@@ -315,7 +359,11 @@ namespace Game.Core
                 return StrikeOutcome.Parried;
             }
             Balance.Drain(contact.GuardPressure);
-            if (!Balance.IsEmpty) return StrikeOutcome.Blocked;
+            if (!Balance.IsEmpty)
+            {
+                if (contact.Burning) Stagger(Charging.Staggers);
+                return StrikeOutcome.Blocked;
+            }
             Shake(0f, _spec.OpenTime);
             return StrikeOutcome.GuardBroken;
         }
@@ -371,6 +419,7 @@ namespace Game.Core
 
         private void Enter(CombatState state, float duration)
         {
+            if (state != CombatState.Windup && state != CombatState.Strike && state != CombatState.Recovery) Burns = false;
             State = state;
             StateTime = 0f;
             _stateDuration = duration;

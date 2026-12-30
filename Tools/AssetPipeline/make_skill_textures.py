@@ -81,7 +81,7 @@ for n in range(4):
     shade = .56 + .34 * noise(6, 6, 60 + n) + .30 * smooth(40, 0, np.abs(rad - edge + 14))
     mark = np.clip(stroke(arc(512, 420, 108, 100, 190, 395, 60) + [(560, 540), (520, 580), (512, 650)], 52, 61, .05, .03) * 1.6, 0, 1); mark = np.maximum(mark, smooth(5, -5, np.hypot(X - 512, Y - 728) - 32)); s = Sheet(); s.wash(INK, blot * shade * (1 - mark * .94)); s.save(f"blot{n}")
 # The movements: where he is, is where red and green behind him make no difference.
-for name in ("cut", "thrust", "guard", "kick"):
+for name in ("cut", "thrust", "guard", "kick", "charge"):
     out = Image.new("RGBA", (1600, 1600))
     for i in range(25):
         r, g = (np.asarray(Image.open(f"{SRC}/film_{name}_{i:02}_{c}.png").convert("RGB")) / 255.0 for c in "rg")

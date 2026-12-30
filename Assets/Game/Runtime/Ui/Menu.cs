@@ -22,10 +22,10 @@ namespace Game
             "The blade guards wherever you hold it.\n" +
             "Hold the left button and sweep: a cut in that direction.\n" +
             "Quick click: a thrust.   Right button: pull back a cut.\n" +
+            "Right button kept down, once the sword is awake: a burning cut.\n" +
             "Q: a kick, to throw back whoever is too near.\n\n" +
             "With a horse: C   whistle for it.   On it: W   ahead   Shift   gallop   S   stop\n" +
-            "B   open the bag          K   the scroll of what you can do\n" +
-            "M   map          H   show or hide the help          Esc   pause";
+            "B   bag      K   scroll of skills      M   map      H   help      Esc   pause";
         private const int Most = 6;
         private const float Left = 150f, High = 58f;
 

@@ -126,7 +126,8 @@ namespace Game
 
         private void Cut(Fighter fighter, WeaponSpec weapon, float dt)
         {
-            float seconds = fighter.State == CombatState.Windup ? weapon.Windup * fighter.Progress
+            float seconds = fighter.State == CombatState.Load ? weapon.Windup * Mathf.Min(1f, fighter.StateTime / Charging.Raised)
+                : fighter.State == CombatState.Windup ? weapon.Windup * (fighter.Burns ? 1f : fighter.Progress)
                 : fighter.State == CombatState.Strike ? weapon.Windup + weapon.Strike * fighter.Progress
                 : weapon.Windup + weapon.Strike + weapon.Recovery * fighter.Progress;
             float frame = seconds * Rate;

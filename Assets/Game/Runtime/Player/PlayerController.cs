@@ -273,8 +273,9 @@ namespace Game
 
         private void HandleSword(in PlayerIntent intent, Fighter fighter)
         {
-            if (!MayDraw) { _self.SwordDrawn = false; fighter.LowerGuard(); return; }
-            _sinceDuel = KeepsSword || _self.Target != null || intent.Grip ? 0f : _sinceDuel + Time.deltaTime;
+            if (!MayDraw) { _self.SwordDrawn = false; fighter.LowerGuard(); fighter.DropLoad(); return; }
+            if (intent.Feint) _pulled = fighter.State == CombatState.Windup ? fighter.Line : (BladeLine?)null; // before the guard forgets it
+            _sinceDuel = KeepsSword || _self.Target != null || intent.Grip || fighter.State == CombatState.Load ? 0f : _sinceDuel + Time.deltaTime;
             if (intent.ToggleSword && _self.Target == null && fighter.CanAct) { _self.SwordDrawn = !_self.SwordDrawn; _sinceDuel = 0f; }
             if (_sinceDuel > SheatheDelay) _self.SwordDrawn = false;
 
@@ -285,12 +286,34 @@ namespace Game
             if (strike.HasValue && _self.Target == null) foreach (System.Func<bool> other in InsteadOfACut) if (other()) return;
 
             if (strike.HasValue) { _self.SwordDrawn = true; if (_self.BladeReady) fighter.TryStrike(strike.Value, readiness); }
+            HoldBack(intent, fighter);
             if (_self.Target == null || !_self.BladeReady) fighter.LowerGuard();
             else if (fighter.CanAct || intent.Feint) fighter.RaiseGuard(Hand.Held);
         }
 
+        private BladeLine? _pulled;
+        private float _held;
+
+        /// <summary>The button that pulls a cut back, kept down: the cut waits and the steel grows hot. The mouse turns it to another side; letting go, or a sweep, sends it off.</summary>
+        private void HoldBack(in PlayerIntent intent, Fighter fighter)
+        {
+            _held = intent.HoldsBack ? _held + Time.deltaTime : 0f;
+            if (fighter.State == CombatState.Load)
+            {
+                if (intent.Look.sqrMagnitude > .02f) fighter.Aim(fighter.Line.TurnedToward(Hand.Held, AimSpeed * Time.deltaTime));
+                if (!intent.HoldsBack || !_self.BladeReady) fighter.LetGo();
+                return;
+            }
+            if (_held < Charging.Holds || _spent || !_self.BladeReady) { _spent &= intent.HoldsBack; return; }
+            _spent = fighter.HoldBack(_pulled ?? Hand.Held); // once for each time it is pressed
+        }
+
+        private const float AimSpeed = 240f;
+        private bool _spent;
+
         private void HandleMovement(in PlayerIntent intent, Fighter fighter)
         {
+            if (intent.Dodge) fighter.DropLoad(); // his skin first
             Quaternion heading = Quaternion.Euler(0f, cameraRig.Yaw, 0f);
             CharacterDefinition body = _self.Definition;
             Vector3 toTarget = default;
@@ -322,6 +345,7 @@ namespace Game
                 case CombatState.Idle: return 1f;
                 case CombatState.Guard: return .9f;
                 case CombatState.Windup: return .5f;
+                case CombatState.Load: return .55f;
                 case CombatState.Recovery: return .3f;
                 default: return 0f;
             }

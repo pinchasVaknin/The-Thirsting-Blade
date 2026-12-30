@@ -44,3 +44,12 @@ for _ in range(150):
     d = rng.uniform(.002, .018); a = int(rng.uniform(0, n)); c = band(.05, *((1200, 7000) if rng.random() < .7 else (400, 2200))) * np.exp(-t(.05) / d) * rng.uniform(.1, 1) ** 2
     s[(a + np.arange(len(c))) % n] += c
 wav("paper_burns", s, .6)
+
+# Steel that grows hot: a deep roar that boils, hissing gas. It goes round without a seam.
+n = int(SR * 2.4); k = np.arange(n) / SR; turn = 2 * np.pi * k / 2.4
+s = .8 * band(2.4, 38, 150) * (1 + .5 * np.sin(turn * 7)) + .30 * band(2.4, 160, 620) * (1 + .7 * np.sin(turn * 17 + 2 * np.sin(turn * 3))) + .10 * band(2.4, 2600, 9000) * (1 + .4 * np.sin(turn * 4)) + .16 * np.sin(turn * 132) * (1 + .3 * np.sin(turn * 5))
+for _ in range(46):
+    a = int(rng.uniform(0, n)); d = rng.uniform(.03, .09); m = int(SR * d); p = rng.uniform(70, 190); b = np.sin(2 * np.pi * np.cumsum(np.linspace(p, p * 2.1, m)) / SR) * np.sin(np.pi * np.arange(m) / m) ** 2 * rng.uniform(.1, .5)
+    s[(a + np.arange(m)) % n] += b
+wav("steel_burns", s, .75)
+k = t(.9); wav("steel_hot", .9 * band(.9, 50, 190) * np.exp(-k * 5) + .5 * band(.9, 700, 5200) * np.exp(-k * 9) * np.clip(k / .01, 0, 1) + .35 * np.sin(2 * np.pi * (74 * k + 16 * np.exp(-k * 9))) * np.exp(-k * 4) + .12 * np.sin(2 * np.pi * 1180 * k) * np.exp(-k * 6), .85)

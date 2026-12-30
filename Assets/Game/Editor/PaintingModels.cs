@@ -92,7 +92,7 @@ namespace Game.EditorTools
             camera.targetTexture = film;
             float Eased(float from, float to, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, t));
             BladeLine falls = BladeLine.At(-52f), guards = BladeLine.At(-38f);
-            foreach (string name in new[] { "cut", "thrust", "guard", "kick" })
+            foreach (string name in new[] { "cut", "thrust", "guard", "kick", "charge" })
             {
                 GameObject person = Object.Instantiate(Paths.Load<GameObject>($"{Paths.Prefabs}/Player.prefab"));
                 var animator = person.GetComponentInChildren<Animator>();
@@ -114,6 +114,8 @@ namespace Game.EditorTools
                     {
                         "guard" => SwordPose.Blend(SwordPoses.Ready, SwordPoses.Guard(guards, 1f), Eased(.12f, .42f, t) * (1f - Eased(.78f, 1f, t))),
                         "kick" => SwordPoses.Ready,
+                        // Held back for a long time, and gone in a moment.
+                        "charge" => t < .62f ? SwordPoses.Windup(SwordPoses.Ready, BladeLine.At(-28f), Eased(0f, .24f, t) + .06f * Eased(.2f, .6f, t)) : t < .84f ? SwordPoses.Cut(BladeLine.At(-28f), Mathf.InverseLerp(.62f, .84f, t)) : SwordPose.Blend(SwordPoses.Cut(BladeLine.At(-28f), 1f), SwordPoses.Ready, Eased(.86f, 1f, t)),
                         _ => t < .34f ? SwordPose.Blend(SwordPoses.Ready, SwordPoses.Cut(line, 0f), Eased(0f, .32f, t)) : t < .72f ? SwordPoses.Cut(line, Mathf.InverseLerp(.34f, .72f, t)) : SwordPose.Blend(SwordPoses.Cut(line, 1f), SwordPoses.Ready, Eased(.76f, 1f, t))
                     };
                     if (name == "kick")

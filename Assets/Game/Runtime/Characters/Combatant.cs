@@ -87,7 +87,7 @@ namespace Game
             // The victim is thrown along the cut, not simply backwards; stopped steel throws the striker back.
             Vector3 back = toStriker.normalized;
             Vector3 along = Fighter.Line.IsThrust ? Vector3.zero : -transform.right * Mathf.Sin(Fighter.Line.Angle * Mathf.Deg2Rad);
-            Vector3 thrown = (along * .9f - back).normalized * PushOf(outcome);
+            Vector3 thrown = (along * .9f - back).normalized * (PushOf(outcome) * (Fighter.Burns ? 1.5f : 1f));
             victim.Motor.Push(thrown);
             victim.Jolted?.Invoke(thrown);
             if (PushOf(outcome) >= 1.8f) victim.ThrownAgainstComrades(thrown);

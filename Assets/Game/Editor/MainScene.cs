@@ -113,6 +113,8 @@ namespace Game.EditorTools
             Paths.Wire(three, ("player", player.GetComponent<PlayerController>()), ("session", session), ("talk", talk), ("hud", hud), ("bow", Props.Load("BowAndQuiver")), ("ropeTurn", Props.Load("RopeTurn")), ("ropeKnot", Props.Load("RopeKnot")),
                 ("men", new Object[] { Props.Load("CampCook"), Props.Load("CampGuard"), Props.Load("CampArcher") }), ("coins", new[] { 9, 13, 16 }), ("atOnce", true), ("arrows", 6), ("ties", "E  Tie him to the watch post"), ("pulls", PrefabSetup.Sound("wood_creak")), ("drip", PrefabSetup.Sound("drip")), ("bloodRises", PrefabSetup.Sound("blood_rises")), ("heartbeat", PrefabSetup.Sound("heartbeat")),
                 ("crack", ArtSetup.Material("crack")), ("wetBlood", ArtSetup.Material("wet_blood")));
+            Paths.Wire(systems.AddComponent<SwordCharge>(), ("player", player.GetComponent<PlayerController>()), ("smoke", ArtSetup.Material("smoke")), ("sparks", ArtSetup.Material("sparks")), ("burns", PrefabSetup.Sound("steel_burns")), ("isHot", PrefabSetup.Sound("steel_hot")));
+            Paths.Wire(systems.AddComponent<ChargeWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("ambush", ambush));
             var camp = systems.AddComponent<BanditCamp>();
             Paths.Wire(camp, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("men", three), ("knocks", PrefabSetup.Sound("wood_knock")));
             Paths.Wire(systems.AddComponent<CampWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("camp", camp));
@@ -123,7 +125,7 @@ namespace Game.EditorTools
             Paths.Wire(systems.AddComponent<SandalWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("meeting", meeting), ("homecoming", homecoming));
             var scroll = new GameObject("Scroll").AddComponent<ScrollView>();
             Paths.Wire(scroll, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("look", ArtSetup.Material("scroll_sheet")), ("rustles", PrefabSetup.Sound("cloth_winds")), ("burns", PrefabSetup.Sound("paper_burns")),
-                ("films", new[] { "cut", "thrust", "guard", "kick" }.Select(n => (Object)Paths.Load<Texture2D>($"{Paths.Textures}/film_{n}.png")).ToArray()),
+                ("films", new[] { "cut", "thrust", "guard", "kick", "charge" }.Select(n => (Object)Paths.Load<Texture2D>($"{Paths.Textures}/film_{n}.png")).ToArray()),
                 ("pictures", new[] { "cut", "thrust", "guard", "kick", "charge", "bow", "hunter", "turn", "blot0", "blot1", "blot2", "blot3" }.Select(n => (Object)Paths.Load<Sprite>($"{Paths.Textures}/skill_{n}.png")).ToArray()));
             var bag = new GameObject("Bag").AddComponent<BagView>();
             Paths.Wire(bag, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("cameraRig", rig), ("talk", talk), ("meeting", meeting), ("scroll", scroll), ("bag", Props.Load("Bag")), ("straw", ArtSetup.Material("bag_mat")), ("hem", ArtSetup.Material("bag_strap")),

@@ -49,8 +49,10 @@ namespace Game
                 case StrikeOutcome.Hit:
                     Emit(blood, point, away, 16);
                     Play(hit, point, 1f);
-                    GameTime.HitStop(.06f);
-                    cameraRig.Kick(.45f);
+                    bool burns = striker.Fighter.Burns;
+                    if (burns) { Emit(blood, point, away, 24); GameTime.SlowMotion(.4f, .55f); }
+                    GameTime.HitStop(burns ? .12f : .06f);
+                    cameraRig.Kick(burns ? .7f : .45f);
                     break;
                 case StrikeOutcome.Decisive:
                     Emit(blood, point, away, 44);
@@ -79,10 +81,10 @@ namespace Game
                     break;
                 case StrikeOutcome.Blocked:
                 case StrikeOutcome.GuardBroken:
-                    Emit(sparks, point, away, 18);
+                    Emit(sparks, point, away, striker.Fighter.Burns ? 52 : 18);
                     Play(clashes[Random.Range(0, clashes.Length)], point, .8f);
-                    GameTime.HitStop(.04f);
-                    cameraRig.Kick(outcome == StrikeOutcome.Blocked ? .25f : .5f);
+                    GameTime.HitStop(striker.Fighter.Burns ? .1f : .04f);
+                    cameraRig.Kick(outcome == StrikeOutcome.Blocked && !striker.Fighter.Burns ? .25f : .5f);
                     break;
             }
             if (victim.Fighter.IsDead) GameTime.SlowMotion(.3f, 1.1f);

@@ -84,7 +84,7 @@ namespace Game
                 }
                 float each = (Time.realtimeSinceStartup - since) * 1000f / (Time.frameCount - began);
                 if (AsPlayed) Check(each < 17.5f, $"{each:0.0} ms for each frame of the fire");
-                Check(scroll.ShowsHim == (scroll.Looks.State == Skilled.Has), $"{name}: he {(scroll.ShowsHim ? "is seen behind it" : "is not seen")}");
+                Check(scroll.ShowsHim == ScrollView.Can(scroll.Looks), $"{name}: he {(scroll.ShowsHim ? "is seen behind it" : "is not seen")}");
             }
             Check(GameTime.Paused && bag.IsOpen, "the world waits meanwhile");
             scroll.Close();

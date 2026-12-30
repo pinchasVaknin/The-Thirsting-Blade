@@ -16,7 +16,7 @@ namespace Game
 
         [SerializeField] private Material material;
 
-        private static readonly Color Steel = new Color(.80f, .87f, 1f);
+        private static readonly Color Steel = new Color(.80f, .87f, 1f), Lava = new Color(1f, .07f, .015f);
 
         private readonly Vector3[] _base = new Vector3[Samples], _tip = new Vector3[Samples];
         private readonly float[] _born = new float[Samples];
@@ -92,7 +92,8 @@ namespace Game
 
         private void Draw()
         {
-            Color color = Steel;
+            bool burns = _combatant.Fighter.Burns;
+            Color color = burns ? Lava : Steel;
             int rows = (_count - 1) * Smooth + 1;
             for (int r = 0; r < Rows; r++)
             {
@@ -106,7 +107,7 @@ namespace Game
                 _vertices[r * 2 + 1] = tip;
                 color.a = 0f;
                 _colors[r * 2] = color;
-                color.a = fresh * .22f;
+                color.a = fresh * (burns ? .5f : .22f);
                 _colors[r * 2 + 1] = color;
             }
             _mesh.vertices = _vertices;

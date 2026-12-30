@@ -163,7 +163,7 @@ namespace Game.Core
 
         /// <summary>The other one cannot answer right now. Alone with him that is read from his cuts; among several it is mostly his back.</summary>
         private static bool Tempts(Fighter opponent, in DuelSight sight) =>
-            !sight.Faced || opponent.Stamina.Fraction < .2f || sight.Room < float.MaxValue && (opponent.State == CombatState.Recovery || opponent.State == CombatState.Stagger);
+            !sight.Faced || opponent.Stamina.Fraction < .2f || opponent.State == CombatState.Load || sight.Room < float.MaxValue && (opponent.State == CombatState.Recovery || opponent.State == CombatState.Stagger);
 
         /// <summary>Between blows the blade is never still: it loads the coming cut, or covers the side the opponent threatens.</summary>
         private void Shadow(float deltaTime, Fighter self, Fighter opponent)

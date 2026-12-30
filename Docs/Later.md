@@ -10,6 +10,8 @@ Ideas of the user that are wanted but not yet planned. Nothing here is built. As
 - **The hunter dies:** what he could have taught is lost for good. That is the better bow, and the craft of taking an animal apart:
   cleaner skins of a higher quality, drawing the fangs of wolves, and the like.
 - **The hunter is saved:** he remembers it. When Ren comes back to him later with money, he teaches him.
+- **He also gives Ren his knife** (asked for 2026-12-30): once saved, the hunter hands over his own knife. It is the Tripo model the user is bringing, so it is to be made well:
+  Ren uses it himself from then on, to skin and to cut up animals. It lies in the bag like the rest. Without the hunter there is no knife.
 - Belongs together with: money (stage 4), wolves (stage 6), shooting with the bow.
 - Still needed: a model of a bear with a skeleton and movements, the hunter as a person, what skins and fangs are good for.
 
@@ -30,6 +32,6 @@ The bag and the scroll of skills are built (2026-12-30); what they are to hold i
 - **Taking an animal apart:** better skins, a little more meat, fangs. Belongs to the hunter and the bear.
 - **Turning cut** (later): cuts everybody around him; two who surround him are both struck from the same side.
 - The hunter teaches one or more of them. (ours) The bow and the animals from him, the charged cut from the sword itself.
-- (ours) The right button pressed shortly pulls a cut back today; kept down it would load.
+- The burning cut is built (2026-12-30), waits for judgement.
 - Ren cannot shoot with the bow yet; that comes first.
 - With the sandal still open: Daikichi's fingers go through it while he mends it (seen by the user, wants it fixed).

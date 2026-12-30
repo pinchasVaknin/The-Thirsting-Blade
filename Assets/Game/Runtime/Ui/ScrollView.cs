@@ -40,6 +40,8 @@ namespace Game
         private int _givesBack, _at, _lit = -1;
 
         public bool IsOpen => _open;
+        /// <summary>He can do it: from the beginning, or because it was shown to him.</summary>
+        public static bool Can(Skill one) => one.State == Skilled.Has || one.Picture == "charge" && Saved.Burns;
         public Skill Looks => Skill.All[_at];
         /// <summary>He is seen behind the paper.</summary>
         public bool ShowsHim => _lit >= 0 && _burnt >= 1f;
@@ -120,7 +122,7 @@ namespace Game
             skill = Mathf.Clamp(skill, 0, Skill.All.Count - 1);
             if (skill != _at && _open) _rustle.PlayOneShot(rustles, .16f * Saved.Sound);
             _at = skill;
-            _below.text = (Looks.State == Skilled.Has ? "E   wake it" : "") + (Looks.State == Skilled.Has ? "          " : "") + "A  D   further along          K   roll it up";
+            _below.text = (Can(Looks) ? "E   wake it" : "") + (Can(Looks) ? "          " : "") + "A  D   further along          K   roll it up";
         }
 
         /// <summary>The paper takes fire at what he looks at.</summary>
@@ -139,7 +141,7 @@ namespace Game
         private void Burn(float step)
         {
             // Whoever looks elsewhere lets it heal; so does what nobody has shown him yet.
-            bool has = _lit >= 0 && Skill.All[_lit].State == Skilled.Has, goes = _lit == _at && _open && (has || _since < .75f);
+            bool has = _lit >= 0 && Can(Skill.All[_lit]), goes = _lit == _at && _open && (has || _since < .75f);
             _since += step;
             _burnt = Mathf.MoveTowards(_burnt, goes ? has ? 1f : .13f : 0f, step / (goes ? has ? Burns : 5f : .7f));
             _heat = Mathf.MoveTowards(_heat, goes ? has ? Mathf.Lerp(1f, .62f, Mathf.InverseLerp(Burns, Burns + 1f, _since)) : .75f : 0f, step * (goes ? 3f : 1.3f));
@@ -192,7 +194,7 @@ namespace Game
             for (int i = 0; i < Skill.All.Count; i++)
             {
                 Skill one = Skill.All[i];
-                float x = _places[i] - _long * .5f, strong = one.State == Skilled.Has ? 1f : one.State == Skilled.MayLearn ? .50f : .65f;
+                float x = _places[i] - _long * .5f, strong = Can(one) ? 1f : one.State == Skilled.MayLearn ? .50f : .65f;
                 if (i == 0 || one.Part != Skill.All[i - 1].Part)
                 {
                     float at = x - Column * .5f - Heading * .5f;

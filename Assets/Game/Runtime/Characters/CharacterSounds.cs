@@ -43,7 +43,7 @@ namespace Game
             if (state == CombatState.Kick) { _source.pitch = .72f; _source.PlayOneShot(swings[0], .4f); return; }
             if (state != CombatState.Strike) return;
             // Each cut that flows sounds a step higher.
-            _source.pitch = 1f + .09f * _combatant.Fighter.Flow;
+            _source.pitch = _combatant.Fighter.Burns ? .7f : 1f + .09f * _combatant.Fighter.Flow;
             _source.PlayOneShot(swings[Random.Range(0, swings.Length)], .6f);
         }
     }

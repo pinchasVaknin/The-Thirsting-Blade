@@ -37,6 +37,23 @@ namespace Game
         public bool Sated => !Drinks || _time > Drinking.Beats + .45f;
         /// <summary>How many it has drunk.</summary>
         public int Drunk { get; private set; }
+        public SwordMark Mark => _mark;
+        /// <summary>The light that is left in the cracks at rest.</summary>
+        public float Ember => _ember;
+        private bool _sips;
+        /// <summary>So much faster it drinks from somebody who still stands.</summary>
+        private const float Sipping = 2.6f;
+
+        /// <summary>A burning cut has opened him: for a moment his blood goes to the sword, and the fight goes on.</summary>
+        public void Sip(Combatant from)
+        {
+            if (Drinks || !Awake_) return;
+            _from = from.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Chest);
+            (_time, _rises, _beats, _sips, _bleeding) = (Drinking.Rises - .15f, false, false, true, null);
+            (_blood.Thick, _blood.Mouth, _blood.Arch) = (1.6f, 0f, .12f);
+            _mark.Blood = _wet = 1f;
+        }
+
         private bool Awake_ => _mark.Grown > 0f;
 
         /// <param name="ember">The light that is left in the cracks at rest.</param>
@@ -90,13 +107,14 @@ namespace Game
             (_blood.Thick, _blood.Mouth, _blood.Arch) = (1f, 0f, 0f);
             (_mark.Blood, _mark.Drunk, _mark.Flow, _mark.Heat, _blood.Rate) = (0f, 0f, 0f, _ember, 0f);
             _from = null;
+            _sips = false;
             if (_keeps) _keeps = _player.KeepsSword = false;
         }
 
         private void LateUpdate()
         {
             if (!Drinks || GameTime.Paused) return;
-            _time += Time.deltaTime;
+            _time += Time.deltaTime * (_sips ? Sipping : 1f);
             _blood.Mouth = Mathf.MoveTowards(_blood.Mouth, InHim ? High : 0f, Time.deltaTime * .8f);
             if (InHim) _blood.Rate = 0f;
             if (_time > Drinking.Rises - .2f && !_rises) { _rises = true; _inside.PlayOneShot(_sounds.Rises, .6f * Saved.Sound); }
@@ -107,7 +125,7 @@ namespace Game
             _mark.Heat = _ember + Drinking.Glow(_time);
             if (_bleeding != null) _bleeding.Drunk = Drinking.Drained(_time);
             if (_time < Drinking.Length) return;
-            Drunk++;
+            if (!_sips) Drunk++;
             End();
             Next();
         }
