@@ -36,8 +36,25 @@ namespace Game
         protected override void Update()
         {
             base.Update();
+            if (AsPlayed) Paces();
             if (Self != null && hud.Speech.Length > 0 && hud.Speech != _heard) Say($"[{_heard = hud.Speech}]");
         }
+
+        private float _since, _worst;
+        private int _count;
+
+        /// <summary>What a frame takes, every five seconds, and where: a place that is dear, a film, or only a warm computer.</summary>
+        private void Paces()
+        {
+            float took = Time.unscaledDeltaTime * 1000f;
+            (_since, _worst, _count) = (_since + took, Mathf.Max(_worst, took), _count + 1);
+            if (_since < 5000f || Self == null) return;
+            FrameTimingManager.CaptureFrameTimings();
+            bool told = FrameTimingManager.GetLatestTimings(1, _timing) > 0;
+            Say($"{Time.unscaledTime:0} s: {_since / _count:0.0} ms, longest {_worst:0}, gpu {(told ? _timing[0].gpuFrameTime : 0):0.0}, main {(told ? _timing[0].cpuMainThreadFrameTime : 0):0.0}, {Vector3.Distance(Self.transform.position, At(0f, 0f)):0} m from the middle{(hud.Film ? ", film" : "")}");
+            (_since, _worst, _count) = (0f, 0f, 0);
+        }
+        private readonly FrameTiming[] _timing = new FrameTiming[1];
 
         protected override IEnumerator Watch()
         {
@@ -136,7 +153,7 @@ namespace Game
             yield return GoesTo(At(-4f, -4f), true, null, 15f, 1f);
             foreach (float ahead in new[] { 8f, 24f, 40f, 54f, 68f }) { (float x, float z) = CedarRoad.At(CedarRoad.Village.Along + ahead); yield return GoesTo(new Vector3(x, 0f, z), true, null, 12f, 1.5f); }
             Check(folk.Village.Mood == VillageMood.AtWork, "he is gone, and the day goes on");
-            yield return Pass(AsPlayed ? 1f : 14f);
+            yield return Pass(14f);
             Check(child.Spot.Called != "door", "the child is out again");
         }
 

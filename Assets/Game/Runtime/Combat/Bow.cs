@@ -155,6 +155,18 @@ namespace Game
             nocked.gameObject.SetActive(false);
         }
 
+        /// <summary>With a bag on his back the quiver goes with it, on the same bone, just before the end of the roll: hung on his hip it went 40 mm into it. Checked by "-movecheck -worn".</summary>
+        private static readonly Vector3 BeforeRoll = new Vector3(.235f, .93f, -.055f);
+        private Transform _bag;
+        private SwordAnimator _looked;
+
+        private void WithBag()
+        {
+            if (_looked == _body) return;
+            (_looked, _bag) = (_body, null);
+            foreach (Transform one in _body.GetComponentsInChildren<Transform>(true)) if (one.name == BagModel.Carried) _bag = one;
+        }
+
         /// <summary>The strap is cut: bow and quiver fall where he stands.</summary>
         public void Fall()
         {
@@ -241,7 +253,9 @@ namespace Game
                 Bend(0f, null, dt);
                 return;
             }
+            WithBag();
             _body.Worn(false, AtHip, HipWay, out Vector3 place, out Quaternion way);
+            if (_bag != null) (place, way) = (_bag.TransformPoint(BeforeRoll), _bag.rotation * HipWay);
             quiver.SetPositionAndRotation(place, way);
             _body.Worn(true, OnBack, BackWay, out Vector3 back, out Quaternion backWay);
             if (_where == Where.OnTheBack) { bow.SetPositionAndRotation(back, backWay); Bend(0f, null, dt, 1f); return; }

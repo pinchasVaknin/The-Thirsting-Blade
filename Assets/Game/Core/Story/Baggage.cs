@@ -35,17 +35,17 @@ namespace Game.Core
     }
 
     /// <summary>
-    /// Laying out the bag: down on both knees; the bundle and the rolled mat come from his back; the mat is rolled out, the bundle set on it, untied, and its mouth drawn wide; what is too large for it is laid beside it.
+    /// Laying out the bag: down on both knees; the bundle and the rolled mat come from his back; the mat is rolled out, the bundle set on it, the knot undone and the cloth spread open round what is in it; what is too large for it is laid beside it.
     /// It stays open as long as he looks, and is packed the same way backwards.
     /// </summary>
     public sealed class Unpacking : Handwork
     {
-        public const float Length = 10.4f;
+        public const float Length = 18f;
         /// <summary>
         /// Parts of the way until all is open: he is down, it is off his back, the roll lies on the ground, it is rolled out, the bundle stands on it, he has the knot in both hands, it is undone,
-        /// the mouth is wide, he has hold of the scroll and the arrows, they lie on the mat.
+        /// the cloth lies open, he has hold of the scroll and the arrows, they lie on the mat.
         /// </summary>
-        public const float Down = .13f, Off = .10f, Lies = .25f, Out = .42f, Stands = .54f, Knot = .60f, Undone = .69f, Wide = .80f, Takes = .87f, AllOut = .96f;
+        public const float Down = .075f, Off = .058f, Lies = .144f, Out = .242f, Stands = .312f, Knot = .342f, Undone = .515f, Wide = .842f, Takes = .905f, AllOut = .955f;
 
         public Unpacking() : base(Length) { }
 
@@ -61,7 +61,7 @@ namespace Game.Core
         public bool IsOpen => Going && Laid >= 1f && !Packs;
 
         protected override float Stops => Packs ? 1f : .5f;
-        protected override float Pace => Hurries ? 3.2f : Packs ? 1.35f : 1f;
+        protected override float Pace => Hurries ? 5.6f : Packs ? 1.6f : 1f;
 
         public void LayOut() { (Packs, Hurries) = (false, false); Begin(); }
 
@@ -76,8 +76,12 @@ namespace Game.Core
         public static float Weight(float laid) => Smooth(laid / Down);
         /// <summary>How much of the mat lies flat, 0..1.</summary>
         public static float Rolled(float laid) => Smooth(Lies, Out, laid);
-        /// <summary>How far the knot has come apart, and how wide the mouth is, 0..1.</summary>
-        public static float Untied(float laid) => Smooth(Knot, Undone, laid);
-        public static float Mouth(float laid) => Smooth(Undone, Wide, laid);
+        /// <summary>How far the cloth has come from the tied knot to lying open, 0..1. The pace of the hands is in the cloth itself; only the moment in which the corners fall apart is held back, or the eye misses it.</summary>
+        public static float Opened(float laid)
+        {
+            const double falls = .44, heldBack = .42, round = 2.0 * Math.PI;
+            double t = Math.Min(1.0, Math.Max(0.0, (laid - Knot) / (Wide - Knot)));
+            return (float)(t - heldBack / round * (Math.Sin(round * (t - falls)) + Math.Sin(round * falls)));
+        }
     }
 }

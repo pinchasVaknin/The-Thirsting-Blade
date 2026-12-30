@@ -6,6 +6,7 @@ namespace Game
 {
     /// <summary>
     /// "-movecheck folder": gets over fences of different heights, walking and running, goes stooped, and tries it where it must not work. FAILED must be 0 in move.txt.
+    /// With "-worn" it measures instead whether bow or quiver touch the bag on his back, in everything he does on foot; with "-worn -riding" while he kneels down to the bag and rides.
     /// Without a folder: three fences stand in the clearing, to be played.
     /// </summary>
     [DefaultExecutionOrder(400)] // after the bodies and the camera
@@ -47,6 +48,7 @@ namespace Game
         {
             Vector3 middle = StoryPlace.Find("EmptyClearing").transform.position;
             foreach (EnemyController other in FindObjectsByType<EnemyController>(FindObjectsSortMode.None)) other.gameObject.SetActive(false);
+            if (Asked("-worn")) { yield return Worn(); yield break; }
             // A level floor of its own, high over the clearing.
             Vector3 floor = middle + Vector3.up * 30f;
             foreach (var fence in Fences) yield return Gets(floor, fence);
@@ -158,6 +160,180 @@ namespace Game
             Check(!player.Stoops, "who runs stands up");
             yield return Pass(1f);
             Check(Mathf.Abs(head.position.y - floor.y - tall) < .04f, "and is as tall as before");
+        }
+
+        // ------------------------------------------------ what he wears on his back
+        private BackGear _gear;
+        private MeshFilter[] _loose;
+        private string _does;
+        private float _bow, _quiver, _bowMost, _quiverMost, _seconds;
+        private string _bowAt, _quiverAt;
+
+        private void LateUpdate()
+        {
+            if (_gear == null) return;
+            if (_gear.IsWorn) { _gear.Measure(); _loose = null; }
+            else
+            {
+                if (_loose == null)
+                {
+                    _loose = System.Array.ConvertAll(FindObjectsByType<BagModel>(FindObjectsSortMode.None), b => b.GetComponentInChildren<MeshFilter>());
+                    _loose = System.Array.FindAll(_loose, m => m != null);
+                    MeshFilter mat = FindFirstObjectByType<BagMat>()?.GetComponentInChildren<MeshFilter>();
+                    if (mat != null) System.Array.Resize(ref _loose, _loose.Length + 1);
+                    if (mat != null) _loose[_loose.Length - 1] = mat;
+                    if (_loose.Length > 0) Say($"       from his back into his hands: {(_loose[0].GetComponent<Renderer>().bounds.center - _gear.Middle).magnitude * 1000f:0} mm at once");
+                }
+                _gear.MeasureLoose(_loose);
+            }
+            BackGear.Nearest now = _gear.Now;
+            if (now.Bow < _bow) (_bow, _bowAt) = (now.Bow, $"{now.BowAt} after {_seconds:0.00} s");
+            if (now.Quiver < _quiver) (_quiver, _quiverAt) = (now.Quiver, $"{now.QuiverAt} after {_seconds:0.00} s");
+            _seconds += Step;
+        }
+
+        private void Tells()
+        {
+            if (_does == null) return;
+            Check(_bow > 0f && _quiver > 0f, $"{_does}: bow {Gap(_bow)} from the bag {_bowAt}, quiver {Gap(_quiver)} {_quiverAt}");
+            (_bowMost, _quiverMost) = (Mathf.Min(_bowMost, _bow), Mathf.Min(_quiverMost, _quiver));
+        }
+
+        private static string Gap(float mm) => mm > 150f ? "over 150 mm" : $"{mm:0} mm";
+
+        private void Does(string what)
+        {
+            Tells();
+            (_does, _bow, _quiver, _bowAt, _quiverAt, _seconds) = (what, 999f, 999f, "", "", 0f);
+        }
+
+        /// <summary>So long with these keys; every so often a picture from behind, from the side and slantwise.</summary>
+        private IEnumerator Keeps(PlayerIntent keys, float seconds, float pictures = .45f)
+        {
+            float next = pictures * .7f;
+            for (float t = 0f; t < seconds; t += Step)
+            {
+                Next = keys;
+                yield return null;
+                (keys.Dodge, keys.Kick, keys.Thrust, keys.ToggleSword, keys.Stoop, keys.Talk, keys.Bag) = (false, false, false, false, false, false, false);
+                if (t < next) continue;
+                next += pictures;
+                Transform he = Self.transform;
+                Vector3 at = _gear.Middle;
+                string name = _does.Replace(' ', '_').Replace(",", "");
+                Snap(name + "_behind", at - he.forward * 2.4f + Vector3.up * .25f, at, 40f);
+                Snap(name + "_side", at + he.right * 2.3f - he.forward * .5f + Vector3.up * .2f, at, 40f);
+            }
+            Next = default;
+        }
+
+        private IEnumerator Worn()
+        {
+            Bow bow = null;
+            foreach (Bow one in Resources.FindObjectsOfTypeAll<Bow>()) if (bow == null || !one.gameObject.scene.IsValid()) bow = one;
+            bow = Instantiate(bow);
+            bow.gameObject.SetActive(true);
+            bow.GiveTo(Body, false);
+            _gear = new BackGear(Bones, bow);
+            (_bowMost, _quiverMost) = (999f, 999f);
+            Vector3 clearing = StoryPlace.Find("EmptyClearing").transform.position;
+            Put(clearing, clearing + Vector3.forward);
+            PlayerIntent ahead = new PlayerIntent { Move = Vector2.up }, runs = new PlayerIntent { Move = Vector2.up, Run = true };
+            if (!Asked("-riding"))
+            {
+                    Does("standing");
+                    yield return Keeps(default, 1.5f);
+                    Does("walking");
+                    yield return Keeps(ahead, 2.4f);
+                    Does("turning");
+                    yield return Keeps(new PlayerIntent { Move = new Vector2(1f, -.4f), Look = new Vector2(14f, 0f) }, .9f);
+                    yield return Keeps(new PlayerIntent { Move = new Vector2(-1f, -.4f), Look = new Vector2(-14f, 0f) }, .9f);
+                    Put(clearing, clearing + Vector3.forward);
+                    Does("running");
+                    yield return Keeps(runs, 2f);
+                    yield return Keeps(default, .8f);
+                    Put(clearing, clearing + Vector3.forward);
+                    Does("stooped");
+                    yield return Keeps(new PlayerIntent { Stoop = true }, .8f);
+                    yield return Keeps(ahead, 1.8f);
+                    yield return Keeps(new PlayerIntent { Stoop = true }, .8f);
+                    Does("kicking");
+                    yield return Keeps(new PlayerIntent { Kick = true }, 1.3f, .3f);
+                    foreach (Vector2 to in new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right })
+                    {
+                        Put(clearing, clearing + Vector3.forward);
+                        Does(to == Vector2.up ? "dodging ahead" : to == Vector2.down ? "dodging back" : to == Vector2.left ? "dodging left" : "dodging right");
+                        yield return Keeps(new PlayerIntent { Move = to, Dodge = true }, 1.1f, .3f);
+                }
+                Does("drawing");
+                yield return Keeps(new PlayerIntent { ToggleSword = true }, 1.8f);
+                Check(Self.SwordDrawn, "the sword is drawn");
+                for (int i = 0; i < 8; i++)
+                {
+                    float turn = i * Mathf.PI / 4f;
+                    var way = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn));
+                    Does($"cut towards {i * 45}");
+                    yield return Keeps(new PlayerIntent { Look = way * -30f }, .25f, 9f);
+                    yield return Keeps(new PlayerIntent { Look = way * 45f, Grip = true }, .5f, .3f);
+                    yield return Keeps(default, .7f, .5f);
+                }
+                Does("thrusting");
+                yield return Keeps(new PlayerIntent { Thrust = true }, 1.1f, .3f);
+                Does("running with the sword");
+                Put(clearing, clearing + Vector3.forward);
+                yield return Keeps(runs, 1.4f);
+                Does("putting it away");
+                yield return Keeps(new PlayerIntent { ToggleSword = true }, 2f);
+                Put(clearing, clearing + Vector3.forward);
+                GameObject rail = Box(Self.transform.position + new Vector3(0f, .4f, 3f), new Vector3(3f, 1.0f, .3f));
+                Physics.SyncTransforms();
+                yield return Pass(.5f);
+                Does("over a fence");
+                Vector3 fence = Self.transform.position + Vector3.forward * 3f;
+                yield return GoesTo(fence + Vector3.forward * 4f, true, () => fence.z - Self.transform.position.z < .85f, 4f);
+                yield return Keeps(new PlayerIntent { Dodge = true, Run = true, Move = Vector2.up }, 1.2f, .25f);
+                Destroy(rail);
+            }
+            else
+            {
+                Put(clearing, clearing + Vector3.forward);
+                FindFirstObjectByType<Menu>().MayPause = true; // otherwise the story allows it
+                yield return Pass(2.5f);
+                var bag = FindFirstObjectByType<BagView>();
+                Does("kneeling down to the bag");
+                yield return Keeps(new PlayerIntent { Bag = true }, .2f, 9f);
+                Check(bag.Going, "he lays out the bag");
+                while (bag.Going && !bag.IsOpen) yield return Keeps(default, .1f, _gear.IsWorn ? .1f : 9f);
+                Does("getting up with the bag");
+                yield return Keeps(new PlayerIntent { Bag = true }, .1f, 9f);
+                while (bag.Going) yield return Keeps(default, .1f, _gear.IsWorn ? .1f : 9f);
+                yield return Pass(.6f);
+                // The horse.
+                var riding = FindFirstObjectByType<Horsemanship>();
+                StoryPlace.Find("CampThings").Show(true);
+                yield return null;
+                riding.HasHorse(Ground(new Vector3(0f, 0f, -40f)), 0f);
+                yield return null;
+                Transform horse = Steed.Here.transform;
+                Put(horse.TransformPoint(new Vector3(-1.5f, 0f, .3f)), horse.position);
+                yield return Pass(1f);
+                Does("getting on the horse");
+                yield return Keeps(new PlayerIntent { Talk = true }, .1f, 9f);
+                for (float t = 0f; (riding.Riding == null || !riding.Riding.InSaddle) && t < 14f; t += .6f) yield return Keeps(default, .6f, .5f);
+                Check(riding.Riding != null && riding.Riding.InSaddle, "he sits in the saddle");
+                Does("riding at a walk and a trot");
+                yield return Keeps(ahead, 3.5f, .8f);
+                Does("galloping");
+                yield return Keeps(runs, 4f, .7f);
+                Does("turning and stopping the horse");
+                yield return Keeps(new PlayerIntent { Move = Vector2.one }, 1.5f, .7f);
+                yield return Keeps(new PlayerIntent { Move = Vector2.down }, 3f, .9f);
+                yield return Pass(.5f);
+                Does("getting off");
+                yield return Keeps(new PlayerIntent { Talk = true }, 4f, .7f);
+            }
+            Does(null);
+            Check(_bowMost > 0f && _quiverMost > 0f, $"nearest of all: bow {Gap(_bowMost)}, quiver {Gap(_quiverMost)}");
         }
     }
 }

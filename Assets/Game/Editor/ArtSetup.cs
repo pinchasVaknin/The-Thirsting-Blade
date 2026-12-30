@@ -194,8 +194,10 @@ namespace Game.EditorTools
             // Ren's bag (make_bag.py), from the user's Tripo model.
             Lit("bundle", new Color(1.5f, 1.5f, 1.5f), "bundle", .16f).SetFloat("_Cull", (float)CullMode.Off);
             Lit("bag_strap", new Color(.10f, .14f, .26f), "fabric", .1f).SetFloat("_Cull", (float)CullMode.Off);
-            Lit("bag_inside", new Color(.44f, .46f, .52f), "fabric", .05f).SetFloat("_Cull", (float)CullMode.Off); // lighter than outside, so that what lies there is seen
+            Lit("bundle_cloth", new Color(1.5f, 1.5f, 1.5f), "bundle_cloth", .12f);
             Lit("bag_mat", new Color(.74f, .71f, .62f), "tatami", .08f).SetFloat("_Cull", (float)CullMode.Off);
+            Lit("bear_fur", Color.white, "bear_fur", .12f); // make_pelt.py
+            Lit("bear_hide", Color.white, "bear_hide", .16f);
             Built("red_cloth", "fabric", new Color(.42f, .10f, .07f));
             Built("canvas", null, new Color(.40f, .36f, .28f)).SetFloat("_Cull", (float)CullMode.Off); // cloth of a trader, seen from both sides
             Built("track", "dirt", new Color(.50f, .47f, .45f));
