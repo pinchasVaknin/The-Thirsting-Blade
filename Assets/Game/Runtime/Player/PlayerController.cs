@@ -305,7 +305,7 @@ namespace Game
                 return;
             }
             if (_held < Charging.Holds || _spent || !_self.BladeReady) { _spent &= intent.HoldsBack; return; }
-            _spent = fighter.HoldBack(_pulled ?? Hand.Held); // once for each time it is pressed
+            _spent = fighter.HoldBack(_pulled ?? (fighter.State == CombatState.Recovery ? BladeLine.At(-fighter.Line.Angle) : Hand.Held)); // once for each time it is pressed
         }
 
         private const float AimSpeed = 240f;
@@ -345,7 +345,7 @@ namespace Game
                 case CombatState.Idle: return 1f;
                 case CombatState.Guard: return .9f;
                 case CombatState.Windup: return .5f;
-                case CombatState.Load: return .55f;
+                case CombatState.Load: return .9f;
                 case CombatState.Recovery: return .3f;
                 default: return 0f;
             }

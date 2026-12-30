@@ -156,6 +156,18 @@ namespace Game.Tests
                     if (sword.Joints.Worst > 16f) report.AppendLine($"{line} {(step < 0 ? "guard" : "cut " + step * 10 + "%")}: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
                     worst = Mathf.Max(worst, sword.Joints.Worst);
                 }
+                for (int angle = -180; angle < 180; angle += 15)
+                for (int step = 0; prefab is "Player" or "Body" && step <= 10; step++)
+                {
+                    BladeLine line = BladeLine.At(angle);
+                    animator.Update(.02f);
+                    sword.Joints.Worst = 0f;
+                    SwordPose great = SwordPoses.Cut(line, step / 10f, true);
+                    Assert.That(great.Free, Is.EqualTo(angle == -180 ? 1f : 0f), "both hands, but for the cut straight from below");
+                    sword.Show(great);
+                    if (sword.Joints.Worst > 16f) report.AppendLine($"burning {line} {step * 10}%: {sword.Joints.WorstJoint} {sword.Joints.Worst:0} {sword.Joints.WorstTurn.eulerAngles:0}");
+                    worst = Mathf.Max(worst, sword.Joints.Worst);
+                }
                 animator.Update(.02f);
                 sword.Joints.Worst = 0f;
                 for (float cut = -1f; cut < 1.05f; cut += .25f)
@@ -390,7 +402,7 @@ namespace Game.Tests
         /// stop and turn the blade away from its cut.
         /// </summary>
         [Test]
-        public void CutsWithOneHand_FlowWithoutTwistingTheWrist([Values(false, true)] bool thrust, [Values(float.NaN, 0f, 90f, -90f, 180f)] float guard)
+        public void CutsWithOneHand_FlowWithoutTwistingTheWrist([Values(0, 1, 2)] int which, [Values(float.NaN, 0f, 90f, -90f, 180f)] float guard)
         {
             GameObject person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Body.prefab"));
             try
@@ -398,6 +410,7 @@ namespace Game.Tests
                 WakeUp(person);
                 person.GetComponentInChildren<Animator>().Rebind();
                 var body = person.GetComponent<SwordAnimator>();
+                bool thrust = which == 1, great = which == 2;
                 BladeLine line = thrust ? BladeLine.Thrust : BladeLine.Low;
                 SwordPose from = float.IsNaN(guard) ? SwordPoses.Ready : SwordPoses.Guard(BladeLine.At(guard), 1f);
                 body.Show(from);
@@ -405,7 +418,7 @@ namespace Game.Tests
                 float worst = 0f, when = 0f;
                 for (float time = dt; time < windup + strike; time += dt)
                 {
-                    SwordPose pose = time < windup ? SwordPoses.Windup(from, line, Mathf.SmoothStep(0f, 1f, time / windup)) : SwordPoses.Cut(line, (time - windup) / strike);
+                    SwordPose pose = time < windup ? SwordPoses.Windup(from, line, Mathf.SmoothStep(0f, 1f, time / windup), great) : SwordPoses.Cut(line, (time - windup) / strike, great);
                     body.Show(pose, dt);
                     float off = Quaternion.Angle(person.transform.rotation * pose.Rotation, body.Sword.rotation);
                     if (time > windup && off > worst) { worst = off; when = (time - windup) / strike; }

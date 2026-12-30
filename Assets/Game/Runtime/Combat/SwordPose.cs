@@ -114,6 +114,35 @@ namespace Game
             }
         };
 
+        /// <summary>The burning cut is made with the whole body: both hands, drawn back as far as the hips turn, and carried by a step until the shoulders have gone all the way round.</summary>
+        private static readonly SwordPose[][] Great =
+        {
+            new[]
+            {
+                Stepped(Pose(.05f, 1.74f, .06f, .05f, .44f, -.90f, 0f, .90f, .44f, 20f, -16f), -.07f),
+                Stepped(Pose(0f, 1.42f, .62f, 0f, .36f, .93f, 0f, -.93f, .36f, 0f, 10f), .08f),
+                Stepped(Pose(-.03f, .84f, .50f, -.05f, -.55f, .84f, 0f, -.84f, -.55f, -14f, 28f), .13f)
+            },
+            new[]
+            {
+                Stepped(Pose(.33f, 1.36f, .16f, .48f, .52f, -.71f, .75f, -.1f, .6f, 64f, -6f), -.07f),
+                Stepped(Pose(.02f, 1.26f, .61f, -.02f, .08f, .99f, -1f, -.15f, 0f, 0f, 8f), .08f),
+                Stepped(Pose(-.27f, .94f, .40f, -.86f, -.28f, .43f, -.42f, -.82f, -.28f, -62f, 17f), .13f)
+            },
+            new[]
+            {
+                Stepped(Pose(.29f, .88f, .20f, .82f, -.42f, .22f, .2f, .3f, .9f, 64f, 15f), -.07f),
+                Stepped(Pose(.02f, 1.18f, .60f, 0f, .04f, 1f, -.75f, .65f, 0f, 0f, 7f), .08f),
+                Stepped(Pose(-.27f, 1.52f, .34f, -.62f, .70f, .34f, -.80f, -.58f, -.17f, -54f, -9f), .12f)
+            },
+            new[]
+            {
+                Stepped(Pose(.10f, .86f, .36f, .30f, -.50f, .78f, 0f, .72f, .62f, 38f, 18f), -.06f),
+                Stepped(Pose(.02f, 1.16f, .60f, 0f, .06f, 1f, 0f, 1f, -.06f, 0f, 6f), .08f),
+                Stepped(Pose(-.03f, 1.60f, .42f, -.08f, .90f, .42f, 0f, .42f, -.90f, -22f, -13f), .12f)
+            }
+        };
+
         // One hand reaches further than two. The left arm is raised bent in front of the chest, and its elbow pulled back brings the right shoulder forward.
 
         /// <summary>The point goes back over the right shoulder and round behind, so the blade already flies when the cut begins.</summary>
@@ -125,6 +154,14 @@ namespace Game
             OneHand(Pose(.44f, .86f, -.15f, .41f, -.19f, -.89f, .61f, -.66f, .43f, 46f, 9f), 1f, -.05f),
             OneHand(Pose(.15f, 1.07f, .68f, .08f, -.31f, .95f, -.31f, .89f, .34f, 0f, 3f), .1f, .07f),
             OneHand(Pose(.01f, 1.63f, .49f, -.09f, .91f, .40f, -.86f, .13f, -.49f, -30f, -17f), -1f, .06f)
+        };
+
+        /// <summary>The same with everything he has: lower, further round, and up to the tips of his toes.</summary>
+        private static readonly SwordPose[] GreatRising =
+        {
+            OneHand(Pose(.44f, .84f, -.17f, .41f, -.22f, -.89f, .61f, -.66f, .43f, 58f, 15f), 1f, -.09f),
+            OneHand(Pose(.15f, 1.07f, .69f, .08f, -.31f, .95f, -.31f, .89f, .34f, 0f, 5f), .1f, .10f),
+            OneHand(Pose(.00f, 1.69f, .46f, -.12f, .95f, .28f, -.86f, .13f, -.49f, -42f, -20f), -1f, .12f)
         };
 
         /// <summary>The sword is drawn back past the ribs while the chest goes forward, then the whole side of the body follows it in.</summary>
@@ -183,34 +220,36 @@ namespace Game
         /// <param name="thrown">How far it goes on to the right with the steel it met.</param>
         public static SwordPose Sweep(in SwordPose guard, float swept, float thrown) => SwordPose.Blend(SwordPose.Blend(SweepFrom, guard, swept), SweptAside, thrown);
 
-        public static SwordPose Raised(BladeLine line) => Key(line, 0);
+        /// <param name="great">The burning cut, with the whole body.</param>
+        public static SwordPose Raised(BladeLine line, bool great = false) => Key(line, 0, great);
 
-        /// <summary>A cut straight from below is swung with one hand.</summary>
-        private static bool Rises(BladeLine line) => !line.IsThrust && Mathf.Abs(line.Angle) > 157.5f;
+        /// <summary>A cut straight from below is swung with one hand; the burning one only if it is really straight.</summary>
+        private static bool Rises(BladeLine line, bool great) => !line.IsThrust && Mathf.Abs(line.Angle) > (great ? 168f : 157.5f);
 
         /// <summary>From wherever the sword is to where the cut begins; <paramref name="t"/> 0..1, a little over when it coils.</summary>
-        public static SwordPose Windup(in SwordPose from, BladeLine line, float t)
+        public static SwordPose Windup(in SwordPose from, BladeLine line, float t, bool great = false)
         {
-            if (Rises(line)) return SwordPose.Through(from, Swing, Rising[0], t);
-            SwordPose raised = Key(line, 0);
+            if (Rises(line, great)) return SwordPose.Through(from, Swing, Key(line, 0, great), t);
+            SwordPose raised = Key(line, 0, great);
             // From high to low the sword comes down in front of the body: straight across the chest the left arm has no room.
             float room = line.IsThrust || Mathf.Abs(line.Angle) <= 112.5f ? 0f : Mathf.InverseLerp(1.2f, 1.5f, from.Guard.y);
             return room <= 0f ? SwordPose.Blend(from, raised, t) : SwordPose.Through(from, SwordPose.Blend(SwordPose.Blend(from, raised, .5f), Ready, room), raised, t);
         }
 
         /// <summary>The blade along its cut; <paramref name="t"/> 0..1 gathers speed, is fastest at the target, and runs out.</summary>
-        public static SwordPose Cut(BladeLine line, float t)
+        public static SwordPose Cut(BladeLine line, float t, bool great = false)
         {
             t = .8f * Mathf.SmoothStep(0f, 1f, t) + .2f * t * t;
-            return SwordPose.Through(Key(line, 0), Key(line, 1), Key(line, 2), t);
+            return SwordPose.Through(Key(line, 0, great), Key(line, 1, great), Key(line, 2, great), t);
         }
 
-        private static SwordPose Key(BladeLine line, int key)
+        private static SwordPose Key(BladeLine line, int key, bool great)
         {
             if (line.IsThrust) return Thrusts[key];
-            if (Rises(line)) return Rising[key];
+            if (Rises(line, great)) return (great ? GreatRising : Rising)[key];
             Find(line, out int i, out float t);
-            return Side(SwordPose.Blend(Cuts[i][key], Cuts[i + 1][key], t), line);
+            SwordPose[][] cuts = great ? Great : Cuts;
+            return Side(SwordPose.Blend(cuts[i][key], cuts[i + 1][key], t), line);
         }
 
         private static void Find(BladeLine line, out int index, out float t)
@@ -247,6 +286,8 @@ namespace Game
             pose.Step = step;
             return pose;
         }
+
+        private static SwordPose Stepped(SwordPose pose, float step) { pose.Step = step; return pose; }
 
         private static SwordPose OneHanded(SwordPose pose) { pose.Free = 1f; return pose; }
 

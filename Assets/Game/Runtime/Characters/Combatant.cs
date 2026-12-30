@@ -193,7 +193,8 @@ namespace Game
             if (state == CombatState.Dead) Motor.SetSolid(false);
             if (state != CombatState.Windup && state != CombatState.Strike) return;
             SwordDrawn = true;
-            if (state == CombatState.Strike && (Target == null || DistanceTo(Target) > 1.5f)) Motor.Push(transform.forward * LungeSpeed);
+            if (state == CombatState.Windup && Fighter.Burns) { Motor.Push(transform.forward * ((Target != null ? Charging.Step(DistanceTo(Target)) : Charging.StepsAlone) * 8.6f)); return; }
+            if (state == CombatState.Strike && !Fighter.Burns && (Target == null || DistanceTo(Target) > 1.5f)) Motor.Push(transform.forward * LungeSpeed);
         }
     }
 }

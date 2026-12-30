@@ -67,6 +67,7 @@ namespace Game
             yield return PulledBack();
             yield return TooEarly();
             yield return Common();
+            yield return FromEverySide();
             yield return Opens();
             yield return IntoTheGuard();
             yield return LosesIt();
@@ -160,12 +161,21 @@ namespace Game
 
         private IEnumerator TooEarly()
         {
-            yield return Holds(.5f);
+            yield return Holds(.05f);
+            Next = default;
+            yield return Pass(.7f);
+            Check(_last == null && Ren.State == CombatState.Guard && _charge.Heat <= .01f, $"let go at once nothing comes of it ({Ren.State}, {_charge.Heat:0.00})");
+            yield return Stands();
+            yield return Holds(.25f);
             Check(Ren.State == CombatState.Load && _charge.Heat > .1f && _charge.Heat < .8f, $"kept down it grows hot ({_charge.Heat:0.00})");
             Near("half_hot");
             Next = default;
-            yield return Pass(.8f);
-            Check(_last == null && Ren.State == CombatState.Guard && _charge.Heat <= .01f, $"let go too early nothing comes of it, and it cools ({Ren.State}, {_charge.Heat:0.00})");
+            yield return Until(() => _last.HasValue, 1.6f);
+            Check(_last == StrikeOutcome.Hit && _burning, $"let go half way it goes off by itself when it is hot: {_last}");
+            yield return FromAfar(1.75f);
+            yield return FromAfar(2.1f);
+            yield return FromAfar(2.5f);
+            yield return FromAfar(2.8f);
         }
 
         private IEnumerator Common()
@@ -178,12 +188,50 @@ namespace Game
             Check(_last == StrikeOutcome.Hit && !_burning, $"a common cut reaches him: {_last}, {Self.DistanceTo(_man):0.00} m, blade {_nearest:0.00} from the middle of him");
         }
 
+        private IEnumerator FromAfar(float metres)
+        {
+            yield return Stands();
+            Vector3 at = Self.transform.position, way = Self.transform.forward;
+            _man.Motor.Teleport(RoadTrap.Feet(at + way * metres) + Vector3.up * .04f, Quaternion.LookRotation(-way));
+            yield return Pass(.3f);
+            _nearest = 9f;
+            yield return Holds(.7f);
+            float stood = Self.DistanceTo(_man);
+            Next = default;
+            yield return Until(() => _last.HasValue, 1.5f);
+            Check(_last == StrikeOutcome.Hit && _burning, $"it reaches a man {stood:0.00} m away: {_last}, {Self.DistanceTo(_man):0.00} m at the end, blade {_nearest:0.00}");
+        }
+
+        /// <summary>The movement itself: both hands from every side, one only straight from below.</summary>
+        private IEnumerator FromEverySide()
+        {
+            foreach (float angle in new[] { -130f, 130f, 180f, 20f })
+            {
+                yield return Stands();
+                Vector3 began = Self.transform.position;
+                _man.Motor.Teleport(RoadTrap.Feet(began + Self.transform.forward * 2.2f) + Vector3.up * .04f, Quaternion.LookRotation(-Self.transform.forward));
+                yield return Holds(.1f);
+                for (float t = 0f; t < .9f; t += AsPlayed ? Time.deltaTime : Step) { Ren.Aim(BladeLine.At(angle)); yield return null; }
+                string side = $"side_{angle:0}";
+                bool one = Body.LeftFree > .5f;
+                Both(side + "_a", 2.9f);
+                Next = default;
+                yield return Until(() => Ren.State == CombatState.Strike, 1f);
+                yield return Pass(.05f);
+                Both(side + "_b", 2.9f);
+                yield return Until(() => Ren.State != CombatState.Strike, 1f);
+                Both(side + "_c", 2.9f);
+                float went = Vector3.Distance(began, Self.transform.position);
+                Check(one == (angle == 180f) && (Body.LeftFree > .5f) == one, $"from {angle:0} degrees with {(one ? "one hand" : "both hands")}, a step of {went:0.00} m, {_last}");
+            }
+        }
+
         private IEnumerator Opens()
         {
             yield return Stands();
             float whole = _man.Fighter.Health.Current;
             _nearest = 9f;
-            yield return Holds(.75f);
+            yield return Holds(.3f);
             Both("holds_back");
             yield return Lasts(.65f);
             Check(Ren.IsLoaded && _charge.Heat > .98f, "the steel is hot");
@@ -237,7 +285,7 @@ namespace Game
         private IEnumerator LosesIt()
         {
             yield return Stands();
-            yield return Holds(.7f);
+            yield return Holds(.4f);
             Ren.Receive(new StrikeContact(BladeLine.Right, 8f, 12f, BodyZone.Torso, true));
             yield return null;
             Check(Ren.State == CombatState.Stagger, $"struck while he holds it back he loses it ({Ren.State})");
@@ -251,7 +299,7 @@ namespace Game
         {
             yield return Stands();
             yield return Holds(.2f);
-            yield return Until(() => Ren.State != CombatState.Load, 14f);
+            yield return Until(() => Ren.State != CombatState.Load, 24f);
             Check(Ren.State != CombatState.Load && _last == null, $"held too long his breath goes and so does the cut ({Ren.State}, breath {Ren.Stamina.Fraction:0.00})");
             Next = default;
             yield return null;

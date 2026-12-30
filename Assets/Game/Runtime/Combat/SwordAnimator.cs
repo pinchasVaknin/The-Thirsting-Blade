@@ -135,7 +135,7 @@ namespace Game
         /// <summary>How much the right hand carries the sword, and how much the left has joined it.</summary>
         public Vector2 Holding => _combatant.Fighter.IsDead ? new Vector2(0f, -1f) : new Vector2(SwordDraw.Ease(SwordDraw.Free, SwordDraw.Free + .1f, _drawn), _legs.Gait.Running > .5f && _bothHands < .5f || LeftFree > .3f || Seated > 0f ? -1f : Mathf.SmoothStep(0f, 1f, _bothHands));
         /// <summary>How far the left hand has let go of the handle for a cut with one hand.</summary>
-        private float LeftFree => Mathf.Clamp01(_pose.Free) * Mathf.SmoothStep(0f, 1f, _bothHands);
+        public float LeftFree => Mathf.Clamp01(_pose.Free) * Mathf.SmoothStep(0f, 1f, _bothHands);
         public Vector3 BladeBase => _sword.position;
         public Vector3 BladeTip => _sword.position + _sword.forward * _combatant.Definition.weapon.bladeLength;
         /// <summary>Sword movement happened this frame; blade tracing listens here so it always sees the final pose.</summary>
@@ -302,6 +302,7 @@ namespace Game
             }
             Sway(dt);
             float depth = _combatant.Target == null ? 0f : fighter.State == CombatState.Strike || fighter.State == CombatState.Stagger ? StanceDepth * 1.7f : StanceDepth;
+            if (fighter.State == CombatState.Load) depth += .06f; // the legs are drawn like a spring
             _sink = Mathf.SmoothDamp(_sink, depth + Crouches, ref _sinkSpeed, .11f);
             bool both = _drawn > SwordDraw.LeftFree && (_combatant.Target != null || fighter.State != CombatState.Idle || Wields.HasValue);
             _body.Planted = Wields.HasValue || DrawsInto.HasValue;
@@ -403,20 +404,20 @@ namespace Game
                 case CombatState.Windup:
                     _strikeReached = 0f;
                     // The last moment coils a little further back: the tell the opponent reads, and the weight behind the cut.
-                    return SwordPoses.Windup(_from, fighter.Line, Mathf.SmoothStep(0f, 1f, p * 1.1f) + .06f * Mathf.SmoothStep(0f, 1f, p * 2.5f - 1.5f));
+                    return SwordPoses.Windup(_from, fighter.Line, Mathf.SmoothStep(0f, 1f, p * 1.1f) + .06f * Mathf.SmoothStep(0f, 1f, p * 2.5f - 1.5f), fighter.Burns);
                 case CombatState.Load:
                     // Drawn back as for any cut, then further, and it wants to be off.
                     _strikeReached = 0f;
                     float hot = Charging.Heat(fighter.StateTime);
-                    SwordPose back = SwordPoses.Windup(_from, fighter.Line, Mathf.SmoothStep(0f, 1f, fighter.StateTime / Charging.Raised) + .06f * hot);
+                    SwordPose back = SwordPoses.Windup(_from, fighter.Line, Mathf.SmoothStep(0f, 1f, fighter.StateTime / Charging.Raised) + .04f * hot, true);
                     back.Guard += new Vector3(Mathf.Sin(fighter.StateTime * 57f), Mathf.Sin(fighter.StateTime * 43f), 0f) * (.0022f * hot * hot);
                     return back;
                 case CombatState.Strike:
                     _strikeReached = p;
-                    return SwordPoses.Cut(fighter.Line, p);
+                    return SwordPoses.Cut(fighter.Line, p, fighter.Burns);
                 case CombatState.Recovery:
                     // Steel stopped by steel is thrown back; a free cut runs out by its own weight before the blade comes home.
-                    SwordPose after = _bounced ? SwordPose.Blend(_from, SwordPoses.Raised(fighter.Line), .4f * Mathf.SmoothStep(0f, 1f, p * 2.2f)) : _from;
+                    SwordPose after = _bounced ? SwordPose.Blend(_from, SwordPoses.Raised(fighter.Line, fighter.Burns), .4f * Mathf.SmoothStep(0f, 1f, p * 2.2f)) : _from;
                     return SwordPose.Blend(after, SwordPoses.Ready, SwordDraw.Ease(.22f, 1f, p));
                 case CombatState.Stagger:
                     SwordPose hurt = fighter.IsOpen ? SwordPoses.Opened : SwordPoses.Staggered;

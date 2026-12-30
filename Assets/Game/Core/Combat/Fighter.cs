@@ -82,7 +82,8 @@ namespace Game.Core
         /// <summary>Holds a cut back, out of a guard or a cut that has not fallen yet.</summary>
         public bool HoldBack(BladeLine line)
         {
-            if (!MayLoad || Stamina.Current < Charging.Costs || !CanAct && !(State == CombatState.Windup && Progress <= .85f)) return false;
+            if (!MayLoad || Stamina.Current < Charging.Costs || !CanAct && !(State == CombatState.Windup && Progress <= .85f) && !(State == CombatState.Recovery && Progress > .3f)) return false;
+            _goes = false;
             Line = line.IsThrust ? BladeLine.Right : line;
             _bufferedStrike = null;
             Enter(CombatState.Load, 0f);
@@ -92,10 +93,13 @@ namespace Game.Core
         /// <summary>Turns the cut that is held back to another side.</summary>
         public void Aim(BladeLine line) { if (State == CombatState.Load && !line.IsThrust) Line = line; }
 
-        /// <summary>The hand opens: a burning cut if the steel is hot, or nothing.</summary>
+        private bool _goes;
+
+        /// <summary>The hand opens: a burning cut, at once or as soon as the steel is hot. Nothing, if he had hardly begun.</summary>
         public void LetGo()
         {
             if (State != CombatState.Load) return;
+            if (!IsLoaded && StateTime >= Charging.Meant) { _goes = true; return; }
             if (!IsLoaded || !TryStrike(Line)) Enter(CombatState.Idle, 0f);
         }
 
@@ -111,9 +115,7 @@ namespace Game.Core
             }
             if (State == CombatState.Load && !Stamina.IsEmpty)
             {
-                bool burns = IsLoaded && !line.IsThrust;
-                Begin(line, false, 1f);
-                if (burns) { Burns = true; Stamina.Drain(Charging.Costs - _weapon.StaminaCost); }
+                Begin(line, false, 1f, IsLoaded && !line.IsThrust);
                 return true;
             }
             if (!CanAct)
@@ -130,12 +132,12 @@ namespace Game.Core
 
         private bool CanFlowInto(BladeLine line) => State == CombatState.Recovery && BladeLines.Continues(Line, line);
 
-        private void Begin(BladeLine line, bool flowing, float readiness)
+        private void Begin(BladeLine line, bool flowing, float readiness, bool burns = false)
         {
             Flow = flowing ? Math.Min(MaxFlow, Flow + 1) : 0;
-            Stamina.Drain(flowing ? _weapon.FlowStaminaCost : _weapon.StaminaCost);
+            Stamina.Drain(burns ? Charging.Costs : flowing ? _weapon.FlowStaminaCost : _weapon.StaminaCost);
             Line = line;
-            Burns = false;
+            Burns = burns;
             _riposte = 0f;
             _strikeSpent = false;
             _bufferedStrike = null;
@@ -315,6 +317,7 @@ namespace Game.Core
                 // It cannot be carried about for ever.
                 if (IsLoaded) Stamina.Drain(Charging.Tires * deltaTime);
                 if (Stamina.IsEmpty) Enter(CombatState.Idle, 0f);
+                else if (_goes && IsLoaded) LetGo();
             }
             else if (State != CombatState.Guard) Stamina.Tick(deltaTime);
             else Stamina.Tick(deltaTime * .7f);

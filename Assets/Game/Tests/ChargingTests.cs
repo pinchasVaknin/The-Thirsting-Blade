@@ -61,7 +61,7 @@ namespace Game.Tests
         {
             Fighter fighter = Make();
             fighter.HoldBack(BladeLine.Left);
-            Advance(fighter, Charging.Full * .6f);
+            Advance(fighter, Charging.Meant * .6f);
             fighter.LetGo();
             Assert.That(fighter.State, Is.EqualTo(CombatState.Idle));
             Assert.That(fighter.Stamina.Fraction, Is.EqualTo(1f));
@@ -77,6 +77,27 @@ namespace Game.Tests
             late.TryStrike(BladeLine.Right);
             Advance(late, Katana.Windup + .03f);
             Assert.That(late.HoldBack(late.Line), Is.False);
+        }
+
+        [Test]
+        public void LetGoHalfWay_ItGoesOffByItself()
+        {
+            Fighter fighter = Make();
+            fighter.HoldBack(BladeLine.Left);
+            Advance(fighter, Charging.Full * .5f);
+            fighter.LetGo();
+            Assert.That(fighter.State, Is.EqualTo(CombatState.Load));
+            Advance(fighter, Charging.Full * .5f + .03f);
+            Assert.That(fighter.State, Is.EqualTo(CombatState.Windup));
+            Assert.That(fighter.Burns);
+        }
+
+        [Test]
+        public void HeStepsIn_ButNotFromAfar()
+        {
+            Assert.That(Charging.Step(1.2f), Is.Zero);
+            Assert.That(Charging.Step(2f), Is.EqualTo(2f - Charging.Reaches).Within(1e-4f));
+            Assert.That(Charging.Step(9f), Is.EqualTo(Charging.Steps));
         }
 
         [Test]

@@ -34,7 +34,7 @@ namespace Game.EditorTools
             SwordPose Raised(float angle) => SwordPoses.Cut(BladeLine.At(angle), 0f);
             SwordPose Falls(float angle, float t = .5f) => SwordPoses.Cut(BladeLine.At(angle), t);
             SwordPose Guards(float angle) => SwordPoses.Guard(BladeLine.At(angle), 1f);
-            MakeSkills(camera, sun, film, ("cut", Falls(-52f, .62f), false), ("thrust", SwordPoses.Cut(BladeLine.Thrust, .75f), false), ("guard", Guards(-38f), false), ("kick", SwordPoses.Ready, true), ("charge", Raised(-28f), false), ("turn", Falls(90f, .55f), false));
+            MakeSkills(camera, sun, film, ("cut", Falls(-52f, .62f), false), ("thrust", SwordPoses.Cut(BladeLine.Thrust, .75f), false), ("guard", Guards(-38f), false), ("kick", SwordPoses.Ready, true), ("charge", SwordPoses.Raised(BladeLine.At(-28f), true), false), ("turn", Falls(90f, .55f), false));
             MakeFilms(camera, sun);
             // The one on the left, and the one on the right.
             var pairs = new[]
@@ -115,7 +115,7 @@ namespace Game.EditorTools
                         "guard" => SwordPose.Blend(SwordPoses.Ready, SwordPoses.Guard(guards, 1f), Eased(.12f, .42f, t) * (1f - Eased(.78f, 1f, t))),
                         "kick" => SwordPoses.Ready,
                         // Held back for a long time, and gone in a moment.
-                        "charge" => t < .62f ? SwordPoses.Windup(SwordPoses.Ready, BladeLine.At(-28f), Eased(0f, .24f, t) + .06f * Eased(.2f, .6f, t)) : t < .84f ? SwordPoses.Cut(BladeLine.At(-28f), Mathf.InverseLerp(.62f, .84f, t)) : SwordPose.Blend(SwordPoses.Cut(BladeLine.At(-28f), 1f), SwordPoses.Ready, Eased(.86f, 1f, t)),
+                        "charge" => t < .62f ? SwordPoses.Windup(SwordPoses.Ready, BladeLine.At(-28f), Eased(0f, .24f, t) + .06f * Eased(.2f, .6f, t), true) : t < .84f ? SwordPoses.Cut(BladeLine.At(-28f), Mathf.InverseLerp(.62f, .84f, t), true) : SwordPose.Blend(SwordPoses.Cut(BladeLine.At(-28f), 1f, true), SwordPoses.Ready, Eased(.86f, 1f, t)),
                         _ => t < .34f ? SwordPose.Blend(SwordPoses.Ready, SwordPoses.Cut(line, 0f), Eased(0f, .32f, t)) : t < .72f ? SwordPoses.Cut(line, Mathf.InverseLerp(.34f, .72f, t)) : SwordPose.Blend(SwordPoses.Cut(line, 1f), SwordPoses.Ready, Eased(.76f, 1f, t))
                     };
                     if (name == "kick")
