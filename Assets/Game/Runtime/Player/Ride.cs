@@ -195,7 +195,7 @@ namespace Game
         /// <summary>After the horse has moved: where he is on it, and how he sits.</summary>
         public void Sit(float dt)
         {
-            if (!Mounted) return;
+            if (!Mounted || dt <= 0f) return; // in the frame in which map or pause is shut no time passes yet: a speed out of it is no number, and he would be nowhere for good
             HorseGait gait = _horse.Gait;
             float soft = 1f - Mathf.Exp(-dt * 5f), pulled = _reins.PullsUp || _step == Step.Stops && _steed.Motor.Speed > .4f ? 1f : 0f;
             _trots = Mathf.Lerp(_trots, gait.Trotting, soft);

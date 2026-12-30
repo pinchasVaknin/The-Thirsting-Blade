@@ -83,6 +83,7 @@ namespace Game
             if (all || Asked("-bandage")) yield return TheBandage();
             else horsemanship.HasHorse(Ground(new Vector3(0f, 0f, -40f)), 0f);
             yield return GetsOn(all || Asked("-bandage") ? "camp" : "vale");
+            yield return Pauses();
             if (all || paces) yield return Rides();
             if (all || walls) yield return RunsAt();
             if (all || whistle) yield return GetsOffAndWhistles();
@@ -267,6 +268,31 @@ namespace Game
             Check(_body.Joints.Worst < 12f, $"his joints while riding: {_body.Joints.Worst:0.0} degrees too far at {_body.Joints.WorstJoint}");
             _next.Move = Vector2.zero;
             yield return Pass(.6f);
+        }
+
+        /// <summary>Map and pause in the saddle, standing and going: afterwards he is still somewhere, and is seen (once he was not, the screen stayed black).</summary>
+        private IEnumerator Pauses()
+        {
+            var map = FindFirstObjectByType<MapView>();
+            var menu = FindFirstObjectByType<Menu>();
+            bool could = menu.MayPause;
+            foreach (bool goes in new[] { false, true })
+            foreach (bool chart in new[] { true, false })
+            {
+                _next = new PlayerIntent { Move = new Vector2(0f, goes ? 1f : 0f) };
+                yield return Pass(1f);
+                menu.MayPause = true;
+                if (chart) map.Open(); else menu.Pause();
+                bool opened = GameTime.Paused;
+                for (int i = 0; i < 20; i++) yield return null;
+                if (chart) map.Close(); else menu.Resume();
+                for (int i = 0; i < 20; i++) yield return null;
+                float far = (player.transform.position - Horse.transform.position).magnitude, eye = (_eye.transform.position - player.transform.position).magnitude;
+                Check(opened && !GameTime.Paused && far < 3f && eye < 15f, $"{(chart ? "map" : "pause")} {(goes ? "riding" : "standing")}: opened {opened}, he is {far:0.0} m from the horse, the camera {eye:0.0} m from him");
+            }
+            _next = default;
+            menu.MayPause = could;
+            for (float t = 0f; Horse.Motor.Speed > .05f && t < 6f; t += Step) yield return null;
         }
 
         /// <summary>Straight at things with the reins loose: it must stop or go round, and never be inside them.</summary>

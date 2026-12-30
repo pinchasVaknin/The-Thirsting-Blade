@@ -153,7 +153,7 @@ namespace Game
             p.HeadPitch += 40f * low + 10f * over * on;
             p.Hips += new Vector3(0f, -.06f, -.09f) * low;
             // From the brow, on his side of the eye, over it and off.
-            Limb palm = Hand(eye.x + .02f, eye.y + Mathf.Lerp(.075f, .035f, Mathf.Sin(Mathf.PI * over)), eye.z + Mathf.Lerp(-.18f, -.075f, over), new Vector3(.8f, .3f, -.5f));
+            Limb palm = Hand(eye.x + .02f, eye.y + Mathf.Lerp(.055f, -.015f, Mathf.Sin(Mathf.PI * over)), eye.z + Mathf.Lerp(-.16f, -.025f, over), new Vector3(.8f, .3f, -.5f));
             (palm.Flat, palm.Pressed) = (1f, 1f);
             p.RightHand = Limb.Lerp(p.RightHand, palm, on);
             p.RightHand.At += Vector3.up * (.07f * Mathf.Sin(Mathf.PI * on));
