@@ -20,16 +20,10 @@ namespace Game
         private static readonly Vector3 TopRest = new Vector3(0f, .9604f, -.145f), LowRest = new Vector3(0f, -.6076f, -.145f), TopDrawn = new Vector3(0f, .8477f, -.40f), LowDrawn = new Vector3(0f, -.5363f, -.40f);
         // Worn: slanting over the back, the string to it; the quiver at the right hip.
         private static readonly Vector3 OnBack = new Vector3(.02f, 1.20f, -.215f), AtHip = new Vector3(.235f, .93f, -.055f);
-        /// <summary>
-        /// With a bag it lies flat on his back, from the left shoulder to the right hip, away from the scabbard, and the bag lies over it, so much further out. Bow, quiver and bag then hang on one and the same bone:
-        /// each on its own they went through each other. Checked by "-movecheck -worn".
-        /// </summary>
-        private static readonly Vector3 UnderBag = new Vector3(.03f, 1.26f, -.139f);
-        private static readonly Quaternion FlatWay = Quaternion.LookRotation(new Vector3(1f, .5f, 0f), new Vector3(-.5f, 1f, .05f));
-        private const float MakesRoom = .056f;
-        private Transform _bag;
-        private Vector3 _bagRest;
-        private float _room;
+        /// <summary>With a bag on his back it hangs beside it.</summary>
+        private static readonly Vector3 BesideBag = new Vector3(.205f, 1.20f, -.265f);
+        private static readonly Quaternion UprightWay = Quaternion.LookRotation(Vector3.back, new Vector3(.12f, .99f, 0f));
+        private bool _besideBag;
         private static readonly Quaternion BackWay = Quaternion.LookRotation(Vector3.back, new Vector3(.52f, .85f, 0f)), HipWay = Quaternion.LookRotation(new Vector3(.25f, .30f, 1f), new Vector3(.20f, .95f, -.26f));
 
         [SerializeField] private SkinnedMeshRenderer wood;
@@ -99,8 +93,7 @@ namespace Game
             LetGo();
             quiver.gameObject.SetActive(true);
             _body = body;
-            _bag = null;
-            foreach (Transform worn in body.GetComponentsInChildren<Transform>(true)) if (worn.name == BagModel.Carried) (_bag, _bagRest) = (worn, worn.localPosition);
+            foreach (Transform worn in body.GetComponentsInChildren<Transform>(true)) _besideBag |= worn.name == BagModel.Worn;
             _archer = body.GetComponent<Combatant>();
             _where = inHand ? Where.InHand : Where.OnTheBack;
             Mark = null;
@@ -117,6 +110,18 @@ namespace Game
 
         /// <summary>He puts it on his back, to have his hands free.</summary>
         public void Sling() { if (_where == Where.InHand) (_where, _sling, Mark) = (Where.OnTheWay, 0f, null); }
+
+        /// <summary>With a bag on his back the quiver goes with it, on the same bone, just before the end of the roll: hung on his hip it went 40 mm into it. Checked by "-movecheck -worn".</summary>
+        private static readonly Vector3 BeforeRoll = new Vector3(.235f, .93f, -.055f);
+        private Transform _bag;
+        private SwordAnimator _looked;
+
+        private void WithBag()
+        {
+            if (_looked == _body) return;
+            (_looked, _bag) = (_body, null);
+            foreach (Transform one in _body.GetComponentsInChildren<Transform>(true)) if (one.name == BagModel.Carried) _bag = one;
+        }
 
         /// <summary>The strap is cut: bow and quiver fall where he stands.</summary>
         public void Fall()
@@ -144,8 +149,6 @@ namespace Game
         private void LetGo()
         {
             if (_body != null) _body.LeftGiven = _body.RightGiven = 0f;
-            if (_bag != null) _bag.localPosition = _bagRest;
-            (_bag, _room) = (null, 0f);
             nocked.gameObject.SetActive(false);
         }
 
@@ -204,16 +207,11 @@ namespace Game
                 Bend(0f, null, dt);
                 return;
             }
+            WithBag();
             _body.Worn(false, AtHip, HipWay, out Vector3 place, out Quaternion way);
-            _body.Worn(true, OnBack, BackWay, out Vector3 back, out Quaternion backWay);
-            if (_bag != null)
-            {
-                _room = Mathf.MoveTowards(_room, _where == Where.OnTheBack || _where == Where.OnTheWay && _sling > .4f ? MakesRoom : 0f, dt * .16f);
-                _bag.localPosition = _bagRest;
-                (place, way, back, backWay) = (_bag.TransformPoint(AtHip), _bag.rotation * HipWay, _bag.TransformPoint(UnderBag), _bag.rotation * FlatWay);
-                _bag.localPosition = _bagRest + _bag.localRotation * (Vector3.back * _room);
-            }
+            if (_bag != null) (place, way) = (_bag.TransformPoint(BeforeRoll), _bag.rotation * HipWay);
             quiver.SetPositionAndRotation(place, way);
+            _body.Worn(true, _besideBag ? BesideBag : OnBack, _besideBag ? UprightWay : BackWay, out Vector3 back, out Quaternion backWay);
             if (_where == Where.OnTheBack) { bow.SetPositionAndRotation(back, backWay); Bend(0f, null, dt); return; }
 
             Vector3 grip = _body.LeftFist;

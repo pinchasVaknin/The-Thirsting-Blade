@@ -16,7 +16,7 @@ namespace Game.EditorTools
         public static void Scarf(GameObject person, string name) => Wear(person, name, .62f, .30f);
 
         /// <summary>
-        /// The bundle and the mat go with his back as one thing, on a bone of their own that lies as he stands: a bow under it moves it outwards (<see cref="Bow"/>). The strap lies on the kimono and goes with whatever is below it.
+        /// The bundle and the mat go with his back as one thing, on a bone of their own that lies as he stands: the quiver hangs on it too (<see cref="Bow"/>). The strap lies on the kimono and goes with whatever is below it.
         /// </summary>
         public static void Bag(GameObject person)
         {
