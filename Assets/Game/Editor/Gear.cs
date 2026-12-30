@@ -16,7 +16,7 @@ namespace Game.EditorTools
         public static void Scarf(GameObject person, string name) => Wear(person, name, .62f, .30f);
 
         /// <summary>
-        /// The bundle and the mat go with his back as one thing. The strap lies on the kimono and goes with whatever is below it.
+        /// The bundle and the mat go with his back as one thing, on a bone of their own that lies as he stands: a bow under it moves it outwards (<see cref="Bow"/>). The strap lies on the kimono and goes with whatever is below it.
         /// </summary>
         public static void Bag(GameObject person)
         {
@@ -24,6 +24,10 @@ namespace Game.EditorTools
             Transform body = animator.transform;
             HumanBodyBones[] named = { HumanBodyBones.Chest, HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.UpperChest, HumanBodyBones.LeftShoulder, HumanBodyBones.RightShoulder };
             Transform[] bones = named.Select(b => animator.GetBoneTransform(b)).Where(b => b != null).ToArray();
+            var carried = new GameObject(BagModel.Carried).transform;
+            carried.SetParent(bones[0], false);
+            carried.SetPositionAndRotation(body.position, body.rotation);
+            bones = bones.Append(carried).ToArray();
             var near = new System.Collections.Generic.List<(Vector3 At, BoneWeight Weight)>();
             foreach (SkinnedMeshRenderer cloth in person.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
@@ -54,7 +58,7 @@ namespace Game.EditorTools
             mesh.normals = mesh.normals.Select(n => place.MultiplyVector(n).normalized).ToArray();
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
-            var bound = Enumerable.Repeat(new BoneWeight { boneIndex0 = 0, weight0 = 1f }, mesh.vertexCount).ToArray();
+            var bound = Enumerable.Repeat(new BoneWeight { boneIndex0 = bones.Length - 1, weight0 = 1f }, mesh.vertexCount).ToArray();
             Vector3[] all = mesh.vertices;
             foreach (int i in mesh.GetTriangles(System.Array.FindIndex(materials, m => m.name == "bag_strap")).Distinct())
             {
@@ -66,6 +70,9 @@ namespace Game.EditorTools
             Object.DestroyImmediate(model);
             string file = $"{Paths.Models}/BagWorn_worn.asset";
             AssetDatabase.DeleteAsset(file);
+            var keeps = new SerializedObject(mesh); // the check of what he wears reads its shape in the game
+            keeps.FindProperty("m_IsReadable").boolValue = true;
+            keeps.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(mesh, file);
             var worn = new GameObject(BagModel.Worn) { layer = person.layer };
             worn.transform.SetParent(body, false);

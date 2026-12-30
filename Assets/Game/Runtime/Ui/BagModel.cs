@@ -14,7 +14,7 @@ namespace Game
     public sealed class BagModel : MonoBehaviour
     {
         /// <summary>What he has on his back is called so.</summary>
-        public const string Worn = "BagWorn";
+        public const string Worn = "BagWorn", Carried = "BagCarried";
         /// <summary>Metres: the height of the knot, and of what lies in it.</summary>
         public const float Knot = .205f, Floor = .014f;
 

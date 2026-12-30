@@ -56,9 +56,9 @@ namespace Game.EditorTools
 
         public static void MakePrefabs()
         {
-            string half = $"{Paths.Models}/ArrowHalf.fbx"; // it bends in the game
-            if (AssetImporter.GetAtPath(half) is ModelImporter bends && !bends.isReadable) { bends.isReadable = true; bends.SaveAndReimport(); }
-            foreach (string name in new[] { "ArrowHalf", "ArrowBundle", "SmallSandal", "Hoe", "TeaBowl", "Hammer", "Token", "RedCloth", "WrappedStick", "CageDoor", "CageKey", "CageLock", "GateBar", "Bokken", "StrawMan", "WinderCrank", "WinderShaft", "WinderTable", "WinderWeight", "WinderRope", "Arrow", "Quiver", "RopeTurn", "RopeKnot" })
+            foreach (string read in new[] { "ArrowHalf", "Bow", "Quiver" }) // the first bends in the game, of the others the check of what he wears knows the shape
+                if (AssetImporter.GetAtPath($"{Paths.Models}/{read}.fbx") is ModelImporter importer && !importer.isReadable) { importer.isReadable = true; importer.SaveAndReimport(); }
+            foreach (string name in new[] { "ArrowHalf", "ArrowBundle", "BearPelt", "SmallSandal", "Hoe", "TeaBowl", "Hammer", "Token", "RedCloth", "WrappedStick", "CageDoor", "CageKey", "CageLock", "GateBar", "Bokken", "StrawMan", "WinderCrank", "WinderShaft", "WinderTable", "WinderWeight", "WinderRope", "Arrow", "Quiver", "RopeTurn", "RopeKnot" })
             {
                 var root = new GameObject(name);
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Models}/{name}.fbx"), root.transform);
