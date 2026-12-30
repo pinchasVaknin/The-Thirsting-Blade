@@ -48,7 +48,7 @@ namespace Game
         public void Sip(Combatant from)
         {
             if (Drinks || !Awake_) return;
-            _from = from.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Chest);
+            _from = Wound(from, HumanBodyBones.Chest);
             (_time, _rises, _beats, _sips, _bleeding) = (Drinking.Rises - .15f, false, false, true, null);
             (_blood.Thick, _blood.Mouth, _blood.Arch) = (1.6f, 0f, .12f);
             _mark.Blood = _wet = 1f;
@@ -67,13 +67,20 @@ namespace Game
 
         private void OnDestroy() => Combatant.BladeContact -= OnContact;
 
+        /// <summary>Where the blood comes out of him; an animal has no such bones.</summary>
+        private static Transform Wound(Combatant of, HumanBodyBones bone)
+        {
+            var person = of.GetComponentInChildren<Animator>();
+            return person != null ? person.GetBoneTransform(bone) : of.GetComponent<ITouchable>().Nearest(of.transform.position + Vector3.up * .5f);
+        }
+
         private void OnContact(Combatant striker, Combatant victim, StrikeOutcome outcome, Vector3 point)
         {
             if (Combatant.ByArrow || striker != _self || !victim.Definition.bleeds || outcome != StrikeOutcome.Hit && outcome != StrikeOutcome.Decisive) return;
             _mark.Blood = _wet = Mathf.Min(1f, _mark.Blood + (outcome == StrikeOutcome.Hit ? .45f : .7f));
             if (!Drinks) _blood.Rate = 1.2f * _mark.Blood;
             if (!victim.Fighter.IsDead || !Awake_ || _count >= Most) return;
-            _waiting[_count++] = victim.GetComponentInChildren<Animator>().GetBoneTransform(InHim ? HumanBodyBones.Chest : HumanBodyBones.Hips);
+            _waiting[_count++] = Wound(victim, InHim ? HumanBodyBones.Chest : HumanBodyBones.Hips);
             if (!Drinks) Next();
         }
 

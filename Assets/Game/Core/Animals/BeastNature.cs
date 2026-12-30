@@ -57,27 +57,30 @@ namespace Game.Core
         /// <summary>How much of a turn the back takes along: a wolf bends like a bow.</summary>
         public float Bends;
 
+        /// <summary>The bear was drawn a metre high at the shoulders; the user took that for a cub. It is so much larger now, and so are all its metres.</summary>
+        public const float Grown = 1.35f;
+
         public static BeastNature Of(BeastKind kind) => kind == BeastKind.Bear ? Bear : Wolf;
 
         /// <summary>Heavy and rolling. Its shoulders swing from side to side over the front paws, the head low between them, and it sets down the whole sole behind.</summary>
         public static readonly BeastNature Bear = new BeastNature
         {
-            Kind = BeastKind.Bear, Gait = GaitStyle.Bear, ForeToes = .080f, HindToes = .066f, Thick = .275f, Bends = .75f,
+            Kind = BeastKind.Bear, Gait = GaitStyle.Bear, ForeToes = .108f, HindToes = .0891f, Thick = .3713f, Bends = .75f,
             Fore = new LegStyle
             {
-                Lifts = new[] { .085f, .12f, .19f }, Leaves = new[] { 30f, 34f, 38f }, Folds = new[] { 62f, 74f, 84f }, Narrow = new[] { .92f, .84f, .72f }, Curls = 22f, Blade = .36f, Sinks = 0f,
+                Lifts = new[] { .1148f, .162f, .2565f }, Leaves = new[] { 30f, 34f, 38f }, Folds = new[] { 62f, 74f, 84f }, Narrow = new[] { .92f, .84f, .72f }, Curls = 22f, Blade = .36f, Sinks = 0f,
                 Joints = new[] { new FoldRange(-26f, 30f), new FoldRange(-68f, 70f), new FoldRange(-36f, 110f), new FoldRange(-38f, 122f), new FoldRange(-60f, 85f) }
             },
             Hind = new LegStyle
             {
-                Lifts = new[] { .060f, .085f, .14f }, Leaves = new[] { 32f, 35f, 38f }, Folds = new[] { 44f, 54f, 64f }, Narrow = new[] { .92f, .84f, .72f }, Curls = 14f, Blade = 0f, Sinks = 0f,
+                Lifts = new[] { .081f, .1148f, .189f }, Leaves = new[] { 32f, 35f, 38f }, Folds = new[] { 44f, 54f, 64f }, Narrow = new[] { .92f, .84f, .72f }, Curls = 14f, Blade = 0f, Sinks = 0f,
                 Joints = new[] { new FoldRange(-88f, 95f), new FoldRange(-44f, 104f), new FoldRange(-66f, 42f), new FoldRange(-50f, 85f) }
             },
             Sway = new SwayStyle
             {
-                WalkSinks = .035f, WalkHeave = .012f, WalkSway = .034f, WalkPitch = 1.1f, WalkChestRoll = 4.4f, WalkCroupRoll = 4.6f, WalkCroupYaw = 4.6f, WalkHead = 5.5f, WalkNod = 3.2f,
-                TrotSinks = .045f, TrotHeave = .020f, TrotRoll = 3.6f, TrotYaw = 4.2f,
-                GallopSinks = .050f, GallopHeave = .060f, GallopTwice = 0f, GallopPitch = 8.5f, GallopTuck = 11f, GallopNeck = 5f, GallopNod = 7f,
+                WalkSinks = .0473f, WalkHeave = .0162f, WalkSway = .0459f, WalkPitch = 1.1f, WalkChestRoll = 4.4f, WalkCroupRoll = 4.6f, WalkCroupYaw = 4.6f, WalkHead = 5.5f, WalkNod = 3.2f,
+                TrotSinks = .0607f, TrotHeave = .027f, TrotRoll = 3.6f, TrotYaw = 4.2f,
+                GallopSinks = .0675f, GallopHeave = .081f, GallopTwice = 0f, GallopPitch = 8.5f, GallopTuck = 11f, GallopNeck = 5f, GallopNod = 7f,
                 Neck = new[] { 11f, 12f, 8f }, Nose = .45f
             }
         };

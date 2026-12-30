@@ -66,7 +66,26 @@ namespace Game.EditorTools
                 Settle();
             }
             if (holds(Ruin.Middle.y)) Set(Ruin, AtTheRuin);
-            if (holds(Hunter.Middle.y)) Set(Hunter, AtTheHunter);
+            if (holds(Hunter.Middle.y)) { Set(Hunter, AtTheHunter); SetHunter(); }
+
+            // He sits before his hut, once somebody has kept the bear from him; before that he lies where it has caught him (BearAttack).
+            void SetHunter()
+            {
+                VillageSpot Spot(string name, Activity activity, Vector2 at, float yaw, string called)
+                {
+                    var spot = new GameObject(name).AddComponent<VillageSpot>();
+                    spot.transform.SetPositionAndRotation(ground(at.x, at.y), Quaternion.Euler(0f, yaw, 0f));
+                    Paths.Wire(spot, ("activity", activity), ("softness", 0f), ("called", called));
+                    return spot;
+                }
+                float bench = Hunter.Yaw + 5f;
+                VillageSpot sits = Spot("Hunter (Bench)", Activity.Bench, Hunter.At(3.2f, .1f) + Direction(bench) * .57f, bench, "bench");
+                VillageSpot lies = Spot("Hunter (Bear)", Activity.Stand, new Vector2(CedarRoad.Bear.X, CedarRoad.Bear.Z), BearAttack.Turned, "hunt");
+                var body = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/Hunter.prefab"));
+                body.name = HuntWords.Hunter;
+                body.transform.SetPositionAndRotation(sits.transform.position, sits.transform.rotation);
+                Paths.Wire(body.GetComponent<VillagerMind>(), ("personName", HuntWords.Hunter), ("walkSpeed", .8f), ("day", new UnityEngine.Object[] { sits }), ("story", new UnityEngine.Object[] { lies }));
+            }
 
             // On the floor at the end of the house, against the wall, stands a box. Places as in make_village.py (ruined_house).
             void SetBox(Transform house)

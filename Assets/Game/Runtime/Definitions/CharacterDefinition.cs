@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    public enum Faction { Player, Bandit, Villager }
+    public enum Faction { Player, Bandit, Villager, Beast }
 
     /// <summary>A fighter as data: body, movement, and (for enemies) senses and fighting style.</summary>
     [CreateAssetMenu(menuName = "Game/Character")]

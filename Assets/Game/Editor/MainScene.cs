@@ -123,6 +123,13 @@ namespace Game.EditorTools
             Paths.Wire(systems.AddComponent<CampWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("camp", camp));
             var meeting = systems.AddComponent<SandalMeeting>();
             Paths.Wire(meeting, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("ambush", three), ("man", Props.Load("Daikichi")), ("sandal", Props.Load("SmallSandal")));
+            var bear = systems.AddComponent<BearAttack>();
+            Paths.Wire(bear, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("bear", Props.Load("Bear").GetComponent<BeastFighter>()));
+            var wolves = systems.AddComponent<WolvesOfTheRoad>();
+            Paths.Wire(wolves, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("wolf", Props.Load("Wolf").GetComponent<BeastFighter>()));
+            var services = systems.AddComponent<LastServices>();
+            Paths.Wire(services, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("cameraRig", rig), ("hud", hud));
+            Paths.Wire(systems.AddComponent<BearWatch>(), ("services", services), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("bear", bear), ("wolves", wolves));
             var homecoming = systems.AddComponent<Homecoming>();
             Paths.Wire(homecoming, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("meeting", meeting), ("hoe", Props.Load("Hoe")));
             Paths.Wire(systems.AddComponent<SandalWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("meeting", meeting), ("homecoming", homecoming));

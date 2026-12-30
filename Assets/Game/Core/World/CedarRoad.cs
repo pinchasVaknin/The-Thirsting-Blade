@@ -39,6 +39,30 @@ namespace Game.Core
         /// <summary>Where somebody lives alone, or lived: away from the road, each in a stretch of its own.</summary>
         public static readonly RoadPlace Burner, Ruin, Hunter;
         public static readonly IReadOnlyList<RoadPlace> Lonely;
+        /// <summary>Deep in the wood behind the hut of the hunter, neither seen nor heard from the road: only who follows his tracks (<see cref="HunterTracks"/>) finds him. Here he lies before the bear (<see cref="BearHunt"/>). And where wolves live (<see cref="WolfPack"/>).</summary>
+        public static readonly RoadPlace Bear, Wolves;
+        /// <summary>From the back of his hut to where the bear has him. No path: the prints of his sandals, from <see cref="BearFollows"/> of the way on those of the bear, at the end blood.</summary>
+        public static readonly (float X, float Z)[] HunterTracks = { (86.5f, 1068.5f), (94f, 1077f), (101f, 1092f), (97f, 1111f), (102f, 1130f), (99f, 1147f), (104.5f, 1160f) };
+        public const float BearFollows = .42f;
+        /// <summary>Where on them something is noticed: at the hut, where they begin, where the bear joins.</summary>
+        public static (float X, float Z) OnTracks(float part)
+        {
+            float left = 0f;
+            for (int i = 1; i < HunterTracks.Length; i++) left += Apart(HunterTracks[i - 1], HunterTracks[i]);
+            left *= Math.Max(0f, Math.Min(1f, part));
+            for (int i = 1; i < HunterTracks.Length; i++)
+            {
+                float step = Apart(HunterTracks[i - 1], HunterTracks[i]);
+                if (left <= step || i == HunterTracks.Length - 1)
+                {
+                    float t = Math.Min(1f, left / step);
+                    return (HunterTracks[i - 1].X + (HunterTracks[i].X - HunterTracks[i - 1].X) * t, HunterTracks[i - 1].Z + (HunterTracks[i].Z - HunterTracks[i - 1].Z) * t);
+                }
+                left -= step;
+            }
+            return HunterTracks[0];
+        }
+
         /// <summary>Where a cart lies on its back and blocks half of the road: <see cref="CartTrap"/>. No name for it on the map.</summary>
         public static readonly RoadPlace Overturned;
         /// <summary>A fallen trunk beside the road, where somebody mends a sandal: <see cref="Core.Mender"/>. No name for it on the map either.</summary>
@@ -74,6 +98,8 @@ namespace Game.Core
             Ruin = Beside("Ruin", 30f, 740f, 8.5f);
             Hunter = Beside("Hunter", 78f, 1072f, 9f);
             Lonely = new[] { Burner, Ruin, Hunter };
+            Bear = Beside("Bear", 106f, 1165f, 8f);
+            Wolves = On("Wolves", 856f, 17f, 6f, 6f);
             Overturned = On("Overturned", 510f, 1.5f, -.7f, 11f);
             (float X, float Z) south = At(584f), north = At(592f), beside = At(588f);
             step = Apart(south, north);

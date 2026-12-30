@@ -56,6 +56,7 @@ namespace Game.EditorTools
             MakeVillager("Grandmother", body, linen, .86f, 13f);
             MakeVillager("Boy", body, linen, .69f, 0f, child: true);
             MakeVillager("Burner", body, linen, .98f, 7f);
+            MakeVillager("Hunter", body, linen, 1f, 4f);
             // The village in the forest.
             MakeVillager("Headman", body, linen, .97f, 8f);
             MakeVillager("WellWoman", body, linen, .93f, 3f);
@@ -142,7 +143,7 @@ namespace Game.EditorTools
             return Paths.Save(fabric, $"{Paths.Data}/{name}.asset");
         }
 
-        private static CharacterDefinition MakeCharacter(string name, WeaponDefinition weapon, System.Action<CharacterDefinition> tune)
+        internal static CharacterDefinition MakeCharacter(string name, WeaponDefinition weapon, System.Action<CharacterDefinition> tune)
         {
             var c = ScriptableObject.CreateInstance<CharacterDefinition>();
             c.weapon = weapon;

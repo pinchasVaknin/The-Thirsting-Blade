@@ -57,10 +57,12 @@ namespace Game
         public float WorstSlide { get; private set; }
         public float WorstSink { get; private set; }
         public float WorstBuried { get; private set; }
+        /// <summary>A body so much larger lies so much deeper in its own fur.</summary>
+        private float _large = 1f;
         public float WorstShort { get; private set; }
         public float WorstBeyond { get; private set; }
         public float WorstJolt { get; private set; }
-        public int Failed => (WorstSlide < Slides ? 0 : 1) + (WorstSink < Sinks ? 0 : 1) + (WorstBuried < Buried ? 0 : 1) + (WorstShort < Shorts ? 0 : 1) + (WorstBeyond < Beyonds ? 0 : 1) + (WorstJolt < Jolts ? 0 : 1);
+        public int Failed => (WorstSlide < Slides ? 0 : 1) + (WorstSink < Sinks ? 0 : 1) + (WorstBuried < Buried * _large ? 0 : 1) + (WorstShort < Shorts ? 0 : 1) + (WorstBeyond < Beyonds ? 0 : 1) + (WorstJolt < Jolts ? 0 : 1);
 
         public static Part[] Course(BeastKind kind)
         {
@@ -101,7 +103,7 @@ namespace Game
 
         public BeastTrial(BeastBody beast)
         {
-            (_beast, _motor) = (beast, beast.Motor);
+            (_beast, _motor, _large) = (beast, beast.Motor, beast.Definition.kind == BeastKind.Bear ? BeastNature.Grown : 1f);
             beast.Ready();
             _joints = beast.GetComponentsInChildren<Transform>().Where(t => t != beast.transform && t.parent != beast.transform && t.name != "Root" && t.name != "Breath" && t.GetComponent<Renderer>() == null).ToArray();
             _turned = new Quaternion[_joints.Length];
@@ -269,7 +271,7 @@ namespace Game
             _statue.transform.localScale = skin.transform.lossyScale;
         }
 
-        private float Tall => _beast.Definition.kind == BeastKind.Bear ? 1.0f : .84f;
+        private float Tall => _beast.Definition.kind == BeastKind.Bear ? BeastNature.Grown : .84f;
 
         private void Shoot(Camera view, Texture2D sheet, int column, int row, bool high)
         {

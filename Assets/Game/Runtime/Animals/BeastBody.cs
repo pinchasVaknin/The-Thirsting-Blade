@@ -57,6 +57,9 @@ namespace Game
         public Transform Jaw => _jaw.Bone;
         /// <summary>What it is doing, null if it only stands or goes.</summary>
         public BeastAct Act => _act;
+        /// <summary>Seconds since it began; one that begins out of a run begins in its middle.</summary>
+        public float Since => _since;
+        public BeastKind Kind => definition.kind;
         public float ActTime => _since;
         public bool IsDead => _act != null && _act.Stays;
         /// <summary>The jaws close, the paw lands, the body meets the ground: the moment of what it does.</summary>

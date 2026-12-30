@@ -57,7 +57,9 @@ namespace Game
         /// <summary>What it is called to sit down on a seat, if it is more than sitting.</summary>
         public Func<Seat, string> NameOfSeat { get; set; }
         /// <summary>Somebody is speaking, or it is somebody's turn.</summary>
-        public bool Busy => _partner != null || _play != null || _left > 0f;
+        public bool Busy => Talks || _left > 0f;
+        /// <summary>A conversation is going on, not only a word in passing.</summary>
+        public bool Talks => _partner != null || _play != null;
 
         private void Awake()
         {

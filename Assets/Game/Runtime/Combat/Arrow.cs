@@ -162,7 +162,7 @@ namespace Game
                     }
                     if (!one.TryGetComponent(out ITouchable body) || !body.Touches(behind, head, out BodyZone zone, out Vector3 point)) continue;
                     if (one.Pierced(_archer, _damage, zone, point, way) != StrikeOutcome.Hit) continue; // it goes past him
-                    Stick(point - way * (Half - .09f), one.TryGetComponent(out HurtBody hurt) ? hurt.Nearest(point) : one.transform);
+                    Stick(point - way * (Half - .09f), body.Nearest(point));
                     Ended?.Invoke(one, false);
                     return true;
                 }

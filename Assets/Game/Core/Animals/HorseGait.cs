@@ -163,8 +163,8 @@ namespace Game.Core
         {
             WalkLands = new[] { 0f, .17f, .5f, .67f }, TrotLands = new[] { 0f, .14f, .5f, .64f }, CanterLands = new[] { 0f, .38f, .17f, .53f }, GallopLands = new[] { 0f, .40f, .13f, .52f },
             Slowest = .82f, StretchesFrom = 4f, StretchesOver = 3f,
-            WalkStride = new Line(.52f, .42f), TrotStride = new Line(.74f, .31f), GallopStride = new Line(1.05f, .27f),
-            WalkDuty = new Line(.71f, -.05f, .60f, .69f), TrotDuty = new Line(.62f, -.035f, .47f, .56f), GallopDuty = new Line(.44f, -.022f, .27f, .36f)
+            WalkStride = new Line(.70f, .49f), TrotStride = new Line(1.0f, .36f), GallopStride = new Line(1.42f, .314f),
+            WalkDuty = new Line(.71f, -.043f, .60f, .69f), TrotDuty = new Line(.62f, -.030f, .47f, .56f), GallopDuty = new Line(.44f, -.019f, .27f, .36f)
         };
     }
 

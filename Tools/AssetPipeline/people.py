@@ -84,6 +84,13 @@ PEOPLE = {
               "chin-height-incr": .35, "chin-prominent-incr": .3, "eyebrows-trans-down": .25, "eyebrows-trans-forward": .3, "l-eye-bag-incr": .7, "r-eye-bag-incr": .7, "l-eye-height2-decr": .4, "r-eye-height2-decr": .4, "nose-hump-incr": .5, "nose-scale-vert-incr": .25, "nose-width2-incr": .2, "mouth-laugh-lines-in": .7, "mouth-upperlip-volume-decr": .5, "mouth-lowerlip-volume-decr": .3},
         skin="old_asian_male", hair="short01", brows="eyebrow012", hair_tint=(1.5, 1.45, 1.4), skin_tint=(.74, .68, .62), outfit=dict(cuff=.92, sleeve=.50, hem=.07, flare=.45)),
 
+    # Matahei the hunter: about fifty, sinewy, a narrow weathered face with high cheekbones and a hooked nose, dark hair tied back with grey in it.
+    "Hunter": dict(
+        build=dict(age=.72, muscle=.80, weight=.42, race=dict(asian=.95, caucasian=.05, african=0.0)), flesh=1.1,
+        face={"neck-scale-vert-incr": .4, "neck-scale-horiz-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6, "head-diamond": .55, "head-age-incr": .35, "l-cheek-bones-incr": .6, "r-cheek-bones-incr": .6, "l-cheek-volume-decr": .5, "r-cheek-volume-decr": .5,
+              "chin-prominent-incr": .35, "chin-height-incr": .2, "eyebrows-trans-down": .35, "eyebrows-trans-forward": .35, "l-eye-height2-decr": .45, "r-eye-height2-decr": .45, "nose-hump-incr": .6, "nose-scale-vert-incr": .2, "mouth-laugh-lines-in": .5, "mouth-upperlip-volume-decr": .4},
+        skin="middleage_asian_male", hair="ponytail01", brows="eyebrow012", hair_tint=(.42, .40, .39), skin_tint=(.78, .68, .59), outfit=dict(cuff=.92, sleeve=.50, hem=.07, flare=.45)),
+
     # ---- the village in the cedar forest ----
     # The headman: near seventy, broad and slow, a wide calm face, white hair cut short.
     "Headman": dict(

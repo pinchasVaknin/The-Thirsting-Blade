@@ -5,9 +5,9 @@ namespace Game.Core
     {
         public const string Burner = "Mosuke";
 
-        public static bool Knows(string who) => who == Burner || ForestWords.Knows(who);
+        public static bool Knows(string who) => who == Burner || who == HuntWords.Hunter || ForestWords.Knows(who);
 
-        public static string Remark(string who) => who == Burner ? "Sit, if you like. The fire does not ask for names." : ForestWords.Remark(who);
+        public static string Remark(string who) => who == Burner ? "Sit, if you like. The fire does not ask for names." : who == HuntWords.Hunter ? HuntWords.Remark : ForestWords.Remark(who);
 
         /// <summary>A fresh conversation, or null.</summary>
         public static Dialogue Talk(string who) => who != Burner ? ForestWords.Talk(who) : Dialogue.Of(@"Ren: You live out here alone?

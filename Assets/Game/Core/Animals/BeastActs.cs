@@ -1,3 +1,4 @@
+using System;
 using static Game.Core.BeastPart;
 using Moment = Game.Core.BeastAct.Moment;
 
@@ -17,7 +18,7 @@ namespace Game.Core
         private static Moment At(float time, params (BeastPart, float)[] changes) => new Moment(time, false, changes);
         private static Moment Rest(float time) => new Moment(time, true);
 
-        private static readonly BeastAct[] Bear =
+        private static readonly BeastAct[] SmallBear =
         {
             new BeastAct("sniffs the ground", true, false, -1f, Rest(0f),
                 At(1.1f, (Pitch, 11f), (Up, -.085f), (Ahead, .02f), (ChestDown, 9f), (Neck, 54f), (Nose, 4f), (Ears, 6f)),
@@ -77,6 +78,7 @@ namespace Game.Core
                 At(1.86f, (Up, -.436f), (Roll, 86f), (NeckYaw, 13f), (Tilt, 3f), (Jaw, 14f), (CroupRoll, 1f)).Leg(ForeLeft, 1f, .10f, .12f, -.31f, 46f).Leg(HindLeft, 1f, .07f, .09f, -.29f, 28f),
                 At(2.60f, (Jaw, 9f), (Snarl, 0f), (Ears, 14f), (Neck, 4f)), At(3.60f, (Breathless, .3f), (Jaw, 11f)), At(4.80f, (Breathless, 1f), (Jaw, 10f), (Ears, 8f)))
         };
+        private static readonly BeastAct[] Bear = Array.ConvertAll(SmallBear, act => act?.Grown(BeastNature.Grown));
 
         private static readonly BeastAct[] Wolf =
         {

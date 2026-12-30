@@ -458,6 +458,8 @@ namespace Game
                     FindFirstObjectByType<SandalMeeting>().Open(_thirst, _story.Daikichi, kept => { _story.Daikichi = kept; Keep(); });
                     FindFirstObjectByType<Homecoming>().Open(_story.HasTalkedWith, Keep);
                     FindFirstObjectByType<ForestFolk>().Open(_story.HasTalkedWith, () => _story.Camp, () => _story.Daikichi);
+                    FindFirstObjectByType<BearAttack>().Open(_story.Bear, _story.HasTalkedWith, kept => { _story.Bear = kept; Keep(); });
+                    FindFirstObjectByType<WolvesOfTheRoad>().Open(_story.Wolves, kept => { _story.Wolves = kept; Keep(); });
                     FindFirstObjectByType<RoadTrap>().Open(_thirst, _story.Cart, kept => { _story.Cart = kept; Keep(); });
                     LowerFire(false);
                     sun.transform.rotation = Quaternion.Euler(morningSun);

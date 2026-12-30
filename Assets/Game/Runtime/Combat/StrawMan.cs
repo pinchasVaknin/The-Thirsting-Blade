@@ -143,6 +143,8 @@ namespace Game
             }
         }
 
+        public Transform Nearest(Vector3 point) => turns;
+
         public bool Touches(Vector3 bladeBase, Vector3 bladeTip, out BodyZone zone, out Vector3 point)
         {
             Vector3 P(float x, float y) => turns.TransformPoint(new Vector3(x, y, 0f));

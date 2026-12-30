@@ -26,7 +26,7 @@ namespace Game.EditorTools
             ToHunter = { new Vector2(43.5f, 1075f), new Vector2(52f, 1078f), new Vector2(61f, 1075f), new Vector2(71f, 1072.5f), new Vector2(78.5f, 1071.4f) };
         private static readonly Vector2[][] SideWays = { ToShrine, ToView, ToBurner, ToCamp, ToRuin, ToHunter };
         /// <summary>Level and open: the places on the road, and the lonely ones beside it.</summary>
-        private static readonly RoadPlace[] Clearings = CedarRoad.Places.Concat(CedarRoad.Lonely).Append(CedarRoad.Overturned).Append(CedarRoad.Mender).ToArray();
+        private static readonly RoadPlace[] Clearings = CedarRoad.Places.Concat(CedarRoad.Lonely).Append(CedarRoad.Overturned).Append(CedarRoad.Mender).Append(CedarRoad.Bear).Append(CedarRoad.Wolves).ToArray();
         /// <summary>Where a floor lies: no grass comes up through it. Place, how far round it.</summary>
         private static readonly List<Vector3> Floors = new List<Vector3>();
         private static readonly Vector2 Shrine = new Vector2(98f, 322f), View = new Vector2(-98f, 975f);
@@ -83,6 +83,8 @@ namespace Game.EditorTools
             (region.loadRadius, region.unloadRadius) = (210f, 260f); // the mist hides everything beyond
             Paths.Save(region, DefinitionOf(piece));
         }
+
+        private static readonly Vector2[] Tracks = CedarRoad.HunterTracks.Select(p => new Vector2(p.X, p.Z)).ToArray();
 
         private static bool Holds(float z) => z >= _south && z < _south + CedarRoad.Piece;
 
@@ -176,7 +178,7 @@ namespace Game.EditorTools
                     open = Mathf.Max(open, 1f - Smooth(place.Wide - 2f, place.Wide + 5f, far));
                     trodden = Mathf.Max(trodden, (place.Name == CedarRoad.Ruin.Name ? .15f : place.Name == CedarRoad.Overturned.Name ? .3f : .65f) * (1f - Smooth(place.Wide * .35f, place.Wide * .75f, far)));
                 }
-                float dirt = Mathf.Max(Mathf.Max(1f - Smooth(1.7f, 3.1f, road + ragged), .8f * (1f - Smooth(.5f, 1.4f, side + ragged * .7f))), trodden);
+                float dirt = Mathf.Max(Mathf.Max(1f - Smooth(1.7f, 3.1f, road + ragged), .8f * (1f - Smooth(.5f, 1.4f, side + ragged * .7f))), Mathf.Max(trodden, .3f * (1f - Smooth(.3f, 1.1f, Trails.Distance(Tracks, p) + ragged * .5f))));
                 float bed = 1f - Smooth(3f, 5.2f, Water(p, out _) + ragged), rock = Mathf.Max(Mathf.InverseLerp(32f, 44f, data.GetSteepness(i / (Paint - 1f), j / (Paint - 1f))), bed);
                 // Under the cedars there is hardly any grass: brown needles and moss. It is green where light falls in, beside the road and in the open places.
                 float light = Mathf.Max(open, 1f - Smooth(3f, 11f, road + ragged * 3f)), needles = Mathf.Clamp01(.95f - light * .75f - .35f * Mathf.PerlinNoise(x * .045f + 3f, z * .045f + 8f) * (1f - light));
@@ -188,6 +190,7 @@ namespace Game.EditorTools
                 weights[j, i, 0] = left * (1f - needles);
                 float lush = left * light;
                 tufts[j, i] = lush > .7f ? 2 : lush > .35f ? 1 : left > .8f && Mathf.PerlinNoise(x * .11f + 50f, z * .11f) > .68f && road < 60f ? 1 : 0;
+                if (Trails.Distance(Tracks, p) < 1.1f) tufts[j, i] = 0; // the prints are to be seen
                 foreach (Vector3 floor in Floors) if ((new Vector2(floor.x, floor.y) - p).sqrMagnitude < floor.z * floor.z) tufts[j, i] = 0;
             }
             data.SetAlphamaps(0, 0, weights);
@@ -266,6 +269,7 @@ namespace Game.EditorTools
                 foreach (float s in new[] { -1f, 1f }) Put("StoneLantern", Shrine.x + s * 1.9f, Shrine.y - .6f, 10f * s, .85f, 1.4f, null);
                 Put("RedMaple1", Shrine.x + 5.6f, Shrine.y + 5f, 60f, 1.1f, 3f, null);
             }
+            if (Holds(CedarRoad.Hunter.Z)) HuntTracks.Place(OnGround);
             TollPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             CampPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             ForestVillagePlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
@@ -344,7 +348,7 @@ namespace Game.EditorTools
             float t = Vector2.Dot(p - View, look) / look.sqrMagnitude;
             if (margin > 2f && t > 0f && t < 1f && (p - View - look * t).magnitude < 6f + 14f * t) return false;
             foreach (RoadPlace place in Clearings) if (Vector2.Distance(p, new Vector2(place.X, place.Z)) < place.Wide + margin) return false;
-            return TollPlace.IsOpen(p, margin) && Vector2.Distance(p, Shrine) > ShrineWide + margin * .5f && Vector2.Distance(p, View) > ViewWide + margin * .5f && ToSideWay(p) > 1.7f + margin * .3f && Water(p, out _) > 3.2f + margin * .5f;
+            return TollPlace.IsOpen(p, margin) && Vector2.Distance(p, Shrine) > ShrineWide + margin * .5f && Vector2.Distance(p, View) > ViewWide + margin * .5f && ToSideWay(p) > 1.7f + margin * .3f && Trails.Distance(Tracks, p) > 1.3f + margin * .3f && Water(p, out _) > 3.2f + margin * .5f;
         }
 
         private static void PlaceNature(Transform wood)

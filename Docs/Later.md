@@ -11,6 +11,7 @@ Ideas of the user that are wanted but not yet planned. Nothing here is built. As
   cleaner skins of a higher quality, drawing the fangs of wolves, and the like.
 - **The hunter is saved:** he remembers it. When Ren comes back to him later with money, he teaches him.
 - **He also gives Ren his knife** (asked for 2026-12-30): once saved, the hunter hands over his own knife. It is the Tripo model the user is bringing, so it is to be made well:
+  First he closes the eyes of the animal (built 2026-12-30, E beside it), then draws the knife and cuts: one act, begun only when the player comes to take fur, fangs or meat, never by itself (asked for 2026-12-30).
   Ren uses it himself from then on, to skin and to cut up animals. It lies in the bag like the rest. Without the hunter there is no knife.
 - Belongs together with: money (stage 4), wolves (stage 6), shooting with the bow.
 - Still needed: a model of a bear with a skeleton and movements, the hunter as a person, what skins and fangs are good for.
@@ -35,3 +36,10 @@ The bag and the scroll of skills are built (2026-12-30); what they are to hold i
 - The burning cut is built, made easier and given a movement of its own (2026-12-30), waits for judgement.
 - Ren shoots with the bow like in Skyrim (2026-12-30), waits for judgement. The held breath of the hunter: nearer and slow time while he aims.
 - With the sandal still open: Daikichi's fingers go through it while he mends it (seen by the user, wants it fixed).
+
+## Next: wolves and the horse (asked for 2026-12-30, begin only after the hunt is committed and pushed)
+
+- Ren rides past the wolves and does not get off to fight: then they go for the horse.
+- If he rides on all the same, they can wound it so badly that it falls. Ren falls with it, gets up and stands before the wolves.
+- Only when the wolves are dead (or have fled) can he go back to the horse, help it up and ride on.
+- It is there for whoever tries to get out of the fight by riding through.

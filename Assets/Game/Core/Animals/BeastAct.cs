@@ -58,6 +58,19 @@ namespace Game.Core
         /// <summary>Between these seconds it is thrown ahead as fast as <see cref="BeastPart.Goes"/> says; before and after it goes by its own legs.</summary>
         public (float From, float To) Thrown;
 
+        /// <summary>The same for a body so many times as large: every metre grows, no angle and no time.</summary>
+        internal BeastAct Grown(float times)
+        {
+            foreach (float[][] all in new[] { _at, _slope })
+                foreach (float[] now in all)
+                {
+                    foreach (BeastPart part in new[] { BeastPart.Up, BeastPart.Ahead, BeastPart.Aside, BeastPart.Goes }) now[(int)part] *= times;
+                    for (int leg = 0; leg < 4; leg++)
+                        foreach (BeastLimb limb in new[] { BeastLimb.Ahead, BeastLimb.Up, BeastLimb.Out }) now[(int)BeastPart.HindLeft + leg * 5 + (int)limb] *= times;
+                }
+            return this;
+        }
+
         public BeastAct(string name, bool stands, bool stays, float strikes, params Moment[] moments)
         {
             (Name, Stands, Stays, Strikes) = (name, stands, stays, strikes);

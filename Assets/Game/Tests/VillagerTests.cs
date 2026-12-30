@@ -9,7 +9,7 @@ namespace Game.Tests
     /// <summary>People without swords walk and stand as people can, and their clothes go with them.</summary>
     public sealed class VillagerTests
     {
-        [TestCase("Farmer", 1.2f), TestCase("Weaver", 1.2f), TestCase("Merchant", 1.2f), TestCase("Smith", 1.2f), TestCase("Grandmother", 1.2f), TestCase("Burner", 1.2f), TestCase("Boy", 1.2f), TestCase("Headman", .95f), TestCase("WellWoman", 1.15f), TestCase("WellWoman", 3.1f), TestCase("Sawyer", 1.2f), TestCase("Sawyer", 3.1f), TestCase("Girl", 3.1f)]
+        [TestCase("Farmer", 1.2f), TestCase("Weaver", 1.2f), TestCase("Merchant", 1.2f), TestCase("Smith", 1.2f), TestCase("Grandmother", 1.2f), TestCase("Burner", 1.2f), TestCase("Boy", 1.2f), TestCase("Headman", .95f), TestCase("WellWoman", 1.15f), TestCase("WellWoman", 3.1f), TestCase("Sawyer", 1.2f), TestCase("Hunter", .8f), TestCase("Sawyer", 3.1f), TestCase("Girl", 3.1f)]
         [TestCase("Boy", 3.1f)] // the only one who runs
         public void Walking_IsHumanlyPossible_AndClothesStayOnTheBody(string prefab, float pace)
         {
@@ -42,7 +42,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void Activities_AreHumanlyPossible([Values("Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy", "Burner", "Headman", "WellWoman", "Sawyer", "BlindWoman", "OldRider")] string prefab, [Values(Activity.Bench, Activity.Sell, Activity.Tea, Activity.Rest, Activity.Field, Activity.Forge, Activity.Sleep)] Activity activity)
+        public void Activities_AreHumanlyPossible([Values("Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy", "Burner", "Headman", "WellWoman", "Sawyer", "BlindWoman", "OldRider", "Hunter")] string prefab, [Values(Activity.Bench, Activity.Sell, Activity.Tea, Activity.Rest, Activity.Field, Activity.Forge, Activity.Sleep)] Activity activity)
         {
             GameObject person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/{prefab}.prefab"));
             var skirt = person.GetComponent<HangingCloth>();

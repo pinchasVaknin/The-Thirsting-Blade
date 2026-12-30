@@ -16,7 +16,7 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../ArtSource/
 
 # legs: joints from the top down as (y, z) of the left and of the right leg, for they do not stand alike; x is measured.
 BEASTS = {
-    "Bear": dict(yaw=0, shift=0, height=1.0 / .66, look=27.5, through=(-.100, -.407), skull=(.125, .555), ear=((.088, .110, .610), (.102, .112, .668), .65), nose=(-.108, .500),
+    "Bear": dict(yaw=0, shift=0, height=1.35 / .66, look=27.5, through=(-.100, -.407), skull=(.125, .555), ear=((.088, .110, .610), (.102, .112, .668), .65), nose=(-.108, .500),
         mouth=dict(line=[(-.545, .4775), (-.495, .4775), (-.478, .4805), (-.465, .4870), (-.448, .4935)], wide=.06, jaw=(-.385, .515), deep=.013, throat=.040, canine=.13, inside=.009, gum=.003, tooth=.0115, tongue=.013, lift=.010, open=True),
         spine=[("Trunk", (.10, .48), (-.06, .48)), ("Chest", (-.06, .48), (-.20, .50))], neck=(-.21, .51), loin=((.10, .49), (.21, .50)), croup=((.21, .50), (.38, .48)),
         tail=[(.415, .545), (.460, .515), (.500, .470)],

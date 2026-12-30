@@ -141,6 +141,26 @@ namespace Game
             LeftHand = Hand(-.15f, .50f, .16f, new Vector3(-.8f, .1f, -.6f), -65f), RightHand = Hand(.15f, .50f, .16f, new Vector3(.8f, .1f, -.6f), -65f)
         };
 
+        /// <summary>On both knees beside the head of a dead animal: the right hand lies flat on its brow and is drawn down over the eye, the head stays bowed. The course of <see cref="LastService"/>.</summary>
+        /// <param name="eye">Seen from him.</param>
+        public static Posture ShuttingEyes(float progress, Vector3 eye)
+        {
+            float reaches = Rises(progress, LastService.Down * .7f, LastService.Lays), leaves = Rises(progress, LastService.Leaves, LastService.Rises + .04f), over = LastService.Strokes(progress), on = reaches * (1f - leaves);
+            Posture p = OnBothKnees;
+            float low = Mathf.InverseLerp(.42f, -.12f, eye.y) * on;
+            p.HipsPitch += 44f * low;
+            p.ChestPitch += 62f * low;
+            p.HeadPitch += 40f * low + 10f * over * on;
+            p.Hips += new Vector3(0f, -.06f, -.09f) * low;
+            // From the brow, on his side of the eye, over it and off.
+            Limb palm = Hand(eye.x + .02f, eye.y + Mathf.Lerp(.075f, .035f, Mathf.Sin(Mathf.PI * over)), eye.z + Mathf.Lerp(-.18f, -.075f, over), new Vector3(.8f, .3f, -.5f));
+            (palm.Flat, palm.Pressed) = (1f, 1f);
+            p.RightHand = Limb.Lerp(p.RightHand, palm, on);
+            p.RightHand.At += Vector3.up * (.07f * Mathf.Sin(Mathf.PI * on));
+            p.RightCurl = Mathf.Lerp(p.RightCurl, .12f, on);
+            return p;
+        }
+
         /// <summary>
         /// Down on both knees before a chest, lifts its lid with both hands, holds it with the left one and takes something out with the right one: the course of <see cref="ChestOpening"/>.
         /// The lower it lies, the deeper he bends.

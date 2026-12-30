@@ -84,6 +84,19 @@ namespace Game.Core
         }
         private const string CartIs = "the cart ";
 
+        /// <summary>What has become of the hunter and the bear (<see cref="BearHunt.Kept"/>), and of the wolves (<see cref="WolfPack.Kept"/>).</summary>
+        public string Bear { get => KeptOf(BearIs); set => KeepOf(BearIs, value); }
+        public string Wolves { get => KeptOf(WolvesAre); set => KeepOf(WolvesAre, value); }
+        private const string BearIs = "the bear ", WolvesAre = "the wolves ";
+
+        private string KeptOf(string what) { foreach (string one in _talked) if (one.StartsWith(what)) return one.Substring(what.Length); return ""; }
+        private void KeepOf(string what, string value)
+        {
+            if (Scene != Scene.Morning) return;
+            _talked.RemoveWhere(one => one.StartsWith(what));
+            if (value.Length > 0) _talked.Add(what + value);
+        }
+
         /// <summary>What has become of the camp of the bandits (<see cref="Encampment.Kept"/>); empty as long as they stand.</summary>
         public string Camp
         {
