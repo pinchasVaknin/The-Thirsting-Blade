@@ -123,7 +123,7 @@ namespace Game
             menu.MayPause = true;
             Scene first = BlackCloth.Again(_first);
             _story = new BlackCloth(first, Saved.SoFar);
-            if (first == Scene.Path) Saved.Known = Saved.Pack = "";
+            if (first == Scene.Path) Saved.Known = Saved.KnownForest = Saved.Pack = "";
             if (first != Scene.Morning || Array.IndexOf(Environment.GetCommandLineArgs(), "-scene") >= 0 && !Saved.PlaysItself) Saved.Place = "";
             _returns = Whereabouts.Read(Saved.Place, out Whereabouts was);
             player.Pack.Remember(Saved.Pack);
@@ -131,6 +131,7 @@ namespace Game
             FindFirstObjectByType<Savings>().Open();
             FindFirstObjectByType<Chests>().Open(hoard => hoard != Hoard.Camp || _story.Scene > Scene.Clearing);
             map.Remember(Saved.Known);
+            map.RememberForest(Saved.KnownForest);
             WalkedBefore(first);
             hud.Corruption = _story.Corruption;
             Saved.Story = first;
@@ -324,6 +325,7 @@ namespace Game
                 }
                 return _plant != null ? "E  Gather mugwort" : "";
             }
+            if (_story.Scene == Scene.Morning) return MapIsNear(here) ? "E  Take the map" : "";
             if (_story.Scene != Scene.Freeing) return "";
             if (!_story.HasToken)
             {
@@ -340,6 +342,7 @@ namespace Game
         {
             if (player.PicksUp) return;
             if (_plant != null) Gather(_plant);
+            else if (_story.Scene == Scene.Morning) TakesMap();
             else if (_story.Scene != Scene.Freeing) return;
             else if (!_story.HasToken)
             {
@@ -348,6 +351,23 @@ namespace Game
                 player.PickUp(_token, () => { Carry(StoryPlace.Find("Token"), hand); Carry(StoryPlace.Find("Key"), hand); }, () => { _story.TakesToken(); HideToken(); ShowFound(); });
             }
             else if (!_opening) StartCoroutine(OpenCage());
+        }
+
+        /// <summary>The charcoal burner has told him of it, and he stands before it.</summary>
+        private bool MapIsNear(Vector3 here)
+        {
+            MapSheet sheet = MapSheet.Here;
+            if (sheet == null) return false;
+            if (player.Pack.HasForestMap && !player.PicksUp) { sheet.gameObject.SetActive(false); return false; }
+            Vector3 to = sheet.transform.position - here;
+            return _story.HasTalkedWith(CedarWords.Burner) && !talk.Busy && !player.PicksUp && !player.Works && !player.Rides && _self.Target == null && Mathf.Abs(to.y) < .8f && new Vector2(to.x, to.z).magnitude < 1.5f;
+        }
+
+        private void TakesMap()
+        {
+            if (!MapIsNear(player.transform.position)) return;
+            Transform sheet = MapSheet.Here.transform, hand = Hand;
+            player.PickUp(sheet.position, () => Savings.InHand(sheet, hand, player.transform), () => { player.Pack.TakesForestMap(); sheet.gameObject.SetActive(false); hud.Found(Find.Map); });
         }
 
         /// <summary>What it is that he has put away.</summary>

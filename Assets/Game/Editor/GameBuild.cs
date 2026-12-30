@@ -51,6 +51,9 @@ namespace Game.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>For the command line: the menu entry Redraw Map.</summary>
+        public static void RedrawMap() => ValeRegion.RedrawMap();
+
         private static void BuildMain() => MainScene.Build(new[] { ValeRegion.DefinitionPath }.Concat(CedarRegion.Definitions).ToArray());
 
         /// <summary>Only the cedar forest, when nothing else has changed.</summary>

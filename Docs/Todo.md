@@ -10,8 +10,10 @@ In this order. Several at a time, one build, one check at the end; what does not
 
 ## 2. Unclear while playing
 - [x] **E at a beaten or dead man** does everything (arrows, tie, money) and nobody knows what comes. Agreed with the user: one press does one thing and is named before it ("E  Take 12 arrows", then "E  Search for money"; alive: "E  Tie him"), what was gained is told after it with its number, and "Hold left button  Execute" stands there whenever it is possible.
-- [ ] **Map of the forest.** The old man at the beginning of chapter 2 (the charcoal burner Mosuke) says at the end of his talk that a map lies in his house that will help. Ren goes in, takes it, and M shows the new land.
-- [ ] **A bench can be sat on** (the hunter's). Is he on it, he sits to one side and Ren beside him; is he not, Ren sits in the middle. A bench is there to be used, not only to be jumped over.
+- [x] **Map of the forest.** The old man at the beginning of chapter 2 (the charcoal burner Mosuke) says at the end of his talk that a map lies in his house that will help. Ren goes in, takes it, and M shows the new land.
+- [x] **A bench can be sat on** (the hunter's). Is he on it, he sits to one side and Ren beside him; is he not, Ren sits in the middle. A bench is there to be used, not only to be jumped over.
+
+- [ ] **The help in the corner (H) goes away.** All keys and what each does belong into the pause: Settings, with a page of its own (system, help). The user always plays with it hidden; until then do not care what it covers.
 
 ## 3. Water
 - [ ] Parts of the stream hang in the air.

@@ -19,12 +19,34 @@ namespace Game
         [SerializeField] private PlayerController player;
         [SerializeField] private Hud hud;
         [SerializeField] private Menu menu;
-        [SerializeField] private RegionDefinition region;
+        [SerializeField, Tooltip("The Vale; he has its map from the beginning.")] private RegionDefinition region;
+        [SerializeField, Tooltip("The cedar forest: the burner's map, once Ren has taken it.")] private RegionDefinition forest;
         [SerializeField] private Material chart;
         [SerializeField] private Texture2D paper;
         [SerializeField] private Sprite mark, book;
 
-        private Explored _known;
+        /// <summary>One land, its sheet, and what he has seen of it.</summary>
+        private sealed class Page
+        {
+            public RegionDefinition Land;
+            public Explored Known;
+            public RawImage[] Names;
+            /// <summary>It was painted by somebody who knew all of it.</summary>
+            public bool Whole;
+            public float High => Land.mapHigh > 0f ? Land.mapHigh : Land.mapWide;
+            /// <summary>The sheet is broader than the land: what is known is kept in fields as long as they are wide on the paper.</summary>
+            private float Broad => High / Land.mapWide;
+            public void Begin(string kept) => Known = new Explored(Land.mapCorner.x * Broad, Land.mapCorner.y, High, kept);
+            public bool Sees(Vector3 at, float far) => Known.Sees(at.x * Broad, at.z, far);
+            public bool Knows(Vector2 at) => Known.Knows(at.x * Broad, at.y);
+            public Vector2 Place(Vector3 at) => new Vector2((at.x - Land.mapCorner.x) / Land.mapWide, (at.z - Land.mapCorner.y) / High);
+        }
+
+        /// <summary>From here on he is in the forest; how far he looks round there, enough for the coarser fields.</summary>
+        private const float ForestBegins = 95f, LooksFarther = 40f;
+        private Page _vale, _wood, _page;
+        private Text _below;
+        private Explored _known => _vale.Known;
         private Texture2D _knownPicture;
         private readonly byte[] _pixels = new byte[Explored.Fields * Explored.Fields];
         private Combatant _self;
@@ -33,7 +55,6 @@ namespace Game
         private RawImage _sheet;
         private Material _look;
         private RectTransform _him;
-        private RawImage[] _names;
         /// <summary>The last mark is the book: where something can be learned.</summary>
         private const int Learns = 2;
         private readonly Image[] _marks = new Image[3];
@@ -47,16 +68,22 @@ namespace Game
         private void Awake()
         {
             _self = player.GetComponent<Combatant>();
+            (_vale, _wood) = (new Page { Land = region }, new Page { Land = forest, Whole = true });
+            _page = _vale;
             Remember("");
+            _wood.Begin("");
             Build();
         }
 
         /// <summary>What was known when the game was left; empty for a new story.</summary>
         public void Remember(string kept)
         {
-            _known = new Explored(region.mapCorner.x, region.mapCorner.y, region.mapWide, kept);
+            _vale.Begin(kept);
             _stale = true;
         }
+
+        /// <summary>The same for the forest.</summary>
+        public void RememberForest(string kept) => _wood.Begin(kept);
 
         /// <summary>He has come this way before: from one point to the other.</summary>
         public void Walked(Vector3 from, Vector3 to)
@@ -74,13 +101,15 @@ namespace Game
             {
                 _since = 0f;
                 Vector3 here = player.transform.position;
-                if (_known.Sees(here.x, here.z, LooksFar)) { _stale = true; Saved.Known = _known.Kept; }
+                if (_vale.Sees(here, LooksFar)) { _stale = true; Saved.Known = _known.Kept; }
+                if (here.z > ForestBegins && _wood.Sees(here, LooksFarther)) Saved.KnownForest = _wood.Known.Kept;
             }
             Keyboard keys = Keyboard.current;
             Gamepad pad = Gamepad.current;
             bool key = keys != null && keys.mKey.wasPressedThisFrame || pad != null && pad.selectButton.wasPressedThisFrame;
             if (_open && (key || keys != null && keys.escapeKey.wasPressedThisFrame || pad != null && pad.buttonEast.wasPressedThisFrame)) Close();
             else if (!_open && key) Open();
+            else if (_open && player.Pack.HasForestMap && (keys != null && (keys.aKey.wasPressedThisFrame || keys.dKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame) || pad != null && (pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame))) Turn(_page == _vale);
             _shown = Mathf.MoveTowards(_shown, _open ? 1f : 0f, Time.unscaledDeltaTime * 6f);
             _canvas.enabled = _shown > 0f;
             if (!_canvas.enabled) return;
@@ -98,7 +127,7 @@ namespace Game
             _open = true;
             menu.MayPause = false;
             GameTime.Paused = AudioListener.pause = true;
-            Show();
+            Turn(player.Pack.HasForestMap && player.transform.position.z > ForestBegins);
             return true;
         }
 
@@ -111,7 +140,21 @@ namespace Game
             _givesBack = 2;
         }
 
-        private Vector2 Place(Vector3 at) => new Vector2((at.x - region.mapCorner.x) / region.mapWide, (at.z - region.mapCorner.y) / region.mapWide);
+        /// <summary>The sheet of the forest is the one that lies above.</summary>
+        public bool ShowsForest => _page == _wood;
+
+        /// <summary>The other sheet comes to lie above.</summary>
+        public void Turn(bool toForest)
+        {
+            Page page = toForest ? _wood : _vale;
+            _stale |= page != _page;
+            _page = page;
+            _sheet.texture = page.Land.map;
+            _below.text = player.Pack.HasForestMap ? $"M   close          A  D   {(toForest ? "the Vale" : "the cedar road")}" : "M   close";
+            Show();
+        }
+
+        private Vector2 Place(Vector3 at) => _page.Place(at);
 
         private static void Put(RectTransform what, Vector2 at)
         {
@@ -123,7 +166,7 @@ namespace Game
             if (_stale)
             {
                 _stale = false;
-                for (int i = 0; i < _pixels.Length; i++) _pixels[i] = _known[i % Explored.Fields, i / Explored.Fields] ? byte.MaxValue : (byte)0;
+                for (int i = 0; i < _pixels.Length; i++) _pixels[i] = _page.Whole || _page.Known[i % Explored.Fields, i / Explored.Fields] ? byte.MaxValue : (byte)0;
                 _knownPicture.LoadRawTextureData(_pixels);
                 _knownPicture.Apply(false);
             }
@@ -132,10 +175,15 @@ namespace Game
             for (int i = 0; i < _marks.Length; i++)
             {
                 StoryPlace goal = i == Learns ? hud.Learns : i < hud.Goals.Count ? hud.Goals[i] : null;
-                _marks[i].enabled = goal != null;
-                if (goal != null) Put(_marks[i].rectTransform, Place(goal.transform.position));
+                _marks[i].enabled = goal != null && !(ShowsForest && i > 0);
+                if (goal == null) continue;
+                Vector3 at = goal.transform.position;
+                // What he has to do in the forest begins with the road that leaves the Vale; on this sheet it is the end of it.
+                if (ShowsForest && at.z < ForestBegins) at = new Vector3(CedarRoad.Fort.X, 0f, CedarRoad.Fort.Z);
+                Put(_marks[i].rectTransform, Place(at));
             }
-            for (int i = 0; i < _names.Length; i++) _names[i].enabled = _known.Knows(region.landmarks[i].at.x, region.landmarks[i].at.y);
+            foreach (Page page in new[] { _vale, _wood })
+                for (int i = 0; i < page.Names.Length; i++) page.Names[i].enabled = page == _page && (page.Whole && !page.Land.landmarks[i].hidden || page.Knows(page.Land.landmarks[i].at));
         }
 
         private void Build()
@@ -162,18 +210,7 @@ namespace Game
             _sheet.rectTransform.sizeDelta = Vector2.one * Wide;
             _sheet.rectTransform.anchoredPosition = new Vector2(0f, 14f);
 
-            _names = new RawImage[region.landmarks.Length];
-            for (int i = 0; i < _names.Length; i++)
-            {
-                _names[i] = new GameObject("Name of " + region.landmarks[i].name, typeof(RectTransform)).AddComponent<RawImage>();
-                _names[i].transform.SetParent(_sheet.transform, false);
-                (_names[i].texture, _names[i].uvRect, _names[i].raycastTarget) = (region.mapNames, RegionDefinition.NameAt(i), false);
-                _names[i].rectTransform.sizeDelta = new Vector2(RegionDefinition.NameWide, RegionDefinition.NameHigh);
-                Vector2 at = Place(new Vector3(region.landmarks[i].at.x, 0f, region.landmarks[i].at.y));
-                Put(_names[i].rectTransform, at);
-                _names[i].rectTransform.pivot = new Vector2(Mathf.Clamp(.5f, 1f - (1f - at.x) * Wide / RegionDefinition.NameWide, at.x * Wide / RegionDefinition.NameWide), 1f);
-                _names[i].rectTransform.anchoredPosition = new Vector2(0f, -10f);
-            }
+            foreach (Page page in new[] { _vale, _wood }) Letter(page);
             for (int i = 0; i < _marks.Length; i++)
             {
                 _marks[i] = Hud.Picture(_sheet.transform, i == Learns ? book : mark, new Vector2(52f, 52f));
@@ -181,10 +218,28 @@ namespace Game
             }
             Image him = Hud.Picture(_sheet.transform, Arrow(), new Vector2(34f, 34f));
             _him = him.rectTransform;
-            Text below = Write(transform, "M   close", 22, new Color(1f, .97f, .90f, .85f));
-            below.rectTransform.anchorMin = below.rectTransform.anchorMax = new Vector2(.5f, 0f);
-            below.rectTransform.anchoredPosition = new Vector2(0f, 26f);
+            _below = Write(transform, "M   close", 22, new Color(1f, .97f, .90f, .85f));
+            _below.rectTransform.sizeDelta = new Vector2(700f, 28f);
+            _below.rectTransform.anchorMin = _below.rectTransform.anchorMax = new Vector2(.5f, 0f);
+            _below.rectTransform.anchoredPosition = new Vector2(0f, 26f);
             _canvas.enabled = false;
+        }
+
+        private void Letter(Page page)
+        {
+            RegionDefinition land = page.Land;
+            RawImage[] names = page.Names = new RawImage[land.landmarks.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                names[i] = new GameObject("Name of " + land.landmarks[i].name, typeof(RectTransform)).AddComponent<RawImage>();
+                names[i].transform.SetParent(_sheet.transform, false);
+                (names[i].texture, names[i].uvRect, names[i].raycastTarget) = (land.mapNames, RegionDefinition.NameAt(i), false);
+                names[i].rectTransform.sizeDelta = new Vector2(RegionDefinition.NameWide, RegionDefinition.NameHigh);
+                Vector2 at = page.Place(new Vector3(land.landmarks[i].at.x, 0f, land.landmarks[i].at.y));
+                Put(names[i].rectTransform, at);
+                names[i].rectTransform.pivot = new Vector2(Mathf.Clamp(.5f, 1f - (1f - at.x) * Wide / RegionDefinition.NameWide, at.x * Wide / RegionDefinition.NameWide), 1f);
+                names[i].rectTransform.anchoredPosition = new Vector2(0f, -10f);
+            }
         }
 
         private static Text Write(Transform parent, string words, int size, Color colour)

@@ -16,6 +16,7 @@ namespace Game.Core
             Bow = new Find("bow", "Bow and quiver", "A short bow, black with lacquer, well kept. It has hunted men."),
             Comb = new Find("comb", "Wooden comb", "Two names are cut into it. Somebody left it here, and meant to come back."),
             Sandal = new Find("sandal", "A child's sandal", "Straw, mended many times. It has come a long way from the Vale."),
+            Map = new Find("map", "Map of the cedar road", "From the Vale up to the old fort. M opens it."),
             Scroll = new Find("scroll", "The master's scroll", "The ways of the sword, painted by his own hand. More than half of it is bare.");
 
         public static Find OneArrow => new Find("arrows", "1 arrow", "Yours. The point is still good.");

@@ -13,7 +13,7 @@ namespace Game.EditorTools
     /// as one sees them standing before them, with a brush, black ink and three or four thin colours, on a sheet that has been folded and carried about.
     /// What of it is seen is decided in the game (<see cref="MapView"/>).
     /// </summary>
-    internal static class Chart
+    internal static partial class Chart
     {
         private const int Points = 1024, Pixels = 2048;
         private const float Half = 92f;
@@ -41,9 +41,10 @@ namespace Game.EditorTools
         /// <param name="paths">How far a point is from the nearest path or street.</param>
         public static void Draw(Terrain terrain, Func<V, float> paths, RegionDefinition.Landmark[] landmarks)
         {
+            (_corner, _size) = (V.one * -Half, V.one * Half * 2f);
             _brush = new Brush(Pixels, Pixels, Points);
             _brush.Everywhere((x, y, _) => Sheet(x, y));
-            Frame();
+            Frame("The Vale");
             Save("chart_paper", _brush, false);
             Transform[] all = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.parent == null).OrderByDescending(t => t.position.z).ThenBy(t => t.position.x).ToArray();
             _brush.Again(3);
@@ -55,14 +56,16 @@ namespace Game.EditorTools
             Color[] bare = (Color[])_brush.Page.Clone();
             foreach ((float _, Action paints) in standing) paints();
             Within(bare);
-            Frame();
+            Frame("The Vale");
             Worn();
             Save("chart_vale", _brush, false);
-            Names(landmarks);
+            Names(landmarks, "chart_vale_names");
             _brush = null;
         }
 
-        private static V At(Vector3 world) => new V((world.x + Half) / (2f * Half) * Points, (world.z + Half) / (2f * Half) * Points);
+        /// <summary>The land on the sheet: its south-western corner, and how wide and how long it is.</summary>
+        private static V _corner = V.one * -Half, _size = V.one * Half * 2f;
+        private static V At(Vector3 world) => new V((world.x - _corner.x) / _size.x * Points, (world.z - _corner.y) / _size.y * Points);
         private static V At(V world) => At(new Vector3(world.x, 0f, world.y));
         private static V World(V point) => point / Points * 2f * Half - V.one * Half;
         private static float Noise(float x, float y, float each) => Brush.Noise(x, y, each);
@@ -121,7 +124,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>What was drawn by whoever began the map: two lines round it, its name, and where north is.</summary>
-        private static void Frame()
+        private static void Frame(string title)
         {
             _brush.Again(1);
             foreach ((float inside, float wide) in new[] { (27f, 1.9f), (34f, .6f) })
@@ -138,9 +141,10 @@ namespace Game.EditorTools
             _brush.Cover(slip, Clean, .9f);
             for (int i = 0; i < 4; i++) _brush.Stroke(slip[i], slip[(i + 1) % 4], .9f, Ink, .85f);
             _brush.Again(11);
-            float half = _brush.Write("The Vale", V.zero, 22f, Ink, true) * .5f;
+            float half = _brush.Write(title, V.zero, 22f, Ink, true) * .5f, letters = 22f * Mathf.Min(1f, 88f / half); // it stays on its slip
+            half *= letters / 22f;
             _brush.Again(11);
-            _brush.Write("The Vale", new V(868f - half, 927f), 22f, Ink);
+            _brush.Write(title, new V(868f - half, 927f), letters, Ink);
             V seal = new V(948f, 876f);
             _brush.Wash(new[] { seal, seal + new V(23f, .6f), seal + new V(22.4f, 23f), seal + new V(-.4f, 22.4f) }, new Color(.80f, .16f, .10f), 1.15f);
             foreach (float y in new[] { 5.5f, 11.5f, 17.5f }) _brush.Cover(Slab(seal + new V(4.5f, y), seal + new V(18.5f, y), .95f), Clean, .9f);
@@ -390,7 +394,7 @@ namespace Game.EditorTools
 
         // ------------------------------------------------ the names
         /// <summary>One line for each place, in its order, two beside each other; the paper round the letters is a little cleaner, so that they can be read over anything.</summary>
-        private static void Names(RegionDefinition.Landmark[] landmarks)
+        private static void Names(RegionDefinition.Landmark[] landmarks, string file)
         {
             const float wide = RegionDefinition.NameWide, high = RegionDefinition.NameHigh;
             var sheet = new Brush(2048, 1024, wide * 2f);
@@ -414,7 +418,7 @@ namespace Game.EditorTools
                 c.a = all;
                 sheet.Page[i] = c;
             }
-            Save("chart_vale_names", sheet, true);
+            Save(file, sheet, true);
         }
 
         private static float[] Blur(float[] a, int wide, int r)

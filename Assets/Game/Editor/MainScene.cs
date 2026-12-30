@@ -80,10 +80,10 @@ namespace Game.EditorTools
             Sprite mark = Paths.Load<Sprite>(Paths.Textures + "/mark.png");
             Sprite book = Paths.Load<Sprite>(Paths.Textures + "/book.png");
             Paths.Wire(hud, ("player", combatant), ("view", view), ("life", ArtSetup.Material("life")), ("shards", Paths.Load<TextAsset>(Paths.Textures + "/life_shards.txt")), ("way", mark), ("book", book), ("aim", Paths.Load<Sprite>(Paths.Textures + "/aim.png")),
-                ("found", new Object[] { Paths.Load<Sprite>(Paths.Textures + "/found_key.png"), Paths.Load<Sprite>(Paths.Textures + "/found_token.png"), Paths.Load<Sprite>(Paths.Textures + "/found_bow.png"), Paths.Load<Sprite>(Paths.Textures + "/found_arrows.png"), Paths.Load<Sprite>(Paths.Textures + "/found_coins.png"), Paths.Load<Sprite>(Paths.Textures + "/found_comb.png"), Paths.Load<Sprite>(Paths.Textures + "/found_sandal.png") }));
+                ("found", new Object[] { Paths.Load<Sprite>(Paths.Textures + "/found_key.png"), Paths.Load<Sprite>(Paths.Textures + "/found_token.png"), Paths.Load<Sprite>(Paths.Textures + "/found_bow.png"), Paths.Load<Sprite>(Paths.Textures + "/found_arrows.png"), Paths.Load<Sprite>(Paths.Textures + "/found_coins.png"), Paths.Load<Sprite>(Paths.Textures + "/found_comb.png"), Paths.Load<Sprite>(Paths.Textures + "/found_sandal.png"), Paths.Load<Sprite>(Paths.Textures + "/found_map.png") }));
             var menu = new GameObject("Menu").AddComponent<Menu>();
             var map = new GameObject("Map").AddComponent<MapView>();
-            Paths.Wire(map, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("region", regions[0]), ("chart", ArtSetup.Material("chart")), ("paper", Paths.Load<Texture2D>(Paths.Textures + "/chart_paper.png")), ("mark", mark), ("book", book));
+            Paths.Wire(map, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("region", regions[0]), ("forest", Paths.Load<RegionDefinition>(Chart.ForestPath)), ("chart", ArtSetup.Material("chart")), ("paper", Paths.Load<Texture2D>(Paths.Textures + "/chart_paper.png")), ("mark", mark), ("book", book));
             var talk = systems.AddComponent<TalkDirector>();
             Paths.Wire(talk, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("cameraRig", rig));
             var session = systems.AddComponent<GameSession>();

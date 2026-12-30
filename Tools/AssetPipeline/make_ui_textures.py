@@ -148,6 +148,12 @@ def comb(d, k):
     for i in range(13):
         if i not in (4, 9): x = 17 + i * 7.6; d.polygon([(x * k, 74 * k), ((x + 4.6) * k, 74 * k), ((x + 3.2) * k, 106 * k), ((x + 1.4) * k, 106 * k)], fill=255)
 save("found_comb", brush(128, comb, (.86, .66, .38), wide=3))
+def map_(d, k):
+    d.polygon([(x * k, y * k) for x, y in ((12, 26), (38, 18), (64, 26), (90, 18), (116, 26), (114, 106), (90, 98), (64, 106), (38, 98), (14, 106))], fill=255)
+def ways(d, k):
+    for x, a, b in ((38, 20, 97), (64, 27, 104), (90, 20, 97)): d.line([x * k, a * k, x * k, b * k], fill=120, width=2 * k)
+    d.line([v * k for v in (24, 94, 34, 78, 52, 74, 58, 58, 76, 52, 84, 38, 102, 34)], fill=255, width=4 * k, joint="curve"); d.line([96 * k, 28 * k, 108 * k, 40 * k], fill=255, width=4 * k); d.line([108 * k, 28 * k, 96 * k, 40 * k], fill=255, width=4 * k)
+img = brush(128, map_, (.88, .74, .50), wide=3); b = brush(128, ways, (0, 0, 0), wide=3); over(img, np.array((.30, .10, .05)), b[..., 3] * .85); save("found_map", img)
 def sandal(d, k):
     p = [((64 + 27 * np.sin(a) * (1 + .12 * np.cos(a))) * k, (66 - 52 * np.cos(a)) * k) for a in np.linspace(0, 2 * np.pi, 40)]; d.polygon(p, fill=255)
 def straws(d, k):

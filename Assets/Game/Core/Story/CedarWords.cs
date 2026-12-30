@@ -20,6 +20,7 @@ Ren: And you? Do you pay?
 Mosuke: In charcoal. They get cold like everybody else.
 Mosuke: ... That sword of yours. Would you sit a little further from the fire with it?
 Ren: Why?
-Mosuke: I could not say. The flames lean away from it.");
+Mosuke: I could not say. The flames lean away from it.
+Mosuke: If you mean to go on up there, a map lies in my house, on the boards by the bed. I know the road by heart. Take it.");
     }
 }

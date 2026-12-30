@@ -25,6 +25,8 @@ namespace Game
             public string name;
             /// <summary>x and z in the world.</summary>
             public Vector2 at;
+            /// <summary>Whoever painted the map did not know of it: only who has been there reads the name.</summary>
+            public bool hidden;
         }
 
         [Header("Its map")]
@@ -32,6 +34,7 @@ namespace Game
         [Tooltip("The names of the landmarks written by hand, one after the other.")] public Texture2D mapNames;
         [Tooltip("The south-western corner of the map, and how long a side of it is.")] public Vector2 mapCorner;
         public float mapWide;
+        [Tooltip("How long the map is from south to north; zero: as long as it is wide.")] public float mapHigh;
         public Landmark[] landmarks = new Landmark[0];
 
         /// <summary>A name has so much room on that sheet, in points, and there is room for so many.</summary>

@@ -56,6 +56,7 @@ namespace Game.EditorTools
                     Vector2 at = yard.At(right, ahead);
                     GameObject stands = put(thing, at.x, at.y, yard.Yaw + turned, room);
                     if (thing == "RuinedHouse") SetBox(stands.transform);
+                    if (thing == "BurnerHut") SetMap(stands.transform);
                 }
             }
             if (holds(Burner.Middle.y))
@@ -79,7 +80,11 @@ namespace Game.EditorTools
                     return spot;
                 }
                 float bench = Hunter.Yaw + 5f;
-                VillageSpot sits = Spot("Hunter (Bench)", Activity.Bench, Hunter.At(3.2f, .1f) + Direction(bench) * .57f, bench, "bench");
+                VillageSpot sits = Spot("Hunter (Bench)", Activity.Bench, Hunter.At(3.2f, .1f) + Direction(bench) * .57f + Direction(bench + 90f) * .42f, bench, "bench"); // to one side: there is room for Ren
+                Vector2 middle = Hunter.At(3.2f, .1f) + Direction(bench) * .57f;
+                var seat = new GameObject("Seat (Hunter's bench)").AddComponent<Seat>();
+                seat.transform.SetPositionAndRotation(ground(middle.x, middle.y), Quaternion.Euler(0f, bench, 0f));
+                Paths.Wire(seat, ("kind", SeatKind.Bench), ("softness", 0f), ("aside", -.42f));
                 VillageSpot lies = Spot("Hunter (Bear)", Activity.Stand, new Vector2(CedarRoad.Bear.X, CedarRoad.Bear.Z), BearAttack.Turned, "hunt");
                 var body = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/Hunter.prefab"));
                 body.name = HuntWords.Hunter;
@@ -92,6 +97,15 @@ namespace Game.EditorTools
             {
                 var box = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/KeepsakeBox.prefab"));
                 box.transform.SetPositionAndRotation(house.TransformPoint(3.34f, .28f, -1.60f), house.rotation * Quaternion.Euler(0f, -90f, 0f));
+            }
+
+            // On the boards by his bed lies the map of the road. Places as in make_village.py (hut).
+            void SetMap(Transform house)
+            {
+                var sheet = new GameObject("Map of the road", typeof(MeshFilter), typeof(MeshRenderer), typeof(MapSheet));
+                sheet.GetComponent<MeshFilter>().sharedMesh = Chart.SheetOnTheFloor();
+                sheet.GetComponent<MeshRenderer>().sharedMaterial = ArtSetup.Material("map_sheet");
+                sheet.transform.SetPositionAndRotation(house.TransformPoint(-1.27f, .424f, .79f), house.rotation * Quaternion.Euler(0f, 74f, 0f));
             }
 
             // He sits by his fire, where he sees the kiln and the path. There is room for one more.

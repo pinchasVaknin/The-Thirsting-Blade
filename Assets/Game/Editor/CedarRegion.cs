@@ -51,8 +51,11 @@ namespace Game.EditorTools
 
         public static void Build()
         {
+            DrawMap();
             for (int i = 0; i < CedarRoad.Pieces; i++) Build(i);
         }
+
+        internal static void DrawMap() => Chart.DrawForest(Shrine, Stream, new[] { ToShrine, ToBurner, ToRuin, ToHunter });
 
         private static void Build(int piece)
         {

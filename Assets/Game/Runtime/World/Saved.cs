@@ -16,7 +16,7 @@ namespace Game
         {
             public float sound = 1f, mouse = 1f;
             public bool help = true, window, learned, burns;
-            public string scene = "", sofar = "", known = "", pack = "", place = "";
+            public string scene = "", sofar = "", known = "", pack = "", place = "", knownForest = "";
         }
 
         private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure", "-practice", "-banditcheck", "-forest", "-ridecheck", "-roadcheck", "-movecheck", "-tollcheck", "-chestcheck", "-campcheck", "-sandalcheck", "-bagcheck", "-chargecheck", "-bowcheck", "-hamletcheck", "-bearcheck" };
@@ -72,6 +72,9 @@ namespace Game
 
         /// <summary>What of the land has been seen (<see cref="Explored"/>).</summary>
         public static string Known { get => Now.known; set => Now.known = value; }
+
+        /// <summary>The same for the land of the second map.</summary>
+        public static string KnownForest { get => Now.knownForest; set => Now.knownForest = value; }
 
         /// <summary>What he carries (<see cref="Core.Pack.Kept"/>).</summary>
         public static string Pack { get => Now.pack; set => Now.pack = value; }

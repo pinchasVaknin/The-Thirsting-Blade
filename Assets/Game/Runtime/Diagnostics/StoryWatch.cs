@@ -34,6 +34,8 @@ namespace Game
         private float _pitch;
         private Camera _eye;
 
+        private Hud _screen;
+        private Hud hud => _screen != null ? _screen : _screen = FindFirstObjectByType<Hud>();
         private BlackCloth Story => story.Story;
 
         private void Awake()
@@ -50,6 +52,7 @@ namespace Game
                 if (type == LogType.Exception && stack.Contains(nameof(StoryWatch))) { _failed++; End(); }
             };
             _path = new NavMeshPath();
+            if (Array.IndexOf(args, "-forestmap") >= 0) (Saved.SoFar, Saved.Place) = ("Morning|0|the hoof,the bear SD", new Whereabouts(CedarRoad.Burner.X, 0f, CedarRoad.Burner.Z, 0f, CedarRoad.Burner.X - 8f, 0f, CedarRoad.Burner.Z, 0f).Kept);
             if (Array.IndexOf(args, "-returns") >= 0) (Saved.SoFar, Saved.Pack, Saved.Place) = ("Morning|0|the hoof", "10:1:5:", Left.Kept);
             _self = player.GetComponent<Combatant>();
             talk.Said += line => Note($"    {line.Who}: {line.Words}");
@@ -108,6 +111,7 @@ namespace Game
             Story.StandoffChanged += how => Note($"-- Jubei {how}");
             Scene first = Story.Scene;
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-returns") >= 0) { yield return GoesOnWhereHeWas(); End(); yield break; }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-forestmap") >= 0) { yield return TheForestMap(); End(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-waking") >= 0) { yield return TheWaking(); End(); yield break; }
             if (first == Scene.Path) yield return ThePath();
             if (first <= Scene.Village) yield return TheVillage();
@@ -149,6 +153,72 @@ namespace Game
             Check(Bow.All.Count > 0, "he has his bow");
             Check(Whereabouts.Read(Saved.Place, out Whereabouts now) && Flat(new Vector3(now.X, 0f, now.Z)).magnitude < 1f, "and this place is kept: " + Saved.Place);
             yield return Shoot("returns");
+        }
+
+        /// <summary>The burner tells of his map, Ren takes it out of his house and looks at it; then he sits down on the bench of the hunter, beside him and alone.</summary>
+        private IEnumerator TheForestMap()
+        {
+            for (float t = 0f; t < 30f && (player.StandsStill || t < 1f); t += Time.unscaledDeltaTime) yield return null;
+            yield return new WaitForSecondsRealtime(1f);
+            Check(MapSheet.Here != null, "the map lies in the house");
+            Transform sheet = MapSheet.Here.transform;
+            Around("map_lies", sheet, .9f, -.9f, .9f, 0f);
+            VillagerMind burner = Person(CedarWords.Burner);
+            _looksAt = burner.transform.position;
+            yield return Go(Before(burner, 1.4f), .8f, 12f, "the charcoal burner");
+            for (int i = 0; i < 40 && !Story.HasTalkedWith(CedarWords.Burner); i++) { player.AskToTalk(); yield return new WaitForSecondsRealtime(.6f); }
+            Check(Story.HasTalkedWith(CedarWords.Burner), "he has told him everything");
+            yield return new WaitForSecondsRealtime(1f);
+            _looksAt = null;
+            yield return Go(sheet.position, 1.0f, 20f, "the map in his house");
+            yield return new WaitForSecondsRealtime(.5f);
+            Check(hud.Offered == "E  Take the map", "offered: " + hud.Offered);
+            yield return Shoot("map_offered");
+            player.AskToTalk();
+            for (float t = 0f; !player.Pack.HasForestMap && t < 8f; t += Time.deltaTime) yield return null;
+            Check(player.Pack.HasForestMap, "he has the map");
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shoot("map_taken");
+            var map = FindFirstObjectByType<MapView>();
+            Check(map.Open() && map.ShowsForest, "M shows the forest");
+            yield return new WaitForSecondsRealtime(.6f);
+            yield return Shoot("map_forest");
+            map.Turn(false);
+            yield return new WaitForSecondsRealtime(.3f);
+            yield return Shoot("map_vale");
+            map.Close();
+            yield return new WaitForSecondsRealtime(.4f);
+
+            _self.Motor.Teleport(RoadTrap.Feet(new Vector3(CedarRoad.Hunter.X, 0f, CedarRoad.Hunter.Z)) + Vector3.up * .05f, Quaternion.identity);
+            for (float t = 0f; t < 20f && Array.Find(FindObjectsByType<Seat>(FindObjectsSortMode.None), s => s.name.StartsWith("Seat (Hunter")) == null; t += .3f) { _self.Motor.Teleport(RoadTrap.Feet(new Vector3(CedarRoad.Hunter.X, 0f, CedarRoad.Hunter.Z)) + Vector3.up * .05f, Quaternion.identity); yield return new WaitForSecondsRealtime(.3f); }
+            Seat bench = Array.Find(FindObjectsByType<Seat>(FindObjectsSortMode.None), s => s.name.StartsWith("Seat (Hunter"));
+            Check(bench != null, "the bench can be sat on");
+            if (bench == null) yield break;
+            yield return new WaitForSecondsRealtime(2f);
+            VillagerMind hunter = Person(HuntWords.Hunter);
+            yield return SitsOn(bench, "bench_beside");
+            Check(Vector3.Distance(hunter.transform.position, _self.transform.position) > .7f, $"they sit {Vector3.Distance(hunter.transform.position, _self.transform.position):0.00} m apart");
+            hunter.gameObject.SetActive(false);
+            _goal = bench.transform.position + bench.transform.forward * 2f; // any step gets him up
+            _near = .3f;
+            for (float t = 0f; t < 6f && !Arrived; t += Time.unscaledDeltaTime) yield return null;
+            _goal = null;
+            Check(!player.Sits, "he gets up");
+            yield return SitsOn(bench, "bench_alone");
+        }
+
+        private IEnumerator SitsOn(Seat bench, string name)
+        {
+            Vector3 before = bench.transform.position + bench.transform.forward * .5f;
+            _self.Motor.Teleport(RoadTrap.Feet(before) + Vector3.up * .05f, bench.transform.rotation);
+            for (float t = 0f; t < 3f && !hud.Offered.Contains("Sit down"); t += Time.unscaledDeltaTime) yield return null;
+            Check(hud.Offered.Contains("Sit down"), "offered: " + hud.Offered);
+            player.AskToTalk();
+            for (float t = 0f; t < 8f && player.SeatTaken == null; t += Time.unscaledDeltaTime) yield return null;
+            Check(player.SeatTaken == bench, "he sits on the bench");
+            yield return new WaitForSecondsRealtime(.6f);
+            Around(name, bench.transform, .9f, 2.3f, 1.3f, .7f);
+            yield return null;
         }
 
         private IEnumerator ThePath()

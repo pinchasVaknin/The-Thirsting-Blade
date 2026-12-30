@@ -65,6 +65,7 @@ namespace Game.EditorTools
             var region = Paths.Load<RegionDefinition>(DefinitionPath);
             Chart.Describe(region, names);
             EditorUtility.SetDirty(region);
+            CedarRegion.DrawMap();
             AssetDatabase.SaveAssets();
         }
 

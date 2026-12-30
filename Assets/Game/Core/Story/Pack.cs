@@ -56,6 +56,11 @@ namespace Game.Core
             FromBefore = true;
         }
 
+        /// <summary>The map of the forest, which lay in the house of the charcoal burner.</summary>
+        public bool HasForestMap => HasEmptied(ForestMap);
+        public void TakesForestMap() => Empties(ForestMap, 0);
+        private const string ForestMap = "map";
+
         public bool HasEmptied(string place) => _emptied.Contains(place);
 
         public void Empty() { (Coins, Bow, Arrows, FromBefore) = (0, false, 0, false); _emptied.Clear(); }
