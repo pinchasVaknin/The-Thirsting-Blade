@@ -17,16 +17,15 @@ namespace Game.Core
         /// <summary>Seconds he has to turn round.</summary>
         public const float Patience = 6f;
 
-        private readonly Fate[] _fates = new Fate[Men];
-        private readonly bool[] _searched = new bool[Men];
+        private Fates _fates = new Fates(Men);
         private float _patience, _nearest;
 
         /// <summary>He has been told to go away, and may still do it.</summary>
         public bool Warned { get; private set; }
         public bool IsOver { get; private set; }
         public bool BowTaken { get; private set; }
-        public Fate FateOf(int man) => _fates[man];
-        public bool IsSearched(int man) => _searched[man];
+        public Fate FateOf(int man) => _fates.FateOf(man);
+        public bool IsSearched(int man) => _fates.IsSearched(man);
 
         /// <param name="distance">Metres between Ren and the middle of the camp.</param>
         /// <param name="noticed">Somebody knows that he is there.</param>
@@ -56,12 +55,7 @@ namespace Game.Core
         public void Falls() => (IsOver, Warned) = (true, false);
 
         /// <returns>True when that is new.</returns>
-        public bool Knows(int man, Fate fate, bool searched)
-        {
-            if (_fates[man] == fate && _searched[man] == searched) return false;
-            (_fates[man], _searched[man]) = (fate, searched);
-            return true;
-        }
+        public bool Knows(int man, Fate fate, bool searched) => _fates.Knows(man, fate, searched);
 
         public bool Knows(bool bowTaken)
         {
@@ -70,31 +64,16 @@ namespace Game.Core
             return true;
         }
 
-        private const string Letters = "sltd";
-
         /// <summary>All of it in one word, without a comma; empty while they still stand.</summary>
-        public string Kept
-        {
-            get
-            {
-                if (!IsOver) return "";
-                string men = "";
-                for (int i = 0; i < Men; i++) men += _searched[i] ? char.ToUpperInvariant(Letters[(int)_fates[i]]) : Letters[(int)_fates[i]];
-                return $"{men}:{(BowTaken ? 1 : 0)}";
-            }
-        }
+        public string Kept => IsOver ? $"{_fates.Kept}:{(BowTaken ? 1 : 0)}" : "";
 
         public static Encampment From(string kept)
         {
             var camp = new Encampment();
             string[] parts = (kept ?? "").Split(':');
-            if (parts.Length != 2 || parts[0].Length != Men) return camp;
-            for (int i = 0; i < Men; i++)
-            {
-                int fate = Letters.IndexOf(char.ToLowerInvariant(parts[0][i]));
-                if (fate < 1) return new Encampment();
-                camp.Knows(i, (Fate)fate, char.IsUpper(parts[0][i]));
-            }
+            Fates fates = parts.Length == 2 ? Fates.From(parts[0], Men) : null;
+            if (fates == null) return camp;
+            camp._fates = fates;
             camp.Knows(parts[1] == "1");
             camp.Falls();
             return camp;

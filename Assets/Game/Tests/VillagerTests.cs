@@ -42,7 +42,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void Activities_AreHumanlyPossible([Values("Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy", "Burner", "Headman", "WellWoman", "Sawyer", "BlindWoman", "OldRider", "Hunter")] string prefab, [Values(Activity.Bench, Activity.Sell, Activity.Tea, Activity.Rest, Activity.Field, Activity.Forge, Activity.Sleep)] Activity activity)
+        public void Activities_AreHumanlyPossible([Values("Farmer", "Weaver", "Merchant", "Smith", "Grandmother", "Boy", "Burner", "Headman", "WellWoman", "Sawyer", "BlindWoman", "OldRider", "Hunter", "FortKeeper", "FortGroom", "FortGambler", "FortWinner", "FortDrinker")] string prefab, [Values(Activity.Bench, Activity.Sell, Activity.Tea, Activity.Rest, Activity.Field, Activity.Forge, Activity.Sleep)] Activity activity)
         {
             GameObject person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/{prefab}.prefab"));
             var skirt = person.GetComponent<HangingCloth>();

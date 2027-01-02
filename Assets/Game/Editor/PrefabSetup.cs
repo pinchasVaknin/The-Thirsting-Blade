@@ -64,6 +64,19 @@ namespace Game.EditorTools
             MakeVillager("BlindWoman", body, linen, .83f, 12f);
             MakeVillager("Girl", body, linen, .73f, 0f, child: true);
             MakeVillager("OldRider", body, linen, .99f, 5f, gear: root => { Gear.Over(root, "StrawCape"); Gear.Hat(root); });
+            // The guards of the fort. The one of the gate has been a soldier; who goes round outside wears a hat against the rain.
+            MakePerson("FortSergeant", "FortSergeant", MakeCharacter("FortSergeant", MakeNaginata(), c => { c.displayName = "Guard of the gate"; c.health = 95f; c.heals = 0f; c.yieldsBelow = 0.25f; c.guardSkill = 0.65f; c.reactionTime = 0.24f; c.feintChance = 0.1f; c.flowChance = 0.3f; c.minPause = 1.6f; c.maxPause = 3.2f; c.opportunism = 2.2f; c.flanks = 0.5f; }), body, typeof(Bandit), hakama: linen);
+            MakePerson("FortLong", "FortLong", MakeCharacter("FortLong", katana, c => { c.displayName = "Guard"; c.health = 75f; c.heals = 0f; c.yieldsBelow = 0.3f; c.guardSkill = 0.4f; c.reactionTime = 0.28f; c.feintChance = 0.05f; c.flowChance = 0.35f; c.minPause = 1.5f; c.maxPause = 3.0f; c.opportunism = 1.6f; c.flanks = 0.5f; }), body, typeof(Bandit), hakama: linen);
+            MakePerson("FortHeavy", "FortHeavy", MakeCharacter("FortHeavy", kanabo, c => { c.displayName = "Guard"; c.health = 110f; c.heals = 0f; c.yieldsBelow = 0.25f; c.guardSkill = 0.45f; c.reactionTime = 0.28f; c.feintChance = 0.05f; c.flowChance = 0.25f; c.minPause = 2.2f; c.maxPause = 4.0f; c.opportunism = 2.4f; c.flanks = 0.5f; }), body, typeof(Bandit), hakama: linen);
+            MakePerson("FortSword", "BanditBoss", MakeCharacter("FortSword", katana, c => { c.displayName = "Guard"; c.health = 85f; c.heals = 0f; c.yieldsBelow = 0.3f; c.guardSkill = 0.6f; c.reactionTime = 0.23f; c.feintChance = 0.14f; c.flowChance = 0.45f; c.minPause = 1.2f; c.maxPause = 2.5f; c.opportunism = 1.8f; c.flanks = 0.7f; }), body, typeof(Bandit), hakama: linen, dye: "FortSword");
+            MakePerson("FortArcher", "BanditYoung", MakeCharacter("FortArcher", katana, c => { c.displayName = "Archer"; c.health = 60f; c.heals = 0f; c.yieldsBelow = 0.35f; c.guardSkill = 0.3f; c.reactionTime = 0.3f; c.feintChance = 0.03f; c.flowChance = 0.2f; c.minPause = 1.8f; c.maxPause = 3.4f; c.opportunism = 1.5f; c.flanks = 0.4f; }), body, typeof(Bandit), hakama: linen, dye: "FortArcher");
+            MakePerson("FortRounder", "FortLong", MakeCharacter("FortRounder", katana, c => { c.displayName = "Guard"; c.health = 70f; c.heals = 0f; c.yieldsBelow = 0.3f; c.guardSkill = 0.4f; c.reactionTime = 0.28f; c.feintChance = 0.05f; c.flowChance = 0.3f; c.minPause = 1.6f; c.maxPause = 3.2f; c.opportunism = 1.6f; c.flanks = 0.5f; }), body, typeof(Bandit), hakama: linen, dye: "FortRounder", gear: Gear.Hat);
+            // Who lives in the fort without a weapon.
+            MakeVillager("FortKeeper", body, linen, .93f, 3f);
+            MakeVillager("FortGroom", body, linen, .90f, 10f);
+            MakeVillager("FortGambler", body, cotton, .98f, 1f);
+            MakeVillager("FortWinner", body, cotton, 1f, 2f);
+            MakeVillager("FortDrinker", body, linen, .98f, 6f);
             MakeVillager("YoungRen", body, cotton, .88f, 0f);
             MakeVillager("Shigen", body, cotton, .97f, 0f);
             AssetDatabase.SaveAssets();
@@ -263,12 +276,15 @@ namespace Game.EditorTools
             SavePrefab(root, name);
         }
 
-        private static void MakePerson(string name, string model, CharacterDefinition definition, RuntimeAnimatorController controller, System.Type mind, string suit = null, FabricDefinition hakama = null, System.Action<GameObject> gear = null)
+        private static void MakePerson(string name, string model, CharacterDefinition definition, RuntimeAnimatorController controller, System.Type mind, string suit = null, FabricDefinition hakama = null, System.Action<GameObject> gear = null, string dye = null)
         {
             GameObject root = MakeBody(name, model, controller, 1f, out Animator animator);
             if (suit != null)
                 foreach (SkinnedMeshRenderer skin in root.GetComponentsInChildren<SkinnedMeshRenderer>())
                     skin.sharedMaterials = System.Array.ConvertAll(skin.sharedMaterials, m => m.name == "Body_tabi" ? ArtSetup.Material(suit) : m);
+            if (dye != null) // the same face in other clothes
+                foreach (SkinnedMeshRenderer skin in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    skin.sharedMaterials = System.Array.ConvertAll(skin.sharedMaterials, m => m.name == model + "_kimono" || m.name == model + "_hakama" ? ArtSetup.Material(dye + m.name.Substring(model.Length)) : m);
             Paths.Wire(root.AddComponent<Combatant>(), ("definition", definition));
             Paths.Wire(root.AddComponent<BodyAnimator>(), ("animator", animator));
             Paths.Wire(root.AddComponent<SwordAnimator>(), ("animator", animator), ("lid", Lid(model)));
@@ -321,8 +337,8 @@ namespace Game.EditorTools
             foreach ((string cedar, float thick) in new[] { ("Cedar0", .46f), ("Cedar1", .37f), ("Cedar2", .68f) }) Scenery(cedar, .75f, .175f, root => { Trunk(root, thick, 6f); PlainShadow(root); });
             MakeHorse();
             foreach (string thing in new[] { "SchoolGate", "SchoolWall", "SchoolLeaf", "TollGate", "TollLeaf", "TollBar", "TollWall", "TollBreach", "ForestGate", "Palisade" }) Scenery(thing, .073f, .01f, null);
-            foreach (string great in new[] { "FortGate", "FortTower", "FortTowerBurnt", "FortKeep", "FortHall" }) Scenery(great, .20f, .008f, null);
-            foreach (string wall in new[] { "FortStone", "FortCorner", "FortWall", "FortWallBroken", "FortWallBurnt", "FortInnerGate", "FortRuin", "FortBanner" }) Scenery(wall, .10f, .010f, null);
+            foreach (string great in new[] { "FortGate", "FortTower", "FortTowerBurnt", "FortKeep", "FortHall", "FortTavern", "FortStable" }) Scenery(great, .20f, .008f, null);
+            foreach (string wall in new[] { "FortStone", "FortCorner", "FortWall", "FortWallBroken", "FortWallBurnt", "FortInnerGate", "FortRuin", "FortBanner", "FortTent", "FortTentGreat" }) Scenery(wall, .10f, .010f, null);
             Scenery("Mugwort", .054f, .012f, null);
             foreach (string small in new[] { "Strongbox", "StrongboxLid" }) Scenery(small, .024f, .008f, null);
             Scenery("CoinString", .0055f, .002f, null);

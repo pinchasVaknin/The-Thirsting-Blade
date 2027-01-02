@@ -5,12 +5,12 @@ namespace Game.Core
     {
         public const string Burner = "Mosuke";
 
-        public static bool Knows(string who) => who == Burner || who == HuntWords.Hunter || ForestWords.Knows(who);
+        public static bool Knows(string who) => who == Burner || who == HuntWords.Hunter || ForestWords.Knows(who) || FortWords.Knows(who);
 
-        public static string Remark(string who) => who == Burner ? "Sit, if you like. The fire does not ask for names." : who == HuntWords.Hunter ? HuntWords.Remark : ForestWords.Remark(who);
+        public static string Remark(string who) => who == Burner ? "Sit, if you like. The fire does not ask for names." : who == HuntWords.Hunter ? HuntWords.Remark : FortWords.Knows(who) ? FortWords.Remark(who) : ForestWords.Remark(who);
 
         /// <summary>A fresh conversation, or null.</summary>
-        public static Dialogue Talk(string who) => who != Burner ? ForestWords.Talk(who) : Dialogue.Of(@"Ren: You live out here alone?
+        public static Dialogue Talk(string who) => FortWords.Knows(who) ? FortWords.Talk(who) : who != Burner ? ForestWords.Talk(who) : Dialogue.Of(@"Ren: You live out here alone?
 Mosuke: With the kiln. She must not burn too fast, so I sit with her. Nine days, nine nights.
 Ren: Where does this road go?
 Mosuke: To the toll gate first. Raizo's men sit there and hold out a hand.

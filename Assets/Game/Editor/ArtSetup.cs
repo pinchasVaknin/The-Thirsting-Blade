@@ -11,7 +11,7 @@ namespace Game.EditorTools
     internal static class ArtSetup
     {
         private const float RunOffset = -34f, DuelWalkOffset = -41f;
-        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung", "CampCook", "CampGuard", "CampArcher", "Daikichi", "Headman", "WellWoman", "Sawyer", "BlindWoman", "Girl", "OldRider", "Hunter" };
+        private static readonly string[] People = { "Body", "Samurai", "Wanderer", "Ronin", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung", "CampCook", "CampGuard", "CampArcher", "Daikichi", "Headman", "WellWoman", "Sawyer", "BlindWoman", "Girl", "OldRider", "Hunter", "FortSergeant", "FortLong", "FortHeavy", "FortKeeper", "FortGroom", "FortGambler", "FortDrinker", "FortWinner" };
         private static readonly string[] Textured = { "rock", "wood", "lacquer", "plaster", "thatch", "bamboo", "shoji", "tsuka", "steel", "bark_pine", "bark_maple", "bark_cedar" };
 
         public static void Apply()
@@ -79,7 +79,7 @@ namespace Game.EditorTools
             Glow("lantern_glow", new Color(1f, .62f, .25f), 3.2f);
 
             // People made by Tools/AssetPipeline/make_human.py on the shared body.
-            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung", "CampCook", "CampGuard", "CampArcher", "Daikichi", "Headman", "WellWoman", "Sawyer", "BlindWoman", "Girl", "OldRider", "Hunter" })
+            foreach (string who in new[] { "Body", "Samurai", "Wanderer", "Farmer", "Weaver", "Merchant", "Boy", "Smith", "Grandmother", "YoungRen", "Shigen", "BanditYoung", "BanditOld", "BanditBoss", "Burner", "GuardOld", "GuardYoung", "CampCook", "CampGuard", "CampArcher", "Daikichi", "Headman", "WellWoman", "Sawyer", "BlindWoman", "Girl", "OldRider", "Hunter", "FortSergeant", "FortLong", "FortHeavy", "FortKeeper", "FortGroom", "FortGambler", "FortDrinker", "FortWinner" })
             {
                 Lit(who + "_skin", Color.white, who + "_skin", .38f);
                 Lit(who + "_eye", Color.white, who + "_eye", .85f);
@@ -142,6 +142,18 @@ namespace Game.EditorTools
             Garments("Girl", new Color(.74f, .36f, .22f), new Color(1.35f, 1.1f, .95f), "kimono_plain"); // persimmon, to be found among the trees
             Garments("OldRider", new Color(.24f, .28f, .24f), new Color(.75f, .66f, .56f), "kimono_plain"); // the dark green of Raizo's riders, gone pale
             Garments("Hunter", new Color(.30f, .33f, .24f), new Color(.80f, .72f, .60f), "kimono_plain"); // moss and bark
+            // The fort: who stands watch wears the dark green of Raizo's riders, who lives there wears what he has.
+            Garments("FortSergeant", new Color(.30f, .42f, .32f), new Color(.60f, .54f, .48f), "kimono_plain");
+            Garments("FortLong", new Color(.38f, .50f, .36f), new Color(.72f, .64f, .54f), "kimono_plain");
+            Garments("FortHeavy", new Color(.34f, .44f, .30f), new Color(.66f, .58f, .50f), "kimono_plain");
+            Garments("FortSword", new Color(.32f, .46f, .38f), new Color(.58f, .52f, .50f), "kimono_plain");
+            Garments("FortArcher", new Color(.44f, .54f, .34f), new Color(.80f, .72f, .58f), "kimono_plain");
+            Garments("FortRounder", new Color(.40f, .48f, .40f), new Color(.78f, .68f, .56f), "kimono_plain");
+            Garments("FortKeeper", new Color(.59f, .23f, .18f), new Color(.95f, .88f, .82f), "kimono_plain"); // brick red, the sleeves tied back long ago
+            Garments("FortGroom", new Color(.59f, .47f, .33f), new Color(1.15f, .98f, .78f), "kimono_plain"); // straw and horse
+            Garments("FortGambler", new Color(.36f, .45f, .68f), new Color(1.0f, .95f, 1.05f), "kimono_plain"); // a good blue, won and not yet lost again
+            Garments("FortWinner", new Color(.46f, .42f, .47f), new Color(.70f, .66f, .66f), "kimono_plain"); // grey, without a stain
+            Garments("FortDrinker", new Color(.62f, .50f, .38f), new Color(1.05f, .85f, .68f), "kimono_plain"); // it was brown before the sake, too
             Garments("Burner", new Color(.27f, .26f, .25f), new Color(.95f, .85f, .75f), "kimono_plain"); // whatever colour it was, the smoke has taken it
             Lit("Wanderer_hat", new Color(.72f, .60f, .38f), "thatch", .1f).SetFloat("_Cull", (float)CullMode.Off);
             // Characters imported whole (Tools/AssetPipeline/import_character.py) carry one textured material.
@@ -184,7 +196,9 @@ namespace Game.EditorTools
             Built("roof_tiles", "roof_tiles", new Color(1.35f, 1.4f, 1.45f));
             Built("tile_edge", null, new Color(.17f, .185f, .20f), .35f);
             Built("lime", "plaster", new Color(1.05f, 1.05f, 1.05f));
-            Built("castle_stone", "castle_stone", new Color(1.25f, 1.27f, 1.3f));
+            Material wall = Built("castle_stone", "castle_stone", new Color(1.3f, 1.32f, 1.35f));
+            wall.SetFloat("_Relief", 1f);
+            wall.EnableKeyword("_RELIEF"); // the height of every stone lies in the alpha of its picture
             Built("charred", "timber", new Color(.20f, .19f, .19f)); // what the fire left of the fort
             Built("banner", "fabric", new Color(.62f, .13f, .07f)).SetFloat("_Cull", (float)CullMode.Off);
             Built("dark_boards", "boards", new Color(.95f, .95f, 1f));

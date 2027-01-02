@@ -211,4 +211,53 @@ PEOPLE = {
         face={"neck-scale-vert-incr": .40, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .6, "r-ear-lobe-decr": .6, "head-oval": .5, "l-cheek-volume-decr": .5, "r-cheek-volume-decr": .5, "l-cheek-bones-incr": .5, "r-cheek-bones-incr": .5, "l-eye-bag-incr": .8, "r-eye-bag-incr": .8,
               "l-eye-scale-incr": .25, "r-eye-scale-incr": .25, "eyebrows-angle-up": .6, "eyebrows-trans-down": .15, "mouth-angles-down": .30, "mouth-laugh-lines-in": .35, "mouth-upperlip-volume-decr": .3, "nose-width2-incr": .4, "nose-volume-incr": .15, "nose-scale-vert-decr": .15, "chin-width-decr": .35, "forehead-scale-vert-incr": .25},
         skin="middleage_asian_male", hair="short04", brows="eyebrow009", hair_tint=(.30, .26, .24), skin_tint=(.87, .80, .73), outfit=dict(cuff=.94, sleeve=.50, hem=.06, flare=.50)),
+
+    # ---- the fort of Raizo ----
+    # He has the gate: forty-five, a soldier once, upright, a hard jaw and deep lines; he says a thing once.
+    "FortSergeant": dict(
+        build=dict(age=.72, muscle=.84, weight=.54, race=dict(asian=.93, caucasian=.07, african=0.0)), flesh=1.2,
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "neck-scale-horiz-incr": .4, "head-square": .6, "chin-width-incr": .4, "chin-prominent-incr": .5, "l-cheek-bones-incr": .6, "r-cheek-bones-incr": .6, "nose-scale-vert-incr": .35, "nose-hump-incr": .2, "eyebrows-trans-down": .5, "eyebrows-angle-down": .3, "l-eye-height2-decr": .4, "r-eye-height2-decr": .4, "mouth-laugh-lines-in": .7, "mouth-angles-down": .5, "mouth-upperlip-volume-decr": .5},
+        skin="middleage_asian_male", hair="short04", brows="eyebrow012", hair_tint=(0.85, 0.82, 0.79), skin_tint=(0.8, 0.7, 0.62), outfit=dict(cuff=1.0, sleeve=.52, hem=.03, flare=.62)),
+
+    # The long one beside him: twenty-eight, a narrow head on a long neck, ears that stand off, a mouth that is never quite shut.
+    "FortLong": dict(
+        build=dict(age=.55, muscle=.66, weight=.38, race=dict(asian=.93, caucasian=.07, african=0.0)), flesh=1.05,
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-oval": .7, "chin-height-incr": .5, "chin-width-decr": .3, "l-cheek-volume-decr": .5, "r-cheek-volume-decr": .5, "nose-scale-vert-incr": .5, "nose-width2-decr": .2, "eyebrows-angle-up": .2, "eyebrows-trans-up": .2, "mouth-lowerlip-volume-incr": .4, "l-ear-scale-incr": .5, "r-ear-scale-incr": .5},
+        skin="young_asian_male", hair="short02", brows="eyebrow001", hair_tint=(0.28, 0.24, 0.22), skin_tint=(0.86, 0.76, 0.67), outfit=dict(cuff=.92, sleeve=.50, hem=.06, flare=.50)),
+
+    # The one with the iron club: thirty-five, as broad as a door, a small nose in a big flat face.
+    "FortHeavy": dict(
+        build=dict(age=.65, muscle=.95, weight=.86, race=dict(asian=.93, caucasian=.07, african=0.0)), flesh=1.35,
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "neck-scale-horiz-incr": .8, "head-square": .5, "head-round": .4, "head-fat-incr": .3, "chin-width-incr": .7, "chin-jaw-drop-incr": .3, "nose-scale-vert-decr": .3, "nose-width2-incr": .5, "l-cheek-volume-incr": .4, "r-cheek-volume-incr": .4, "l-eye-height2-decr": .55, "r-eye-height2-decr": .55, "eyebrows-trans-down": .4, "mouth-scale-horiz-incr": .3, "mouth-angles-down": .2},
+        skin="middleage_asian_male", hair="ponytail01", brows="eyebrow012", hair_tint=(0.26, 0.23, 0.21), skin_tint=(0.83, 0.71, 0.61), outfit=dict(cuff=.90, sleeve=.56, hem=.06, flare=.60)),
+
+    # Otsuru, who pours for them: past fifty, strong and quick, a wide mouth, grey in her hair.
+    "FortKeeper": dict(
+        build=dict(gender=0.0, age=.78, muscle=.55, weight=.66, race=dict(asian=.93, caucasian=.07, african=0.0)),
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-round": .4, "head-square": .2, "chin-prominent-incr": .3, "l-cheek-bones-incr": .7, "r-cheek-bones-incr": .7, "mouth-scale-horiz-incr": .4, "mouth-laugh-lines-in": .7, "mouth-angles-up": .3, "eyebrows-angle-up": .2, "l-eye-bag-incr": .4, "r-eye-bag-incr": .4, "nose-width2-incr": .3},
+        skin="middleage_asian_female", hair="ponytail01", brows="eyebrow006", hair_tint=(0.95, 0.9, 0.86), skin_tint=(0.86, 0.75, 0.66), outfit=dict(cuff=.94, sleeve=.52, hem=.04, flare=.58)),
+
+    # Kyuzo with the horses: sixty-five, small and bow-legged, a face like an old boot, white stubble on the head.
+    "FortGroom": dict(
+        build=dict(age=.90, muscle=.58, weight=.36, race=dict(asian=.93, caucasian=.07, african=0.0)),
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-invertedtriangular": .4, "head-age-incr": .8, "l-cheek-volume-decr": .7, "r-cheek-volume-decr": .7, "l-cheek-bones-incr": .6, "r-cheek-bones-incr": .6, "chin-prominent-incr": .5, "nose-hump-incr": .3, "nose-volume-incr": .4, "mouth-laugh-lines-in": .9, "mouth-angles-up": .4, "mouth-upperlip-volume-decr": .5, "l-eye-height2-decr": .4, "r-eye-height2-decr": .4},
+        skin="old_asian_male", hair="short04", brows="eyebrow009", hair_tint=(2.3, 2.25, 2.2), skin_tint=(0.8, 0.7, 0.61), outfit=dict(cuff=.90, sleeve=.50, hem=.09, flare=.42)),
+
+    # Senta, who plays and loses: thirty, a soft handsome face, hair tied back with care.
+    "FortGambler": dict(
+        build=dict(age=.58, muscle=.55, weight=.50, race=dict(asian=.93, caucasian=.07, african=0.0)),
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-oval": .6, "chin-width-decr": .2, "nose-scale-vert-incr": .2, "eyebrows-trans-up": .3, "eyebrows-angle-up": .3, "mouth-angles-up": .5, "mouth-scale-horiz-incr": .2, "l-eye-scale-incr": .15, "r-eye-scale-incr": .15, "mouth-lowerlip-volume-incr": .2},
+        skin="young_asian_male", hair="ponytail01", brows="eyebrow001", hair_tint=(0.22, 0.19, 0.18), skin_tint=(0.93, 0.83, 0.75), outfit=dict(cuff=1.0, sleeve=.54, hem=.03, flare=.66)),
+
+    # Gonta, who has eaten and drunk too much for twenty years: fifty, heavy, a red broken nose, thin grey hair.
+    "FortDrinker": dict(
+        build=dict(age=.80, muscle=.55, weight=.92, race=dict(asian=.93, caucasian=.07, african=0.0)), flesh=1.1,
+        face={"neck-scale-vert-incr": .35, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "neck-scale-horiz-incr": .7, "head-fat-incr": .6, "head-rectangular": .3, "chin-jaw-drop-incr": .5, "nose-volume-incr": .6, "nose-width2-incr": .5, "nose-hump-incr": .4, "l-eye-bag-incr": .9, "r-eye-bag-incr": .9, "l-eye-height2-decr": .6, "r-eye-height2-decr": .6, "eyebrows-angle-up": .5, "mouth-lowerlip-volume-incr": .4, "mouth-laugh-lines-in": .6},
+        skin="old_asian_male", hair="short01", brows="eyebrow009", hair_tint=(1.5, 1.45, 1.4), skin_tint=(0.9, 0.68, 0.58), outfit=dict(cuff=.90, sleeve=.56, hem=.06, flare=.52)),
+    # Bunji, who wins: forty, lean, a long still face, eyes that count; he shaves every morning.
+    "FortWinner": dict(
+        build=dict(age=.68, muscle=.60, weight=.40, race=dict(asian=.95, caucasian=.05, african=0.0)),
+        face={"neck-scale-vert-incr": .40, "l-ear-trans-up": .5, "r-ear-trans-up": .5, "l-ear-lobe-decr": .5, "r-ear-lobe-decr": .5, "head-rectangular": .6, "chin-height-incr": .3, "l-cheek-bones-incr": .7, "r-cheek-bones-incr": .7, "l-cheek-volume-decr": .5, "r-cheek-volume-decr": .5, "nose-scale-vert-incr": .3, "nose-width2-decr": .2,
+              "l-eye-height2-decr": .6, "r-eye-height2-decr": .6, "eyebrows-trans-up": .2, "mouth-scale-horiz-decr": .2, "mouth-upperlip-volume-decr": .5, "mouth-lowerlip-volume-decr": .4},
+        skin="middleage_asian_male", hair="ponytail01", brows="eyebrow001", hair_tint=(.50, .47, .45), skin_tint=(.89, .80, .72), outfit=dict(cuff=1.02, sleeve=.54, hem=.03, flare=.66)),
 }

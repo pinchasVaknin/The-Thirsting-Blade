@@ -4,8 +4,9 @@ Usage: blender -b --factory-startup -P make_fort.py -- <Assets/Game/Art> <folder
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_village as W
+W_ = W  # W is a width in most of what is built here
 import make_house as M
-from make_village import Gable, gable_roof, wheel, bale
+from make_village import Gable, gable_roof, wheel, bale, barrel, sack, straw_sheaf
 from make_house import V, uneven, publish, picture
 
 M.TILE.update(castle_stone=(4, 4), charred=(.9, 1.7), banner=(1, 1))
@@ -13,7 +14,10 @@ LONG, HIGH, LEAN, DEEP = 8.0, 6.3, 1.7, 1.7                  # a length of wall:
 def lean(t): return LEAN * t ** 1.45                          # t: 0 at the top, 1 at the foot. Steep above, spreading below, as they built them
 UP = V((0, 0, 1))
 
-def damp(h, p): return min(1, max(0, .30 + M.noise.noise(p * .5 + h.weather) * 1.1 + (p.z < -3) * .15))
+def damp(h, p):
+    wet = M.noise.noise(p * .5 + h.weather)
+    if getattr(h, "goes_on", False): k = p.x / LONG + .5; wet = wet * (1 - k) + M.noise.noise((p - V((LONG, 0, 0))) * .5 + h.weather) * k # the same at both ends, or one sees where two lengths meet
+    return min(1, max(0, .30 + wet * 1.1 + (p.z < -3) * .15))
 
 # ---------------------------------------------------------------- stone
 def face_of(h, at, u0, u1, n, m, out, rough=True):
@@ -30,7 +34,7 @@ def face_of(h, at, u0, u1, n, m, out, rough=True):
 def slant(t): return V((0, -1, 1.45 * LEAN / HIGH * max(t, .02) ** .45)).normalized()
 
 def fort_stone(h):
-    h.weather = V((4, 2, 7)); n, m = ((10, 8), (4, 4), (1, 3))[h.version]; x = LONG / 2
+    h.weather = V((4, 2, 7)); h.goes_on = True; n, m = ((10, 8), (4, 4), (1, 3))[h.version]; x = LONG / 2
     face_of(h, lambda u, t: V((-x + LONG * u, -lean(t), -HIGH * t)), lambda t: -x, lambda t: x, n, m, slant, h.near)
     k = 8 if h.near else 1
     for i in range(k):
@@ -129,10 +133,14 @@ def skirt(h, inner, outer, z, rise, mat="roof_tiles", x_from=None, x_to=None):
                     u = (i + .5) / m; p0, p1 = at(u, .05, .2), at(u, .96, .2)
                     if lo_x < (p0.x + p1.x) / 2 < hi_x: h.beam(p0, p1, .08, .10, soft=0)
 
-def storey(h, a, b, z0, z1, x0=None, x1=None, windows=True):
-    """Four walls: black boards below, white plaster above, windows with bars. x0..x1: how much of its width still has them."""
+def storey(h, a, b, z0, z1, x0=None, x1=None, windows=True, door=None):
+    """Four walls: black boards below, white plaster above, windows with bars. x0..x1: how much of its width still has them. door: (from, to, how high), an opening in front; then there is a room behind it."""
     x0, x1 = -a if x0 is None else x0, a if x1 is None else x1; cut = z0 + (z1 - z0) * .42
-    for y, w in ((-b, -1), (b, 1)):
+    if door: fronts = ((-b, -1, x0, door[0]), (-b, -1, door[1], x1), (b, 1, x0, x1)); h.box((door[0], -b, door[2]), (door[1], -b + .16, z1), "lime", skip="xX"); h.stop((door[0], -b - .05, door[2]), (door[1], -b + .2, z1))
+    else: fronts = ((-b, -1, x0, x1), (b, 1, x0, x1))
+    left, right = x0, x1
+    for y, w, x0, x1 in fronts:
+        if door: h.stop((x0, min(y + .05 * w, y - .2 * w), z0), (x1, max(y + .05 * w, y - .2 * w), z1))
         o = .04 * w; h.box((x0, min(y, y - .16 * w), cut), (x1, max(y, y - .16 * w), z1), "lime", skip="zZ"); h.box((x0, min(y + o, y - .16 * w), z0), (x1, max(y + o, y - .16 * w), cut), "dark_boards", skip="z", grain=2)
         if h.version < 2: h.beam((x0, y + o, cut), (x1, y + o, cut), .10, .12)
         if windows:
@@ -141,9 +149,11 @@ def storey(h, a, b, z0, z1, x0=None, x1=None, windows=True):
                 x = x0 + (x1 - x0) * (i + .5) / n; z = cut + (z1 - cut) * .42; wide, tall = .48, min(.42, (z1 - cut) * .30)
                 h.face([V((x + p * wide, y + .006 * w, z + q * tall)) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, w, 0)] * 4, [(0, 0)] * 4, "charcoal")
                 if h.version < 2: [h.beam((x + k * wide / 2.5, y + .03 * w, z - tall), (x + k * wide / 2.5, y + .03 * w, z + tall), .07, up=V((0, 1, 0)), soft=0) for k in (-2, -1, 0, 1, 2)]; [h.beam((x - wide - .06, y + .03 * w, z + s * tall), (x + wide + .06, y + .03 * w, z + s * tall), .10, .09, soft=0) for s in (-1, 1)]
+    x0, x1 = left, right
     for x, w, there in ((-a, -1, x0 <= -a), (a, 1, x1 >= a)):
+        if there and door: h.stop((min(x + .05 * w, x - .2 * w), -b, z0), (max(x + .05 * w, x - .2 * w), b, z1))
         if there: o = .04 * w; h.box((min(x, x - .16 * w), -b, cut), (max(x, x - .16 * w), b, z1), "lime", skip="zZ"); h.box((min(x + o, x - .16 * w), -b, z0), (max(x + o, x - .16 * w), b, cut), "dark_boards", skip="z", grain=2)
-    h.stop((x0, -b, z0), (x1, b, z1))
+    if not door: h.stop((x0, -b, z0), (x1, b, z1))
 
 def crown(h, a, b, z, over=1.15, pitch=.62, x0=None, x1=None):
     """The roof on top: a skirt, and a gable with white ends standing on it."""
@@ -177,23 +187,152 @@ def fort_tower_burnt(h):
     h.beam((-3.1, -3.0, 3.3), (1.4, 1.0, .2), .2, .24, mat="charred"); h.beam((1.0, 3.0, 2.9), (3.6, -1.6, .2), .18, .22, mat="charred"); h.shift = V((0, -MID, .72)); rubble(h, -2.8, 2.8, 40, -2.2, 3.4); h.shift = V()
 
 def fort_keep(h):
-    """The keep: three storeys on a base of its own. Fire took its right side and most of the top. Nobody gets in: beams lie across the door."""
+    """The keep: three storeys on a base of its own. Fire took its right side and most of the top. What is left of the ground floor is one great room: here Raizo sits, by a fire sunk into the floor."""
     h.weather = V((3, 7, 5)); base = 3.6; n, m = ((12, 5), (6, 3), (2, 2))[h.version]; A, B = 9.0, 7.2
     for side in range(4):
         al, de = (A, B) if side % 2 == 0 else (B, A); s = 1 if side > 1 else -1; f = (lambda p, s=s: V((p.x, -s * p.y, p.z))) if side % 2 == 0 else (lambda p, s=s: V((-s * p.y, p.x, p.z))); o = lambda t: 1.3 * t ** 1.4
         face_of(h, lambda u, t: f(V((-(al + o(t)) + 2 * (al + o(t)) * u, -(de + o(t)), base - (base + .8) * t))), lambda t: -al - o(t), lambda t: al + o(t), n, m, lambda t: f(V((0, -1, .4 * max(t, .05) ** .4)).normalized()), h.near)
         c = [f(V((-(al + 1.3), -(de + 1.3), -.8))), f(V((al + 1.3, -(de + 1.3), -.8))), f(V((al, -de, base))), f(V((-al, -de, base)))]; w = (c[1] - c[0]).cross(c[2] - c[0]); h.lids.append(c if w.dot(f(V((0, -1, 0)))) > 0 else c[::-1])
     q = [V((-A, -B, base)), V((A, -B, base)), V((A, B, base)), V((-A, B, base))]; h.face(q, [UP] * 4, [(p.x / 4, p.y / 4) for p in q], "castle_stone", [.5] * 4); h.stop((-A, -B, base - .3), (A, B, base))
-    storey(h, 8.0, 6.2, base, base + 3.7, x1=4.2); skirt(h, (6.5, 4.8), (9.4, 7.6), base + 4.7, 1.25, x_to=4.0); storey(h, 6.4, 4.7, base + 4.0, base + 7.3, x1=2.6); skirt(h, (4.5, 3.3), (7.5, 5.8), base + 8.2, 1.15, x_to=2.0)
+    storey(h, 8.0, 6.2, base, base + 3.7, x1=4.2, door=(*DOOR[:2], base + DOOR[2])); skirt(h, (6.5, 4.8), (9.4, 7.6), base + 4.7, 1.25, x_to=4.0); storey(h, 6.4, 4.7, base + 4.0, base + 7.3, x1=2.6); skirt(h, (4.5, 3.3), (7.5, 5.8), base + 8.2, 1.15, x_to=2.0)
     storey(h, 4.4, 3.2, base + 7.5, base + 10.3, x1=.4); crown(h, 4.4, 3.2, base + 10.2, x1=.3)
-    for z0, xs, ys, tops in ((base, (4.4, 6.2, 7.9), (-6.1, -2, 2, 6.1), (3.6, 3.4, 3.5, 3.3, 2.1, 0, 2.9, 3.4, .9, 1.8, 0, 2.6)), (base + 4.0, (2.9, 4.6, 6.2), (-4.6, 0, 4.6), (3.2, 2.9, 3.1, 2.3, 0, 2.8, .7, 0, 1.7)), (base + 7.5, (.7, 2.5, 4.3), (-3.1, 3.1), (2.9, 2.7, 2.2, 1.0, .5, 1.6))): burnt_frame(h, xs, ys, z0, tops)
+    for z0, xs, ys, tops in ((base, (4.4, 6.2, 7.9), (-6.1, -2, 2, 6.1), (3.7, 3.7, 3.7, 3.7, 2.1, 0, 2.9, 3.4, .9, 1.8, 0, 2.6)), (base + 4.0, (2.9, 4.6, 6.2), (-4.6, 0, 4.6), (3.2, 2.9, 3.1, 2.3, 0, 2.8, .7, 0, 1.7)), (base + 7.5, (.7, 2.5, 4.3), (-3.1, 3.1), (2.9, 2.7, 2.2, 1.0, .5, 1.6))): burnt_frame(h, xs, ys, z0, tops)
     for a, b in (((.4, 0, base + 12.3), (4.6, -.8, base + 8.1)), ((2.3, -4.4, base + 7.2), (7.4, -6.6, base + .2)), ((4.0, 5.9, base + 3.7), (8.6, 7.0, base + .1)), ((2.4, 2, base + 7.1), (8.2, 3.5, base + 1.0))): h.beam(a, b, .24, .30, mat="charred")
     for y in (-4.6, -1.5, 1.5, 4.6): h.beam((2.4, y, base + 3.95), (4.6 + .5 * (y > 0), y, base + 3.9), .2, .26, mat="charred")
-    # A stair of stone up to a door that is shut for good.
-    for i in range(9): h.box((-3.6, -B - 1.3 - (9 - i) * .42, -.8), (-1.2, -B - 1.3 - (8 - i) * .42 + (.0 if i < 8 else 1.35), (i + 1) * .4), "footing", grain=0, skip="z"); h.stop((-3.6, -B - 1.3 - (9 - i) * .42, -.8), (-1.2, -B - .2, (i + 1) * .4))
-    h.box((-3.4, -6.30, base), (-1.4, -6.20, base + 2.3), "charred", grain=2, skip="z")
-    for a, b in (((-3.7, -6.5, base + .3), (-1.0, -6.45, base + 1.9)), ((-3.6, -6.55, base + 1.8), (-1.1, -6.5, base + .5))): h.beam(a, b, .2, .24, mat="charred")
-    h.stop((-3.7, -6.7, base), (-1.0, -6.1, base + 2.4))
+    # A stair of stone up to the door; each step low enough for a man to walk up.
+    n, deep = 16, .29
+    for i in range(n): front = -B - 1.3 - (n - i) * deep; h.box((-3.6, front, -.8), (-1.2, front + deep + (.0 if i < n - 1 else 1.35), (i + 1) * 3.6 / n), "footing", grain=0, skip="z"); h.stop((-3.6, front, -.8), (-1.2, -B - .2, (i + 1) * 3.6 / n))
+    l, r, high = DOOR
+    for x in (l, r): h.beam((x, -6.16, base), (x, -6.16, base + high + .1), .26, .30, up=V((0, 1, 0)))
+    h.beam((l - .5, -6.16, base + high + .12), (r + .5, -6.16, base + high + .12), .30, .28); h.box((l, -6.36, base), (r, -6.0, base + .06), "timber", grain=0)
+    # One leaf hangs open, the other has fallen and lies burnt on the ledge.
+    h.box((l - 1.28, -6.44, base + .04), (l - .02, -6.36, base + high), "dark_boards", grain=2, solid=True)
+    for z in (.45, 1.35, 2.2): h.beam((l - 1.26, -6.47, base + z), (l - .04, -6.47, base + z), .05, .12, mat="iron_bands" if "iron_bands" in M.TILE else "charred")
+    throne(h, base)
+
+DOOR = (-3.6, -1.2, 2.55)
+def throne(h, base):
+    """The room itself: 12 m by 12, dark boards, four posts as thick as a man, the floor of the storey above for a ceiling. At the back a step higher: his place under the wheel. On the right the fire took the wall, and the evening looks in."""
+    A, B, x1 = 8.0, 6.2, 4.2; top = base + 3.7; fl = base + .03
+    h.box((-A + .1, -B + .1, base - .02), (x1 + .5, B - .1, fl), "boards", grain=0, skip="z"); h.box((-A, -B, top - .06), (x1 + .1, B, top), "boards", grain=1); h.stop((-A, -B, top - .06), (x1, B, top + .35))
+    for i in range(14 if h.version < 2 else 5):  # the boards end where the fire ended
+        n = 14 if h.version < 2 else 5; w = 2 * (B - .2) / n; y = -B + .2 + i * w; h.box((x1 + .5, y, base - .02), (x1 + .8 + 1.9 * abs(M.noise.noise(V((i * .7, 1, 5)))), y + w - .02, fl), "charred", grain=0, skip="z")
+    for y in (-4.1, -1.4, 1.4, 4.1): h.beam((-A + .1, y, top - .2), (x1 + .5, y, top - .2), .26, .30)
+    for x in (-5.4, .9):
+        h.beam((x, -B + .1, top - .46), (x, B - .1, top - .46), .30, .34, up=UP)
+        for y in (-2.3, 2.5): h.beam((x, y, base), (x, y, top - .3), .40, .40, up=V((0, 1, 0)), soft=.1); h.stop((x - .2, y - .2, base), (x + .2, y + .2, top))
+    # His place: a low floor of dark wood, three mats, a cloth with the wheel behind it.
+    c = HEARTH_X; h.box((c - 2.6, 3.0, fl), (c + 2.6, B - .16, fl + .20), "timber", grain=0, skip="z", solid=True)
+    for k in range(3): a = c - 1.38 + k * .92; q = [V((a, 3.35, fl + .215)), V((a + .91, 3.35, fl + .215)), V((a + .91, 5.17, fl + .215)), V((a, 5.17, fl + .215))]; h.face(q, [UP] * 4, [(0, 0), (1, 0), (1, 1), (0, 1)], "tatami")
+    n, m = (8, 8) if h.near else (3, 3); f = lambda u, t: V((c - 1.9 + 3.8 * u, B - .24 - .03 * math.sin(u * 16) * t, top - .55 - 2.1 * t - .10 * math.sin(math.pi * u) * (1 - t)))
+    for i in range(n):
+        for j in range(m): q = [f(a / n, b / m) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]; h.face(q, [(0, -1, 0)] * 4, [(p.x, p.z) for p in q], "banner")
+    h.pole([(c - 2.05, B - .24, top - .53), (c + 2.05, B - .24, top - .53)], [.024, .024], "old_bamboo", 6); k = 28 if h.near else 12; mid = V((c, B - .30, top - 1.62))
+    on = lambda a, r: mid + V((math.cos(a) * r, 0, math.sin(a) * r))
+    for r0, r1 in ((.60, .76), (.08, .22)): [h.face([on(2 * math.pi * i / k, r0), on(2 * math.pi * i / k, r1), on(2 * math.pi * (i + 1) / k, r1), on(2 * math.pi * (i + 1) / k, r0)], [(0, -1, 0)] * 4, [(0, 0)] * 4, "charcoal") for i in range(k)]
+    for i in range(6): a = i * math.pi / 3; h.face([on(a - .35, .2), on(a - .09, .62), on(a + .09, .62), on(a + .35, .2)], [(0, -1, 0)] * 4, [(0, 0)] * 4, "charcoal")
+    # The fire sunk into the floor before it, wide enough to warm a whole guard.
+    h.shift = V((c, HEARTH_Y, 0)); e, g = 1.15, .62; h.box((-e, -g, fl), (e, g, fl + .035), "ash", skip="z")
+    for a, b in (((-e, -g), (e, -g)), ((e, -g), (e, g)), ((e, g), (-e, g)), ((-e, g), (-e, -g))): h.beam((*a, fl + .05), (*b, fl + .05), .16, .13, mat="charred")
+    for i in range(16 if h.near else 7): t = i * 2.4; r = .05 + .035 * i; p = V((math.cos(t) * r * 1.2, math.sin(t) * r * .7, fl + .07)); w = V((math.cos(t + .5), math.sin(t + .5), .2)) * .17; h.pole([p - w, p + w], [.040, .032], "ember" if i % 2 else "charcoal", 6)
+    h.fires.append((V((0, 0, fl + .35)) + h.shift, 2.4)); h.fires.append((V((0, .9, fl + 1.5)) + h.shift, 1.1)); h.shift = V()
+HEARTH_X, HEARTH_Y = -2.25, 1.15
+
+# ---------------------------------------------------------------- where his men live
+def fort_stable(h):
+    """Four stalls under one roof of shingles, open in front: posts, a wall of boards between two horses, straw, a rail across each. The front looks to -y."""
+    W_.lay(4, 3); h.weather = V((4, 8, 3)); W, n = 2.3, 4; L = -W * n / 2; F, B, top = -1.9, 1.9, 2.75; g = Gable(L - .5, -L + .5, B, top + .28, .42, .85, .06); gable_roof(h, g, "shingles", stones=True, old=.3); W_.gable_wall(h, g, top, "dark_boards")
+    for i in range(n + 1):
+        x = L + i * W
+        for y in (F, B): h.beam((x, y, -.3), (x, y, top + .1), .17, up=V((0, 1, 0))); h.stop((x - .09, y - .09, 0), (x + .09, y + .09, top))
+        h.beam((x, F - .5, top + .02), (x, B + .5, top + .02), .15, .20); h.beam((x, 0, top), (x, 0, g.under(0) - .05), .13, up=V((0, 1, 0)))
+        if 0 < i < n:
+            for k in range(5): h.box((x - .03, F + .1, .12 + k * .27), (x + .03, B - .05, .36 + k * .27), "boards", grain=1)
+            h.stop((x - .05, F, 0), (x + .05, B, 1.5))
+    for y in (F, B): h.beam((L - .3, y, top + .16), (-L + .3, y, top + .16), .16, .20)
+    h.beam((L - .4, 0, g.under(0) - .1), (-L + .4, 0, g.under(0) - .1), .15, .18)
+    h.box((L, B - .03, -.1), (-L, B + .04, top + .1), "dark_boards", grain=2, skip="z"); h.stop((L, B - .05, 0), (-L, B + .08, top))
+    for s in (-1, 1): x = s * -L; h.box((min(x, x + .07 * s), F, -.1), (max(x, x + .07 * s), B, top + .1), "dark_boards", grain=2, skip="z"); h.stop((x - .08, F, 0), (x + .08, B, top))
+    h.lids.append([V(p) for p in ((L - .5, F - .8, top + .0), (L - .5, B + .8, top + .0), (-L + .5, B + .8, top + .0), (-L + .5, F - .8, top + .0))])
+    h.box((L - .1, F - .3, -.2), (-L + .1, B, .04), "earth_floor", grain=0, skip="z")
+    for i in range(n):
+        x = L + (i + .5) * W; h.pole([(x - W / 2, F - .11, 1.04), (x + W / 2, F - .11, 1.02)], [.042, .038], "log", 8 if h.near else 5); h.stop((x - W / 2, F - .16, .2), (x + W / 2, F - .06, 1.2))
+        h.box((x - .85, B - .62, .55), (x + .85, B - .06, .60), "boards", grain=0); h.box((x - .85, B - .64, .55), (x + .85, B - .59, .88), "boards", grain=0)  # the manger
+        for k in range(18 if h.near else 6): t = h.rng.uniform(0, 6.3); r = h.rng.uniform(.2, .95); straw_sheaf(h, (x + math.cos(t) * r * .8, math.sin(t) * r * 1.5, .03), (x + math.cos(t + 1.9) * r * .7, math.sin(t + 1.9) * r * 1.3, .07), .05)
+        for k in range(7 if h.near else 3): a = x - .7 + k * 1.4 / (6 if h.near else 2); straw_sheaf(h, (a, B - .35, .62), (a + h.rng.uniform(-.2, .2), B - .45 + h.rng.uniform(-.1, .1), .98), .06)
+    if h.version < 2: barrel(h, -L + .45, F + .3, 0, .30, .66); [straw_sheaf(h, (L - .45 - .28 * (k % 2), -.9 + k * .42, .0), (L - .28, -.85 + k * .42, 1.15), .15) for k in range(5)]; h.stop((L - .9, -1.2, 0), (L - .1, 1.0, 1.0))
+
+def fort_tavern(h):
+    """What his men made of the old guard house: two bays of earth with a plank to drink at and barrels behind it, two bays of raised floor where they play. Open to the yard (-y)."""
+    L, R, F, B = W_.lay(4, 3); X, Y = M.XS, M.YS; top, K, lin = 3.05, M.KEN, W_.LINTEL; h.weather = V((7, 3, 2)); g = Gable(L - .7, R + .7, B, top + .30, .48, 1.25, .07); W_.skeleton(h, g, top); W_.gable_wall(h, g, top, "dark_boards"); gable_roof(h, g, "shingles", stones=True, old=.2)
+    for i in range(4): W_.board_wall(h, 0, B, X[i], 1, .1, top, window=(.4, 1.42, 1.5, 2.1) if i == 2 else None)
+    for j in range(3): W_.board_wall(h, 1, L, Y[j], -1, .1, top); W_.board_wall(h, 1, R, Y[j], 1, .1, top, window=(.4, 1.42, 1.3, 2.1) if j == 1 else None)
+    s = M.Side(h, 0, F, L, -1); s.slab(0, 4 * K, lin + .15, top, "dark_boards", .035, grain=2, skip="z"); s.rail(lin + .08, .14, .16, u1=4 * K); h.stop((L, F - .05, lin), (R, F + .05, top))
+    W_.sill(h, ((L - .1, B - .1), (R + .1, B + .1)), ((L - .1, F - .1), (L + .1, B)), ((R - .1, F - .1), (R + .1, B))); fl = M.FLOOR
+    h.box((L, F - .1, -.1), (X[2], B, .05), "earth_floor", skip="z", solid=True); h.box((X[2], F, fl - .04), (R, B, fl), "boards", grain=0, skip="z"); h.stop((X[2], F, 0), (R, B, fl)); h.box((X[2] - .03, F, .02), (X[2], B, fl), "boards", grain=1); h.box((X[2], F - .03, .02), (R, F, fl), "boards", grain=0)
+    W_.curtain(h, L + .15, X[2] - .12, F - .12, lin, .52, mat="red_cloth", parts=6)
+    for a in (X[1], X[3]): h.beam((a, F, lin - .5), (a, F - .7, top - .1), .07, .09)
+    if h.version == 2: return
+    # The plank where she pours, barrels behind it, cups.
+    y = .80; h.box((L + 1.05, y - .24, .86), (X[2] - .15, y + .24, .92), "timber", grain=0); barrel(h, L + 1.40, y, .05, .30, .80); barrel(h, X[2] - .55, y, .05, .30, .80); h.stop((L + 1.05, y - .26, 0), (X[2] - .15, y + .26, 1.0))
+    for i in range(5): barrel(h, L + .45 + i * .68, B - .40, .05, .31, .66)
+    for i in range(3): barrel(h, L + .80 + i * .68, B - .40, .73, .30, .62)
+    h.stop((L + .1, B - .70, 0), (L + 3.5, B - .1, 1.3)); cup = [(.022, 0), (.026, .006), (.045, .028), (.048, .05), (.043, .05), (.036, .024), (0, .014)]
+    jug = [(.045, 0), (.065, .03), (.066, .10), (.045, .15), (.022, .18), (.020, .21), (.030, .23), (0, .225)]
+    for x, z in ((L + 1.25, .92), (L + 1.5, .92), (L + 2.35, .92)): h.turned((x, y - .05, z), cup, "bowl_glaze", 12)
+    for x in (L + 1.75, L + 1.9, L + 2.7): h.turned((x, y + .07, .92), jug, "clay", 12)
+    # The plank where they drink: a board on two barrels.
+    tx, ty = TABLE; h.box((tx - .95, ty - .24, .62), (tx + .95, ty + .24, .67), "boards", grain=0); barrel(h, tx - .6, ty, .05, .24, .57); barrel(h, tx + .6, ty, .05, .24, .57); h.stop((tx - .95, ty - .24, 0), (tx + .95, ty + .24, .70))
+    for x, yy, what in ((tx - .45, ty + .1, cup), (tx + .35, ty + .12, cup), (tx - .05, ty - .05, jug), (tx + .7, ty - .1, jug)): h.turned((x, yy, .67), what, "bowl_glaze" if what is cup else "clay", 12)
+    # Where they play: two cushions, a bowl for the dice, strings of coins. A lamp in the corner.
+    px, py = PLAY
+    for s in (-1, 1): M.cushion(h, px, py + s * .80)
+    h.box((px - .34, py - .26, fl), (px + .34, py + .26, fl + .05), "straw", grain=0); h.turned((px + .05, py, fl + .05), [(.06, 0), (.10, .03), (.11, .06), (.10, .06), (.08, .025), (0, .02)], "bowl_glaze", 14); h.turned((px - .62, py + .2, fl), jug, "clay", 12)
+    for a, b in ((-.2, .12), (-.17, -.14), (.24, -.1)): h.turned((px + a, py + b, fl + .05), [(.014, 0), (.014, .035), (0, .035)], "brass" if "brass" in M.TILE else "timber", 8)
+    M.lamp(h, R - .55, B - .6); h.fires[-1] = (h.fires[-1][0], 1.1); h.fires.append((V((L + 2.0, .2, 2.1)), .9))
+    for i in range(3): sack(h, R - .45, F + .5 + i * .55, fl, .22, .42)
+    barrel(h, L - .5, F + .5, 0, .30, .68); barrel(h, L - .5, F + 1.2, 0, .28, .62); h.stop((L - .85, F + .1, 0), (L - .1, F + 1.6, .75))
+TABLE, PLAY = (-1.95, -1.55), (1.75, -.45)
+
+def tent_cloth(h, at, n, m, mat="canvas"): W_.cloth_over(h, at, n, m, lambda v: (v.x * 1.4, (v.y + v.z) * 1.4))
+
+def fort_tent(h):
+    """A tent for two: a cloth over a ridge pole between two forked trunks, pegged down, patched; open to -y. Straw and a roll of cloth on each side."""
+    h.weather = V((2, 5, 7)); W, D, top = 1.45, 1.55, 1.82
+    for y in (-D, D): h.pole([(.01, y, -.3), (0, y, top + .10)], [.048, .038], "log", 8 if h.near else 5); h.pole([(0, y, top - .04), (.10, y, top + .20)], [.028, .016], "log", 5)
+    h.pole([(.0, -D - .30, top + .03), (0, D + .25, top + .02)], [.040, .034], "log", 8 if h.near else 5); n, m = (10, 9) if h.near else (4, 4)
+    for s in (-1, 1):
+        def at(i, k, s=s): u, t = i / n, k / m; return V((s * (.02 + (W + .05) * t), -D - .12 + (2 * D + .2) * u, (top + .07) * (1 - t) + .02 - .13 * math.sin(math.pi * t) * (.55 + .45 * math.sin(math.pi * u)) + .018 * math.sin(i * 2.1 + k * 1.3 + s)))
+        tent_cloth(h, at, n, m)
+        for u in (0, .5, 1): y = -D - .12 + (2 * D + .2) * u; h.pole([(s * (W + .30), y, -.06), (s * (W + .20), y, .20)], [.018, .022], "log", 5); h.pole([(s * (W + .02), y, .07), (s * (W + .24), y, .13)], [.006, .006], "rope", 4)
+        if h.near: p = [at(4 + a, 4 + b) + V((s * .012, 0, .012)) for a, b in ((0, 0), (1.6, .1), (1.7, 1.3), (-.1, 1.2))]; h.face(p, [(s * .7, 0, .7)] * 4, [(v.y * 3, v.z * 3) for v in p], "sack")
+        h.stop((min(s * .75, s * W), -D, 0), (max(s * .75, s * W), D, .95)); h.stop((min(s * .2, s * .8), -D, .85), (max(s * .2, s * .8), D, top))
+        h.box((s * .72 - .36, -1.05, -.03), (s * .72 + .36, 1.15, .08), "straw", grain=1); h.pole([(s * .72 - .24, .98, .14), (s * .72 + .24, .96, .14)], [.085, .085], "noren" if s < 0 else "red_cloth", 9 if h.near else 6)
+    q = [V((-W, D + .06, 0)), V((W, D + .06, 0)), V((0, D + .06, top + .05))]
+    for w in (-1, 1): h.face([p + V((0, w * .004, 0)) for p in q], [(0, w, 0)] * 3, [(p.x * 1.4, p.z * 1.4) for p in q], "canvas")
+    h.stop((-W, D - .05, 0), (W, D + .1, top - .2))
+    for s in (-1, 1): h.pole([(0, s * D, top + .04), (.02, s * (D + 1.25), .02)], [.007, .007], "rope", 4); h.pole([(.02, s * (D + 1.3), -.08), (.02, s * (D + 1.2), .22)], [.022, .026], "log", 5)
+
+def fort_tent_great(h):
+    """A tent for those who have been with him longer: walls of cloth as high as a man's chest, a roof over them, one side rolled up (-y). A floor of straw, a chest, a stand with a spear."""
+    h.weather = V((8, 1, 4)); W, D, low, top = 2.5, 1.9, 1.55, 2.75; n, m = (14, 7) if h.near else (5, 3)
+    for x in (-W + .5, W - .5): h.pole([(x, 0, -.3), (x, 0, top)], [.06, .046], "log", 9 if h.near else 5); h.stop((x - .07, -.07, 0), (x + .07, .07, top))
+    h.pole([(-W + .1, 0, top + .02), (W - .1, 0, top + .03)], [.044, .04], "log", 8 if h.near else 5)
+    for x in (-W, -W / 3, W / 3, W):
+        for y in (-D, D): h.pole([(x, y, -.25), (x, y, low + .06)], [.032, .026], "old_bamboo", 7 if h.near else 5); h.pole([(x, y, low), (x, y * 1.55, .04)], [.006, .006], "rope", 4); h.pole([(x, y * 1.58, -.08), (x, y * 1.53, .2)], [.02, .024], "log", 5)
+        h.stop((x - .04, -D - .04, 0), (x + .04, -D + .04, low))
+    for s in (-1, 1):
+        tent_cloth(h, lambda i, k, s=s: V(((-W - .12 + (2 * W + .24) * i / n) * (1 - .17 * (1 - k / m)), s * (D + .28) * k / m, top + .08 - (top + .08 - low + .12) * (k / m) - .10 * math.sin(math.pi * k / m) * (.6 + .4 * math.sin(i * 1.5)))), n, m)
+        x = s * W; tent_cloth(h, lambda i, k, x=x: V((x + .03 * math.sin(i * 1.7), -D + 2 * D * i / n, (low + .02) * (1 - k / m))), n, m); h.stop((x - .06, -D, 0), (x + .06, D, low + .1))
+        q = [V((x * .99, -D, low)), V((x * .99, D, low)), V((x * .85, 0, top + .02))]
+        for w in (-1, 1): h.face([p + V((w * .004, 0, 0)) for p in q], [(w, 0, 0)] * 3, [(p.y * 1.4, p.z * 1.4) for p in q], "canvas")
+    tent_cloth(h, lambda i, k: V((-W + 2 * W * i / n, D + .03 * math.sin(i * 1.7), (low + .02) * (1 - k / m))), n, m); h.stop((-W, D - .06, 0), (W, D + .06, low + .1))
+    h.pole([(-W, -D - .04, low - .04), (W, -D - .04, low - .05)], [.075, .075], "canvas", 9 if h.near else 5)
+    h.lids.append([V(p) for p in ((-W, -D, low + .25), (-W, D, low + .25), (W, D, low + .25), (W, -D, low + .25))])
+    h.box((-W + .1, -D + .15, -.05), (W - .1, D - .1, .03), "straw", grain=0)
+    for x, c in ((-1.75, "noren"), (-.55, "red_cloth"), (.65, "noren")): h.box((x - .42, -.55, .0), (x + .42, 1.5, .12), "straw", grain=1); h.box((x - .38, -.45, .11), (x + .38, .75, .16), c, grain=1); h.pole([(x - .26, 1.3, .19), (x + .26, 1.3, .19)], [.09, .09], "sack", 9 if h.near else 6)
+    h.box((1.55, .55, 0), (2.25, 1.1, .46), "timber", grain=0, solid=True); h.box((1.52, .52, .46), (2.28, 1.13, .50), "dark_boards", grain=0)
+    for k in range(3): h.pole([(1.62 + k * .2, 1.72, 0), (1.66 + k * .2, 1.60, 2.0)], [.018, .016], "timber", 6)
 
 # ---------------------------------------------------------------- gates
 def fort_gate(h):
@@ -234,7 +373,7 @@ def fort_inner_gate(h):
 
 # ---------------------------------------------------------------- the hall
 def fort_hall(h):
-    """Where Raizo sits: twenty-two metres long, open in front. Over its left half the roof still holds; over the right one the sky looks in between black beams. Floor at .5."""
+    """Where his men eat when it rains: twenty-two metres long, open in front. Over its left half the roof still holds; over the right one the sky looks in between black beams. Floor at .5."""
     h.weather = V((1, 1, 9)); X = [-10.92 + 3.64 * i for i in range(7)]; F, B, top, fl = -6.4, 6.4, 4.3, .5; near = h.near; cut = X[3] + .6; g = Gable(X[0] - 1.5, cut, B, top + .55, .62, 1.7, .14); gable_roof(h, g, "roof_tiles")
     for i, x in enumerate(X):
         for j, y in enumerate((F, -2.13, 2.13, B)):
@@ -268,7 +407,7 @@ def fort_hall(h):
         if j == 2: s = M.Side(h, 1, X[6], y, 1); s.slab(0, wide, fl, 1.2, "clay", .14); h.stop((X[6] - .08, y, 0), (X[6] + .1, y + wide, 1.2))
     q = [V((X[0], F, top)), V((X[0], F, g.under(F))), V((X[0], 0, g.under(0))), V((X[0], B, g.under(B))), V((X[0], B, top))]
     for o, w in ((-.05, -1), (.05, 1)): h.face([p + V((o, 0, 0)) for p in q], [(w, 0, 0)] * 5, [(p.y / 2.4, p.z / 2.4) for p in q], "lime")
-    # The place of whoever rules here: a step higher at the left end, two mats.
+    # The place of whoever ruled here: a step higher at the left end, two mats.
     h.box((X[0] + .1, -3.0, fl), (X[1] - .3, 3.0, fl + .22), "timber", grain=1, skip="z", solid=True)
     for k in range(2): q = [V((X[0] + .55 + k * .95, -.95, fl + .235)), V((X[0] + 1.46 + k * .95, -.95, fl + .235)), V((X[0] + 1.46 + k * .95, .87, fl + .235)), V((X[0] + .55 + k * .95, .87, fl + .235))]; h.face(q, [UP] * 4, [(0, 0), (1, 0), (1, 1), (0, 1)], "tatami")
     h.shift = V((0, -MID, fl + .62)); rubble(h, cut + .5, X[6], 40, F + 1, B - .5); h.shift = V()
@@ -299,7 +438,7 @@ def fort_banner(h):
 THINGS = {
     "FortStone": (fort_stone, (-7, -12, -1)), "FortCorner": (fort_corner, (-9, -11, 0)), "FortWall": (fort_wall, (-6, -9, 2.0)), "FortWallBroken": (fort_wall_broken, (5, -8, 2.5)), "FortWallBurnt": (fort_wall_burnt, (5, -8, 2.5)),
     "FortGate": (fort_gate, (-9, -19, 3.5)), "FortInnerGate": (fort_inner_gate, (-6, -10, 2)), "FortTower": (fort_tower, (-11, -14, 2)), "FortTowerBurnt": (fort_tower_burnt, (-9, -12, 4)),
-    "FortKeep": (fort_keep, (10, -32, 4)), "FortHall": (fort_hall, (8, -21, 4.5)), "FortRuin": (fort_ruin, (7, -12, 3.5)), "FortBanner": (fort_banner, (-3, -8, 2)),
+    "FortKeep": (fort_keep, (10, -32, 4)), "FortHall": (fort_hall, (8, -21, 4.5)), "FortRuin": (fort_ruin, (7, -12, 3.5)), "FortStable": (fort_stable, (6, -10, 2.5)), "FortTavern": (fort_tavern, (-3.5, -9.5, 2.2)), "FortTent": (fort_tent, (2.5, -5.5, 1.8)), "FortTentGreat": (fort_tent_great, (3, -7, 2.0)), "FortBanner": (fort_banner, (-3, -8, 2)),
 }
 if __name__ == "__main__":
     for name in M.ARGS[2:] or THINGS:

@@ -151,6 +151,12 @@ namespace Game
             if (_bow != null) _bow.GiveTo(_body, true);
         }
 
+        /// <summary>Which way he looked when he was put there.</summary>
+        public Quaternion HomeWay => _homeWay;
+        public void GoesHome() => _self.Motor.Teleport(_home + Vector3.up * .02f, _homeWay);
+        /// <summary>Another place where he will sit once he is beaten.</summary>
+        public void SitsAt(Vector3 seat, Quaternion way) => (_seat, _seatWay) = (seat, way);
+
         private bool Behind => Vector3.Angle(_foe.transform.forward, Vector3.ProjectOnPlane(transform.position - _foe.transform.position, Vector3.up)) > 65f;
 
         private void Beaten()

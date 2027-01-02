@@ -105,6 +105,10 @@ namespace Game.Core
         }
         private const string CampIs = "the camp ";
 
+        /// <summary>How it stands with the guards of the fort (<see cref="Garrison.Kept"/>); empty before he has been there.</summary>
+        public string Fort { get => KeptOf(FortIs); set => KeepOf(FortIs, value); }
+        private const string FortIs = "the fort ";
+
         /// <summary>What has become of the man with the sandal (<see cref="Mender.Kept"/>); empty before Ren has met him.</summary>
         public string Daikichi
         {

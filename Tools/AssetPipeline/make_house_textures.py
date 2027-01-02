@@ -93,9 +93,15 @@ save("roof_tiles", mix((.155, .165, .18), (.30, .315, .335), .5 * noise(1.2, see
 
 # castle_stone: four metres of a castle wall: big split stones laid without mortar, small ones wedged into the joints
 r = np.random.default_rng(150); rows, cols = 7, 6; pts = np.array([((c + .5 * (q % 2) + r.uniform(-.26, .26)) / cols % 1, (q + .5 + r.uniform(-.24, .24)) / rows) for q in range(rows + 1 - rows % 2 * 0) for c in range(cols) if q < rows])
-wx, wy = (noise(1.6, seed=151) - .5) * .035, (noise(1.6, seed=152) - .5) * .035; d1, d2, who = np.full((N, N), 9.), np.full((N, N), 9.), np.zeros((N, N), int)
+wx, wy = (noise(2.3, seed=151) - .5) * .035, (noise(2.3, seed=152) - .5) * .035; d1, d2, who = np.full((N, N), 9.), np.full((N, N), 9.), np.zeros((N, N), int)
 for i, (px, py) in enumerate(pts):
     dx, dy = (x + wx - px + .5) % 1 - .5, (y + wy - py + .5) % 1 - .5; d = (np.abs(dx * cols * .92) ** 3 + np.abs(dy * rows) ** 3) ** (1 / 3); near = d < d1; d2 = np.where(near, d1, np.minimum(d2, d)); who[near] = i; d1 = np.where(near, d, d1)
 edge = d2 - d1; joint = 1 - step(.03, .13, edge); tone = r.uniform(.74, 1.16, len(pts))[who]; warm = r.uniform(0, 1, len(pts))[who]; rough, fine = noise(1.25, seed=153), noise(.5, seed=154); chips = step(.35, .75, noise(.9, seed=155)) * joint
 rgb = mix(mix((.25, .255, .25), (.52, .52, .50), .6 * rough + .4 * fine), mix((.27, .24, .20), (.55, .49, .41), .6 * rough + .4 * fine), warm) * tone[..., None]; rain = noise(1.5, (1, 6), 156)
-save("castle_stone", rgb * (.80 + .28 * rain[..., None]) * (1 - .84 * (joint * (1 - .55 * chips))[..., None]), step(0, .42, edge) * 5 + rough * 2.2 + fine * .5 + chips * 1.2, 3.2, .10)
+# In centimetres, for alpha holds the height here (Built.shader, _RELIEF): every stone bulges, leans a little its own way and stands out more or less than the next.
+lean = r.normal(0, 1, (2, len(pts))); out = r.uniform(-1, 1, len(pts)); px, py = pts[who].transpose(2, 0, 1)
+dx, dy = (x + wx - px + .5) % 1 - .5, (y + wy - py + .5) % 1 - .5
+deep = step(.02, .22, edge) * (7.0 + 1.1 * out[who] + 21 * (lean[0][who] * dx + lean[1][who] * dy)) + 3.2 * step(.1, .75, edge) + 1.5 * rough + .22 * fine + .9 * chips
+soft = np.exp(-2 * (np.pi * 2.2) ** 2 * (np.fft.fftfreq(N)[:, None] ** 2 + np.fft.fftfreq(N)[None] ** 2)); deep = np.fft.ifft2(np.fft.fft2(deep) * soft).real # or the rims look like fur
+deep = (deep - deep.min()) / (deep.max() - deep.min()); HIGH = 11.
+save("castle_stone", rgb * (.80 + .28 * rain[..., None]) * (1 - .72 * (joint * (1 - .55 * chips))[..., None]), deep * HIGH, N / 800 * 1.25, deep)

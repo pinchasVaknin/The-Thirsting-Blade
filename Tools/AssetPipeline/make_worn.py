@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # folder, pictures, who wears it, size (x, y, z) of the model that is about 1 high, how high its middle is, how far behind the middle of the chest, how near to the body, metres
 CLOTHES = {"HunterVest": ("Clothes/HunterVest", "hunter_vest", "Hunter", (.60, .58, .66), 1.215, .0, .016),
            "StrawCape": ("Clothes/StrawCape", "strawcape", "OldRider", (.72, .74, .74), 1.20, .02, .022)}
-HATS = {"StrawHat_Burner": "Burner", "StrawHat_Sawyer": "Sawyer", "StrawHat_OldRider": "OldRider"}
+HATS = {"StrawHat_Burner": "Burner", "StrawHat_Sawyer": "Sawyer", "StrawHat_OldRider": "OldRider", "StrawHat_FortRounder": "FortLong"}
 # folder, pictures, size, triangles of the three versions as a share
 THINGS = {"FireBasket": ("Props/FireBasket", "firebasket", 1.25, (1, .45, .15)), "StolenGoods": ("Props/StolenGoods", "stolengoods", 1.35, (1, .4, .12))}
 

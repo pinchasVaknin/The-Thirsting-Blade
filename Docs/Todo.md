@@ -55,6 +55,8 @@ In this order. Several at a time, one build, one check at the end; what does not
 - [x] (waits for judgement) The hunter teaches the held breath: nearer and slow time while Ren aims.
 - [ ] The fort at the end of the cedar road, in parts; the course was agreed with the user on 2027-01-02:
   - [x] (waits for judgement) The place, very large (the user's wish): land, moat, walls, gates, towers, hall, keep.
-  - [ ] What fills it: guards who let him through (a drawn sword makes them fight), people, stalls, horses, the side entrance a spared Daikichi opens.
+  - [x] (waits for judgement) What fills it: guards who let him through (a drawn sword makes them fight), five people, stable with horses, tavern, tents; the keep is open and has a place for Raizo.
+  - [ ] (approved by the user on 2027-01-02) The guards do NOT let him in. Ways in: strike down the one who goes round outside unseen and take his clothes and hat; the back door a spared Daikichi opens; by force, bow first. Raizo expected him all the same: two cups. Changes `Garrison`, which lets him in now.
+  - [ ] (the user's wish, 2027-01-02) Night at the fort: by day it is hard, by night only two stand guard and the rest sit drunk by their tents, so that sneaking is easier. Ren waits for the night at a place outside the walls (our proposal: a small fire in the wood, E), and can wait for the morning there too.
   - [ ] Raizo (the user's armour, fur collar and tachi): two cups by the fire, glad to see the boy from the gate, until he sees the sword without its cloth. The duel: heavy cuts, little guard. On his knees he tells of the master's hands.
   - [ ] Sheathe and he lives, hold the button and he dies (Ren's neck and hands turn grey). The letter to Osen, the chest of Raizo, the burnt field in the Vale.
