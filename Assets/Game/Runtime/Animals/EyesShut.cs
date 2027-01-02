@@ -35,11 +35,11 @@ namespace Game
         /// <summary>From where he can kneel to it: at the top of its head if there is room, or further round.</summary>
         public static bool Finds(BeastFighter beast, out Vector3 side)
         {
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 7; i++)
             {
                 side = Quaternion.Euler(0f, (i + 1) / 2 * (i % 2 == 0 ? 28f : -28f), 0f) * beast.Crown;
                 Vector3 at = beast.Eye + side * (Before + .1f);
-                if (HorseGround.At(at, out Vector3 ground, out _) && Mathf.Abs(ground.y - beast.transform.position.y) < .3f
+                if (HorseGround.At(at, out Vector3 ground, out _) && Mathf.Abs(ground.y - beast.transform.position.y) < .55f
                     && !Physics.CheckCapsule(ground + Vector3.up * .5f, ground + Vector3.up * 1.3f, .28f, Layers.Scenery, QueryTriggerInteraction.Ignore)) return true;
             }
             side = default;

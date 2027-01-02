@@ -88,10 +88,13 @@ namespace Game.Core
             (float X, float Z) road = At(650f);
             step = Apart((Camp.X, Camp.Z), road);
             CampAhead = ((road.X - Camp.X) / step, (road.Z - Camp.Z) / step);
-            Village = On("ForestVillage", 950f, 0f, 0f, 33f);
+            Village = On("ForestVillage", 950f, 0f, 0f, 37f);
             (from, to) = (At(946f), At(954f));
             step = Apart(from, to);
             VillageAhead = ((to.X - from.X) / step, (to.Z - from.Z) / step);
+            SouthGate = VillageGateAt(-1);
+            NorthGate = VillageGateAt(1);
+            RoundVillage = WayRound();
             Fort = On("Fort", 1300f, -14f, 37f, 35f);
             Places = new[] { TollGate, Camp, Village, Fort };
             Burner = Beside("Burner", -8f, 232f, 10f);
@@ -108,6 +111,40 @@ namespace Game.Core
             (float X, float Z) looks = (beside.X - (north.X - south.X) / step * 2f - Mender.X, beside.Z - (north.Z - south.Z) / step * 2f - Mender.Z);
             step = Apart((0f, 0f), looks);
             MenderAhead = (looks.X / step, looks.Z / step);
+        }
+
+        /// <summary>The fence of the village: half as wide and half as long as the land it holds, metres; and the two gates where the road goes through it. Yaw: away from the village.</summary>
+        public const float FenceWide = 33f, FenceLong = 34f;
+        public static readonly (float X, float Z, float Yaw) SouthGate, NorthGate;
+        /// <summary>The way outside the fence, for whom they do not let in: from the road before the southern gate, on the right, to the road behind the northern one.</summary>
+        public static readonly (float X, float Z)[] RoundVillage;
+
+        /// <summary>1 on the fence, less within, more outside.</summary>
+        public static float ToVillage(float x, float z)
+        {
+            float dx = x - Village.X, dz = z - Village.Z, right = (dx * VillageAhead.Z - dz * VillageAhead.X) / FenceWide, ahead = (dx * VillageAhead.X + dz * VillageAhead.Z) / FenceLong;
+            return (float)Math.Sqrt(right * right + ahead * ahead);
+        }
+
+        private static (float, float, float) VillageGateAt(int way)
+        {
+            float along = Village.Along;
+            while (ToVillage(At(along).X, At(along).Z) < 1f) along += way * .1f;
+            (float X, float Z) at = At(along), from = At(along - way * 2f), to = At(along + way * 2f);
+            return (at.X, at.Z, (float)(Math.Atan2(to.X - from.X, to.Z - from.Z) * 180.0 / Math.PI));
+        }
+
+        private static (float, float)[] WayRound()
+        {
+            (float X, float Z) Before((float X, float Z, float Yaw) gate, float far) => (gate.X + (float)Math.Sin(gate.Yaw * Math.PI / 180.0) * far, gate.Z + (float)Math.Cos(gate.Yaw * Math.PI / 180.0) * far);
+            var way = new List<(float, float)> { Before(SouthGate, 11f) };
+            for (int i = 0; i <= 6; i++)
+            {
+                double turn = (-62.0 + i * 124.0 / 6.0) * Math.PI / 180.0;
+                way.Add(AtVillage((float)Math.Cos(turn) * (FenceWide + 7.5f), (float)Math.Sin(turn) * (FenceLong + 7.5f)));
+            }
+            way.Add(Before(NorthGate, 11f));
+            return way.ToArray();
         }
 
         /// <summary>The little shrine beside the road, as the story calls it.</summary>

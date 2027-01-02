@@ -35,6 +35,34 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheGates_ShutBeforeADrawnSword_AndNeverOnHim()
+        {
+            var gate = new VillageGate();
+            Assert.That(gate.Tick(.1f, 50f, 16f, false, false, false), Is.EqualTo(GateCall.None), "by day they are open");
+            Assert.That(gate.Tick(.1f, 36f, 2f, false, true, false), Is.EqualTo(GateCall.None), "he stands in it");
+            Assert.That(gate.Tick(.1f, 10f, 25f, true, true, true), Is.EqualTo(GateCall.None), "nobody is locked in");
+            Assert.That(gate.Tick(.1f, 50f, 16f, false, true, false), Is.EqualTo(GateCall.Shuts));
+            float calm = 0f;
+            while (gate.Tick(.1f, 50f, 16f, false, false, false) == GateCall.None && calm < 60f) calm += .1f;
+            Assert.That(calm, Is.EqualTo(ForestVillage.Calms).Within(.3f));
+        }
+
+        [Test]
+        public void WhoHasKilledInTheCamp_GoesRound_AndTheWayIsOutsideTheFence()
+        {
+            var gate = new VillageGate();
+            Assert.That(VillageGate.Fears(CampNews.Killed) && !VillageGate.Fears(CampNews.Bound));
+            Assert.That(gate.Tick(.1f, 120f, 90f, false, false, true), Is.EqualTo(GateCall.Shuts));
+            for (int i = 0; i < 600; i++) Assert.That(gate.Tick(.1f, 40f, 10f, false, false, true), Is.EqualTo(GateCall.None));
+            Assert.That(gate.Tick(.1f, 20f, 15f, true, false, true), Is.EqualTo(GateCall.Opens), "however he got in, he gets out");
+            (float X, float Z)[] way = CedarRoad.RoundVillage;
+            for (int i = 0; i + 1 < way.Length; i++)
+                for (float t = 0f; t <= 1f; t += .1f) Assert.That(CedarRoad.ToVillage(way[i].X + (way[i + 1].X - way[i].X) * t, way[i].Z + (way[i + 1].Z - way[i].Z) * t), Is.GreaterThan(1.1f), $"piece {i}");
+            Assert.That(CedarRoad.Distance(way[0].X, way[0].Z), Is.LessThan(2f));
+            Assert.That(CedarRoad.Distance(way[way.Length - 1].X, way[way.Length - 1].Z), Is.LessThan(2f));
+        }
+
+        [Test]
         public void WhatTheyHaveHeardOfTheCamp()
         {
             Assert.That(ForestVillage.NewsOf(null), Is.EqualTo(CampNews.Stands));

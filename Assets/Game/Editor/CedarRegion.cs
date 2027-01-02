@@ -24,7 +24,7 @@ namespace Game.EditorTools
             ToCamp = { new Vector2(45.5f, 633f), new Vector2(51f, 630f), new Vector2(56f, 625f), new Vector2(61.5f, 621.5f), new Vector2(66f, 617f) },
             ToRuin = { new Vector2(57.5f, 757f), new Vector2(50f, 752.5f), new Vector2(43f, 746f), new Vector2(36f, 743f), new Vector2(32f, 740.6f) },
             ToHunter = { new Vector2(43.5f, 1075f), new Vector2(52f, 1078f), new Vector2(61f, 1075f), new Vector2(71f, 1072.5f), new Vector2(78.5f, 1071.4f) };
-        private static readonly Vector2[][] SideWays = { ToShrine, ToView, ToBurner, ToCamp, ToRuin, ToHunter };
+        private static readonly Vector2[][] SideWays = { ToShrine, ToView, ToBurner, ToCamp, ToRuin, ToHunter, CedarRoad.RoundVillage.Select(p => new Vector2(p.X, p.Z)).ToArray() };
         /// <summary>Level and open: the places on the road, and the lonely ones beside it.</summary>
         private static readonly RoadPlace[] Clearings = CedarRoad.Places.Concat(CedarRoad.Lonely).Append(CedarRoad.Overturned).Append(CedarRoad.Mender).Append(CedarRoad.Bear).Append(CedarRoad.Wolves).ToArray();
         /// <summary>Where a floor lies: no grass comes up through it. Place, how far round it.</summary>

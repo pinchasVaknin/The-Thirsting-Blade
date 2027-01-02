@@ -138,7 +138,7 @@ namespace Game.EditorTools
             Paths.Wire(homecoming, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("meeting", meeting), ("hoe", Props.Load("Hoe")));
             Paths.Wire(systems.AddComponent<SandalWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("meeting", meeting), ("homecoming", homecoming));
             var folk = systems.AddComponent<ForestFolk>();
-            Paths.Wire(folk, ("player", player.GetComponent<PlayerController>()), ("talk", talk));
+            Paths.Wire(folk, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("leaf", Props.Load("TollLeaf")), ("bar", Props.Load("TollBar")), ("opens", PrefabSetup.Sound("gate_opens")), ("knocks", PrefabSetup.Sound("wood_knock")));
             Paths.Wire(systems.AddComponent<HamletWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("folk", folk));
             var scroll = new GameObject("Scroll").AddComponent<ScrollView>();
             Paths.Wire(scroll, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("look", ArtSetup.Material("scroll_sheet")), ("rustles", PrefabSetup.Sound("cloth_winds")), ("burns", PrefabSetup.Sound("paper_burns")),

@@ -1031,6 +1031,34 @@ def toll_leaf(h):
 
 def toll_bar(h): h.beam((-.85, 0, 0), (.85, 0, 0), .11, .14, soft=0)
 
+def forest_gate(h):
+    """The gate of the village among the cedars: two trunks as they grew, two more across, the wheel of Raizo on them. The leaves are those of the toll (toll_leaf). Who comes from outside sees -y."""
+    h.weather = V((3, 6, 2)); n = 12 if h.near else 7
+    for s in (-1, 1):
+        x = s * 1.95; h.pole([(x, 0, -.8), (x + s * .01, 0, 1.6), (x + s * .03, .01, 3.75)], [.19, .175, .15], "log", n); h.stop((x - .17, -.17, 0), (x + .17, .17, 3.6))
+        h.pole([(x + s * .02, 1.15, -.6), (x, .10, 2.3)], [.09, .075], "log", 7)
+        if h.version < 2:
+            for z in (2.94, 3.42): h.turned((x + s * .02, 0, z), [(.19, -.06), (.21, 0), (.19, .06)], "rope", 9)
+    h.pole([(-2.75, -.02, 2.98), (0, -.02, 3.03), (2.8, -.02, 2.97)], [.13, .14, .12], "log", n); h.pole([(-2.5, .01, 3.46), (2.55, .01, 3.48)], [.10, .11], "log", n); h.stop((-2.6, -.14, 2.84), (2.6, .14, 3.6))
+    h.box((-1.76, -.10, -.5), (1.76, .10, .03), "timber", grain=0); wheel(h, 0, -.19, 3.04, .36)
+    if h.near:  # a rope of straw with its tufts, against what should stay outside
+        h.pole([(-1.8, -.15, 2.80), (-.9, -.17, 2.66), (0, -.17, 2.62), (.9, -.17, 2.66), (1.8, -.15, 2.80)], [.032] * 5, "rope", 7)
+        for i in range(7): x = -1.35 + i * .45; z = 2.62 + .09 * abs(x); h.pole([(x, -.17, z), (x + .01, -.17, z - .22 - .05 * (i % 2))], [.028, .010], "straw", 6)
+
+def palisade(h):
+    """Four and a half metres of fence: young cedars side by side, sharpened at the top, bound to two rails. It goes deep, for the ground is not level."""
+    h.weather = V((5, 3, 6)); wide = 2.3; rng = h.rng
+    if h.version == 2: h.box((-wide, -.06, -1.2), (wide, .06, 2.06), "log", grain=2)
+    else:
+        n = 27 if h.near else 18
+        for i in range(n):
+            x = -wide + (i + .5) * 2 * wide / n; r = wide / n * rng.uniform(.93, 1.07); top = rng.uniform(1.96, 2.24); y = rng.uniform(-.015, .015)
+            h.pole([(x, y, -1.2), (x + rng.uniform(-.012, .012), y, top - .17), (x, y, top)], [r, r * .92, .012], "log", 7 if h.near else 5)
+    for z in (.55, 1.55):
+        h.pole([(-wide - .05, .13, z), (wide + .05, .13, z + .02)], [.05, .045], "log", 6)
+        if h.near: [h.turned((x, .06, z), [(.02, -.05), (.12, -.03), (.12, .03), (.02, .05)], "rope", 6) for x in (-1.6, 0, 1.6)]
+    h.stop((-wide, -.12, -1.2), (wide, .16, 2.2))
+
 def toll_wall(h):
     """Three metres of rough wall: stones, clay that nobody has whitened, shingles on top. It goes deep, for the ground is not level."""
     h.weather = V((5, 2, 8)); h.box((-1.5, -.24, -1.4), (1.5, .24, .50), "footing", grain=0); h.box((-1.5, -.15, .50), (1.5, .15, 2.02), "clay", grain=0)
@@ -1300,6 +1328,7 @@ THINGS = {
     "FallenTrunk": (fallen_trunk, False, (-1.6, -2.9, 1.3)), "SmallSandal": (small_sandal, False, (-.16, -.24, .20)), "Hoe": (hoe, False, (-.9, -1.1, .7)),
     "ArrowChest": (arrow_chest, False, (-.9, -1.3, .8)), "ArrowChestLid": (arrow_chest_lid, False, (-.9, -1.2, .7)),
     "WatchPost": (watch_post, False, (-3.2, 4.6, 2.1)), "BrushShelter": (brush_shelter, False, (-2.2, -3.6, 1.5)), "StolenRice": (stolen_rice, False, (-1.6, -3.0, 1.6)),
+    "ForestGate": (forest_gate, False, (-4, -7.5, 1.7)), "Palisade": (palisade, False, (-3, -5, 1.7)),
     "TollGate": (toll_gate, False, (-4, -7.5, 1.7)), "TollLeaf": (toll_leaf, False, (-1.5, -3.6, 1.6)), "TollBar": (toll_bar, False, (-.9, -1.6, .5)), "TollWall": (toll_wall, False, (-3, -4.5, 1.7)), "TollBreach": (toll_breach, False, (-2, -4.2, 1.7)),
     "TollHut": (toll_hut, False, (-2.6, -5.5, 1.7)), "TollTable": (toll_table, False, (-1.2, -2.2, 1.5)), "Strongbox": (strongbox, False, (-.7, -1.1, .8)), "StrongboxLid": (strongbox_lid, False, (-.7, -1.1, .6)), "CoinString": (coin_string, False, (-.10, -.16, .14)), "Comb": (comb_alone, False, (-.04, -.10, .11)), "Scroll": (scroll, False, (-.16, -.24, .20)), "KeepBox": (keep_box, False, (-.3, -.5, .45)), "KeepBoxLid": (keep_box_lid, False, (-.3, -.6, .4)), "Keepsakes": (keepsakes, False, (-.04, -.10, .11)),
     "BurnerHut": (burner_hut, False, (-4, -8.5, 1.7)), "HunterHut": (hunter_hut, False, (3.6, -8, 1.7)), "RuinedHouse": (ruined_house, False, (4.5, -10, 1.8)), "Kiln": (kiln, False, (-2.6, -5, 1.7)), "ForestHouse0": (lambda h: forest_house(h, 3, 2, (4, 6, 1), "home"), False, (-4, -8.5, 1.7)), "ForestHouse1": (lambda h: forest_house(h, 3, 2, (9, 3, 5), "saw"), False, (4, -8.5, 1.7)), "ForestHall": (lambda h: forest_house(h, 4, 3, (2, 2, 9), "hall"), False, (-5, -10, 1.7)), "MushroomLogs": (mushroom_logs, False, (-2.2, -3.6, 1.6)), "SawPlace": (saw_place, False, (-2.6, -4.4, 1.9)), "ShingleBlock": (shingle_block, False, (-1.2, -2.4, 1.5)), "Mallet": (mallet, False, (-.5, -.5, .3)), "WheelSign": (wheel_sign, False, (-1.6, -3.4, 1.6)),

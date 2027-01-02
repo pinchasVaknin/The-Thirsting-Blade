@@ -184,7 +184,7 @@ namespace Game
                 for (int i = 0; i < _bow.RenArrows.Count; i++)
                 {
                     Arrow one = _bow.RenArrows[i];
-                    if (one == null || !one.Rests) continue;
+                    if (one == null || !one.Rests || one == _given && Time.time < _givenUntil) continue;
                     Vector3 to = one.transform.position - here;
                     float high = to.y, off = new Vector2(to.x, to.z).magnitude;
                     if (off >= nearest || high < -.5f || high > HighEnough || one.GetComponentInParent<Combatant>() is Combatant man && !man.Fighter.IsOut) continue;
@@ -193,6 +193,9 @@ namespace Game
             }
             talk.OfferAside(this, _near == null ? "" : _near.GetComponentInParent<Combatant>() != null ? "E  Pull your arrow out of him" : "E  Take your arrow back", true);
         }
+
+        private Arrow _given;
+        private float _givenUntil;
 
         private void TakeBack()
         {
@@ -206,6 +209,8 @@ namespace Game
             {
                 Vector3 way = Vector3.ProjectOnPlane(one.transform.forward, Vector3.up).normalized;
                 if (way == Vector3.zero) way = player.transform.forward;
+                // Out of a body it is pulled from where he stands: behind the shaft there may be a post, or the man himself.
+                if (one.GetComponentInParent<Combatant>() != null && Vector3.ProjectOnPlane(at - here, Vector3.up) is var to && to.magnitude > .1f) way = to.normalized;
                 _shaft = at - one.transform.forward * .12f;
                 Vector3 stand = _shaft - way * .44f - Vector3.Cross(Vector3.up, way) * .12f;
                 stand.y = here.y;
@@ -218,8 +223,10 @@ namespace Game
         /// <summary>Something may come between: then it stays where it is.</summary>
         private System.Collections.IEnumerator Taking()
         {
+            Arrow one = _taking;
             while (player.Works || player.PicksUp) yield return null;
             _taking = null;
+            if (one != null && one.Rests) (_given, _givenUntil) = (one, Time.time + 6f); // it did not come out: for a while whatever else is to be done here comes first
         }
 
         private void Stow()

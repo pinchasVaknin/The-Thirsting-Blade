@@ -12,6 +12,8 @@ namespace Game.Core
 
         public Tying() : base(Length, Down + .02f, Turn(1), Turn(2), Knotted) { }
 
+        protected override bool Regrets => true;
+
         /// <summary>So many turns of the rope lie round him; one more each time.</summary>
         public event Action<int> Round;
         public event Action Tight;

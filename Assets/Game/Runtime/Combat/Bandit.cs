@@ -360,6 +360,9 @@ namespace Game
             _bleeding.Trail(hips);
         }
 
+        /// <summary>He is let go again, and lies where he is.</summary>
+        public void LaidDown() { if (_doing == Doing.Hauled) (_doing, _raised) = (Doing.Lies, 0f); }
+
         /// <summary>He is heaved against the wheel; at 1 he sits there.</summary>
         public void SetAgainst(Vector3 hips, float leans)
         {

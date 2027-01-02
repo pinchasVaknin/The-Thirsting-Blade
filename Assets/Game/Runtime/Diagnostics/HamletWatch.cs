@@ -8,7 +8,7 @@ namespace Game
 {
     /// <summary>
     /// "-hamletcheck folder": comes to the village in the forest on the road, is stopped by the headman, and speaks with everybody. FAILED must be 0 in hamlet.txt.
-    /// With "-draws" he draws his sword in the middle of it and puts it away again; "-lives" he stays away and watches their day for some minutes; "-photo" only takes pictures of the place. They can all run at the same time.
+    /// With "-round" he has killed in the camp: the gate is shut before him, and he goes round the fence. With "-draws" he draws his sword in the middle of it and puts it away again; "-lives" he stays away and watches their day for some minutes; "-photo" only takes pictures of the place. They can all run at the same time.
     /// "-asplayed" measures the frames. Without a folder it begins on the road before it, to be played.
     /// </summary>
     [DefaultExecutionOrder(400)] // after the bodies and the camera
@@ -61,7 +61,8 @@ namespace Game
             yield return Until(() => folk.AreThere, 30f);
             if (!Check(folk.AreThere, "all six of them are there")) yield break;
             yield return Pass(1f);
-            if (Asked("-draws")) yield return Draws();
+            if (Asked("-round")) yield return GoesRound();
+            else if (Asked("-draws")) yield return Draws();
             else if (Asked("-lives")) yield return Lives();
             else if (Asked("-photo")) yield return Photographs();
             else yield return Visits();
@@ -112,7 +113,10 @@ namespace Game
         {
             VillagerMind headman = folk.Of(ForestWords.Headman), child = folk.Of(ForestWords.Girl), mother = folk.Of(ForestWords.WellWoman);
             Check(folk.Village.Mood == VillageMood.AtWork, "nobody knows of him yet");
-            yield return GoesTo(At(1f, -46f), true, null, 15f, 1.5f);
+            yield return GoesTo(Gate(false, 7f), true, null, 20f, 1f);
+            Check(!folk.Gate.IsShut && folk.GateOpen(false) == 1f, "the gate stands open");
+            Shoot("gate_open");
+            yield return GoesTo(Gate(false, -5f), true, null, 15f, 1f);
             yield return GoesTo(At(.4f, -9f), true, () => talk.Busy && hud.Speech.Contains(ForestWords.CallsHerIn), 20f, 1.5f);
             Check(folk.Village.Mood == VillageMood.Wary && hud.Speech.Contains("Nao!"), "the child is called in");
             Shoot("called");
@@ -151,7 +155,7 @@ namespace Game
             foreach (string who in ForestWords.Everybody) Check(folk.Of(who).Talk.Over, who + " has been heard to the end");
 
             yield return GoesTo(At(-4f, -4f), true, null, 15f, 1f);
-            foreach (float ahead in new[] { 8f, 24f, 40f, 54f, 68f }) { (float x, float z) = CedarRoad.At(CedarRoad.Village.Along + ahead); yield return GoesTo(new Vector3(x, 0f, z), true, null, 12f, 1.5f); }
+            foreach (float ahead in new[] { 8f, 20f, 30f, 40f, 54f, 68f }) { (float x, float z) = CedarRoad.At(CedarRoad.Village.Along + ahead); yield return GoesTo(new Vector3(x, 0f, z), true, null, 12f, 1.5f); }
             Check(folk.Village.Mood == VillageMood.AtWork, "he is gone, and the day goes on");
             yield return Pass(14f);
             Check(child.Spot.Called != "door", "the child is out again");
@@ -174,12 +178,51 @@ namespace Game
             yield return Pass(.3f);
         }
 
+        private static Vector3 Gate(bool north, float before)
+        {
+            (float x, float z, float yaw) = north ? CedarRoad.NorthGate : CedarRoad.SouthGate;
+            return TollGate.Earth(new Vector3(x, 0f, z) + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * before);
+        }
+
+        // ------------------------------------------------ they do not let him in
+        private IEnumerator GoesRound()
+        {
+            VillagerMind headman = folk.Of(ForestWords.Headman);
+            yield return GoesTo(Gate(false, 16f), true, null, 20f, 1f);
+            Check(folk.Gate.IsShut && folk.GateOpen(false) == 0f && folk.GateOpen(true) == 0f, "both gates are shut");
+            Check(headman.Spot.Called == "gate" && headman.IsThere, $"the headman stands before it, {Vector3.Distance(headman.transform.position, Gate(false, 2.5f)):0.0} m off");
+            Shoot("gate_shut");
+            yield return GoesTo(Gate(false, 4.4f), false, () => hud.Film, 15f, .4f);
+            yield return Until(() => hud.Film, 3f);
+            Check(hud.Film, "he speaks first");
+            yield return Hears(headman);
+            bool entered = false;
+            foreach ((float x, float z) in CedarRoad.RoundVillage)
+            {
+                yield return GoesTo(new Vector3(x, 0f, z), true, null, 20f, 1.2f);
+                Vector3 here = Self.transform.position;
+                entered |= CedarRoad.ToVillage(here.x, here.z) < 1f;
+                Check(new Vector2(here.x - x, here.z - z).magnitude < 2f, $"the way round is free at {x:0}, {z:0}");
+                if (x == CedarRoad.RoundVillage[3].X) Shoot("way_round");
+            }
+            Check(!entered, "he was never inside the fence");
+            Check(folk.Gate.IsShut, "the northern gate is shut too");
+            Shoot("behind_it");
+        }
+
         // ------------------------------------------------ the sword
         private IEnumerator Draws()
         {
             VillagerMind mother = folk.Of(ForestWords.WellWoman), child = folk.Of(ForestWords.Girl), works = folk.Of(ForestWords.Sawyer), headman = folk.Of(ForestWords.Headman);
-            Put(At(.4f, -30f), At(0f, 0f));
+            Put(Gate(false, 17f), Gate(false, 0f));
             player.KeepsSword = true; // or he puts it away by himself after a while without an opponent
+            yield return Press(new PlayerIntent { ToggleSword = true });
+            yield return Until(() => folk.Gate.IsShut && folk.GateOpen(false) == 0f, 8f);
+            Check(folk.Gate.IsShut && folk.GateOpen(false) == 0f, "before a drawn sword the gate is shut");
+            Self.SwordDrawn = false;
+            yield return Until(() => folk.GateOpen(false) == 1f, 24f);
+            Check(folk.GateOpen(false) == 1f, "once it is away they open again");
+            Put(At(.4f, -30f), At(0f, 0f));
             yield return GoesTo(At(1.2f, -14f), true, null, 15f, 1f);
             yield return Press(new PlayerIntent { ToggleSword = true });
             yield return Until(() => folk.Village.Mood == VillageMood.Hides, 4f);

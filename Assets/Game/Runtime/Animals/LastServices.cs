@@ -82,8 +82,8 @@ namespace Game
         private void Begins()
         {
             if (!talk.IsAsideOf(this) || _next == null) return;
-            if (_next.HasEyesShut) { if (flaying.Begin(_next)) talk.OfferAside(this, ""); else _dead.Remove(_next); return; }
-            if (!EyesShut.Finds(_next, out Vector3 side)) { _dead.Remove(_next); return; } // no room to kneel there
+            if (_next.HasEyesShut) { if (flaying.Begin(_next)) talk.OfferAside(this, ""); return; }
+            if (!EyesShut.Finds(_next, out Vector3 side)) return; // no room to kneel there; from another side perhaps
             var service = new EyesShut(player, _next, side, cameraRig, hud);
             if (!player.Begin(service)) return;
             _now = service;

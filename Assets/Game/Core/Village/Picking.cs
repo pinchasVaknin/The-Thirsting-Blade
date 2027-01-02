@@ -13,6 +13,8 @@ namespace Game.Core
 
         public Picking() : base(Length, Has, Away) { }
 
+        protected override bool Regrets => true;
+
         /// <summary>The hand has closed round it.</summary>
         public event Action Taken;
         /// <summary>It is out of sight.</summary>

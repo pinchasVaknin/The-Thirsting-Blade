@@ -30,6 +30,8 @@ namespace Game
         public bool Works => _work.Going;
         public float Progress => _work.Progress;
         private Steed Horse => Steed.Here;
+        private readonly HelpingUp _help = new HelpingUp();
+        private float _talked;
         private bool Owns => Horse != null && Horse.Master == _self;
 
         private void Awake()
@@ -42,6 +44,7 @@ namespace Game
             _work.Takes += () => { if (Horse != null) Horse.Blow(); };
             _work.Pulls += () => AudioSource.PlayClipAtPoint(winds, _body.RightFist, .55f);
             _work.Ties += Heal;
+            _help.Up += () => { if (Horse != null) Horse.IsHelped(); };
         }
 
         /// <summary>It is his already: the story goes on from another day.</summary>
@@ -59,6 +62,7 @@ namespace Game
             if (!talk.IsAsideOf(this) || Horse == null) return;
             talk.OfferAside(this, "");
             if (!Owns) { SeeToTheLeg(); return; }
+            if (Horse.IsDown) { HelpsItUp(); return; }
             _ride = new Ride(player, Horse, cameraRig);
             if (!player.Begin(_ride)) _ride = null;
         }
@@ -68,8 +72,10 @@ namespace Game
             _sinceWhistle += Time.deltaTime;
             if (_ride != null && (_ride.IsOver || !player.Labours)) { _ride.Throw(); _ride = null; }
             if (_ride != null && _self.Fighter.IsDead) _ride.Throw();
+            if (_ride != null && Horse != null && Horse.IsDown) GoesDown();
+            _talked = talk.Busy || player.Partner != null ? 0f : _talked + Time.deltaTime;
             player.Rides = _ride != null && _ride.Mounted;
-            bool free = player.isActiveAndEnabled && _self.Target == null && _self.Fighter.CanAct && !player.StandsStill && player.Partner == null && !player.Works && !player.PicksUp && !player.Sits && !talk.Busy;
+            bool free = player.isActiveAndEnabled && _self.Target == null && _self.Fighter.CanAct && !player.StandsStill && player.Partner == null && !player.Works && !player.PicksUp && !player.Sits && !talk.Busy && !player.IsKept && _talked > .8f; // not in the middle of a conversation, nor between two of its parts
             if (player.Intent.Whistle && Owns && !player.Rides && !player.Labours && !_self.Fighter.IsDead && _sinceWhistle > WhistleRests && !GameTime.Paused)
             {
                 _sinceWhistle = 0f;
@@ -80,10 +86,31 @@ namespace Game
             talk.OfferAside(this, _ride == null && talk.Aside.Length > 0 && !talk.IsAsideOf(this) ? "" : Offer(free));
         }
 
+        /// <summary>He goes to its head, takes the reins and gets it up.</summary>
+        private void HelpsItUp()
+        {
+            Vector3 head = Horse.Body.Head.position, away = Vector3.ProjectOnPlane(head - Horse.transform.position, Vector3.up).normalized;
+            player.Work(_help, head + away * .55f, -away, () => Posture.PickingUp(_help.Progress), () => Picking.Weight(_help.Progress));
+        }
+
+        /// <summary>It goes down under him.</summary>
+        private void GoesDown()
+        {
+            Vector3 from = player.transform.position, side = Horse.transform.right;
+            Vector3 to = Horse.transform.position + side * 1.9f + Horse.transform.forward * .5f;
+            if (!HorseGround.At(to, out to, out _) || Physics.Linecast(from + Vector3.up, to + Vector3.up * .6f, Layers.Scenery, QueryTriggerInteraction.Ignore)) to = Horse.transform.position + side * 1.1f;
+            _ride.Throw();
+            _ride = null;
+            player.Rides = false;
+            player.Falls(new Tumble(_self, _body, from, to, Quaternion.LookRotation(-side)));
+        }
+
         private string Offer(bool free)
         {
             if (_ride != null) return _ride.InSaddle && Horse.Motor.Speed < .6f ? "E  Get off" : "";
             if (!free || player.Labours || Horse == null) return "";
+            if (Owns && Horse.IsDown) return Horse.Hurt.Down >= 1f && !player.IsAttacked && !Horse.InDanger && Vector3.Distance(player.transform.position, Horse.Body.Head.position) < 2.2f ? "E  Help the horse up" : "";
+            if (Owns && Horse.Hurt.Down > 0f) return "";
             if (Owns) return Horse.Motor.Speed < .5f && Vector3.Distance(player.transform.position, Horse.transform.position) < Reach && Ride.HasRoom(player, Horse, cameraRig) ? "E  Get on the horse" : "";
             if (!MayHeal) return "";
             Vector3 to = Horse.Bandage.Middle - player.transform.position;

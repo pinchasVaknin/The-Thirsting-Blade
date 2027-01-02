@@ -13,7 +13,7 @@ namespace Game.EditorTools
         private static readonly (string Thing, float Right, float Ahead, float Turned, float Room)[] Things =
         {
             ("CampFire", BanditCamp.Fire.x, BanditCamp.Fire.y, 200f, 2f), ("WatchPost", BanditCamp.Post.x, BanditCamp.Post.y, 0f, 3f), ("StolenRice", BanditCamp.Rice.x, BanditCamp.Rice.y, 72f, 2.4f),
-            ("CampBed", -5.6f, -7.4f, 38f, 2f), ("BrushShelter", .4f, -9.4f, -4f, 2.6f), ("CampBed", 6.8f, -7.2f, -42f, 2f), ("WoodPile", -9.6f, -3.6f, 75f, 1.8f),
+            ("StolenGoods", -7.3f, 3.6f, 62f, 1.6f), ("CampBed", -5.6f, -7.4f, 38f, 2f), ("BrushShelter", .4f, -9.4f, -4f, 2.6f), ("CampBed", 6.8f, -7.2f, -42f, 2f), ("WoodPile", -9.6f, -3.6f, 75f, 1.8f),
             ("Bush", 11.6f, 6.8f, 20f, 1f), ("WoodFern0", 10.6f, 2.6f, 90f, .8f), ("WoodFern1", 6.2f, 7.6f, 200f, .8f), ("WoodFern1", -10.4f, 4.6f, 10f, .8f), ("Bush", -3.9f, -11.2f, 130f, 1f), ("WoodFern0", 3.9f, -11.0f, 250f, .8f)
         };
 

@@ -110,6 +110,8 @@ namespace Game
             if (deed == BeastDeed.Howl || deed == BeastDeed.Roar || deed == BeastDeed.Rear) Sounds(calls, deed == BeastDeed.Rear ? 2.6f : .7f);
         }
 
+        public void Growls() => Sounds(growls);
+
         /// <summary>It strikes at whatever is before it.</summary>
         public void Attacks(BeastDeed deed, bool left = false)
         {

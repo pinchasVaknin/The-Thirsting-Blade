@@ -146,6 +146,7 @@ namespace Game
         // ------------------------------------------------ every moment
         private void Update()
         {
+            player.IsKept = false;
             if (_mender == null || !streamer.Ready || !player.isActiveAndEnabled || IsGone) return;
             Vector3 middle = new Vector3(CedarRoad.Mender.X, 0f, CedarRoad.Mender.Z), here = player.transform.position;
             float far = Flat(here - middle), dt = Time.deltaTime;
@@ -158,6 +159,7 @@ namespace Game
             }
             if (sleeps || GameTime.Paused || dt <= 0f || _self.Fighter.IsDead) return;
 
+            player.IsKept = _talks || _busy || Distance < Core.Mender.Away && _mender.Stage is MenderStage.Armed or MenderStage.Kneels;
             _since += dt;
             _breath = Mathf.Sin(Time.time * 2.3f);
             Peace(_mender.Stage == MenderStage.Mends && Distance < Calm);

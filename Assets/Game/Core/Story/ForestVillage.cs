@@ -57,6 +57,42 @@ namespace Game.Core
         }
     }
 
+    public enum GateCall { None, Shuts, Opens }
+
+    /// <summary>
+    /// The two gates of the village. By day they stand open. They are shut before a drawn sword, until it has been away for a while, and before somebody who has killed in the camp: he goes round, outside the fence.
+    /// Never on somebody who stands in them, and never with him inside.
+    /// </summary>
+    public sealed class VillageGate
+    {
+        /// <summary>Metres from the middle of the village: so near they see what he has in his hand; so far away he is forgotten. And so far from a gate he must be.</summary>
+        public const float Sees = 66f, Forgets = 84f, Clear = 6f;
+        private float _calm;
+
+        public bool IsShut { get; private set; }
+
+        /// <param name="toMiddle">Metres to the middle of the village.</param>
+        /// <param name="toGate">Metres to the nearer gate.</param>
+        /// <param name="feared">They have heard whom he has killed.</param>
+        public GateCall Tick(float dt, float toMiddle, float toGate, bool inside, bool drawn, bool feared)
+        {
+            bool shuts = !inside && (feared || drawn && toMiddle < Sees);
+            if (!IsShut)
+            {
+                if (!shuts || toGate < Clear) return GateCall.None;
+                (IsShut, _calm) = (true, 0f);
+                return GateCall.Shuts;
+            }
+            _calm = shuts ? 0f : _calm + dt;
+            if (shuts || !inside && toMiddle < Forgets && _calm < ForestVillage.Calms) return GateCall.None;
+            IsShut = false;
+            return GateCall.Opens;
+        }
+
+        /// <summary>Who has killed down there does not come in.</summary>
+        public static bool Fears(CampNews news) => news == CampNews.Killed;
+    }
+
     /// <summary>
     /// What is said in the village in the forest. A proposal of ours: Docs/Story.md only says that these people are not afraid of Raizo but of Ren's sword.
     /// Nobody here knows what the five students know; what they say about Raizo and the sword is only what they have seen and heard.
@@ -68,6 +104,8 @@ namespace Game.Core
 
         public const string CallsHerIn = "Nao! Inside. Now.";
         public const string PutItAway = "Not here! Put it away, I beg you!";
+        public const string ShutIt = "The gate! Shut the gate!";
+        public const string GoRound = "Along the fence, on the right. Not through here.";
         public const string Thanks = "... Thank you.";
 
         public static bool Knows(string who) => System.Array.IndexOf(Everybody, who) >= 0;
@@ -109,7 +147,10 @@ Ren: And yet it is me you stop on the road.
 Tokubei: The birds went quiet before you came round the bend. They never did that for him.
 Tokubei: The old fort is up ahead. He sent word: let him through, and do not touch what he carries.
 Ren: He knows that I am coming.
-Tokubei: They say he has set out a cup for you. I would not know what to do with that, in your place.";
+Tokubei: They say he has set out a cup for you. I would not know what to do with that, in your place." + (VillageGate.Fears(camp) ? @"
+Ren: Then open the gate.
+Tokubei: No. He said to let you through. He did not say through what.
+Tokubei: There is a way along the fence, on your right. It comes back to the road behind us." : "");
 
         private const string Okiku = @"Okiku: Stay on that side of the well.
 Ren: I only want water.

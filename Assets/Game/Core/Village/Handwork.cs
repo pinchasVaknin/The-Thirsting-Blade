@@ -37,6 +37,10 @@ namespace Game.Core
             (Going, Progress, _waited, _come) = (true, 0f, 0f, 0);
         }
 
+        /// <summary>Nothing of it has happened yet, and it is of a kind that may be left again (the right button).</summary>
+        public bool MayRegret => Going && Regrets && _come == 0;
+        protected virtual bool Regrets => false;
+
         /// <summary>Something more important came up, or it is done.</summary>
         public void Leave()
         {

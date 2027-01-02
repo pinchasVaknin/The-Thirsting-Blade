@@ -87,8 +87,12 @@ namespace Game
         {
             BeastFighter one = _wolves[i];
             bool hunts = _pack.Mood == PackMood.Hunts;
-            (one.OutOfReach, one.Body.Threatens, one.Prey) = (player.Rides, hunts, hunts ? _self : null);
+            // In the saddle he is out of their reach, and they go for the horse.
+            Steed horse = hunts && player.Rides ? Steed.Here : null;
+            bool thrown = player.Labours && Steed.Here != null && Steed.Here.IsDown; // he lies there: they come, but let him get up
+            (one.OutOfReach, one.Body.Threatens, one.Prey) = (player.Rides || thrown, hunts, hunts && horse == null ? _self : null);
             one.Body.Stranger = _pack.Mood == PackMood.Warns || hunts ? player.transform : null;
+            if (horse != null) { GoesForTheHorse(i, horse, dt); return; }
             if (hunts) return;
             if (_pack.IsOver)
             {
@@ -107,8 +111,31 @@ namespace Game
             _next[i] = 11f + i * 2f;
         }
 
+        private readonly float[] _bites = new float[3];
+        private const float Snaps = .24f, Between = 1.9f, Teeth = 1.9f;
+
+        /// <summary>It runs beside the flank, one on each side and one behind, and snaps whenever it is near enough.</summary>
+        private void GoesForTheHorse(int i, Steed horse, float dt)
+        {
+            BeastFighter one = _wolves[i];
+            Transform flank = horse.transform;
+            Vector3 to = flank.TransformPoint(i == 0 ? new Vector3(-.95f, 0f, .1f) : i == 1 ? new Vector3(.95f, 0f, -.2f) : new Vector3(-.5f, 0f, -1.5f));
+            (one.Goal, one.Pace) = (to + flank.forward * (horse.Motor.Speed * .45f), Hurries);
+            one.Faces = flank.position;
+            Vector3 mouth = one.transform.position + one.transform.forward * .55f, hide = flank.position + flank.forward * Mathf.Clamp(Vector3.Dot(mouth - flank.position, flank.forward), -.9f, .8f);
+            float far = Flat(mouth - hide), was = _bites[i];
+            _bites[i] -= dt;
+            if (was > Between - Snaps && _bites[i] <= Between - Snaps && far < Teeth) horse.IsBitten(hide + Vector3.up * .9f + (mouth - hide).normalized * .3f);
+            if (_bites[i] > 0f || far > Teeth * .8f) return;
+            _bites[i] = Between;
+            one.Shows(BeastDeed.Snap);
+            one.Growls();
+        }
+        private const float Hurries = 10.5f;
+
         private void Again()
         {
+            if (Steed.Here != null) Steed.Here.StandsAgain();
             if (_pack.IsOver || _wolves[2] == null) return;
             _pack.Again();
             for (int i = 0; i < _wolves.Length; i++) { _wolves[i].gameObject.SetActive(true); _wolves[i].Again(); Lies(i); }

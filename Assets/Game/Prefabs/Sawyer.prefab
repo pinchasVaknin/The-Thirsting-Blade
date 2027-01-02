@@ -1,5 +1,100 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4637935022873803365
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 804237243346101068}
+  - component: {fileID: 3365619800010141057}
+  m_Layer: 8
+  m_Name: StrawHat_Sawyer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &804237243346101068
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4637935022873803365}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7898498492203193096}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!137 &3365619800010141057
+SkinnedMeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4637935022873803365}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 3
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 5fc1c97fedf46ea4c8f9da8b5d3f0994, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  serializedVersion: 2
+  m_Quality: 0
+  m_UpdateWhenOffscreen: 0
+  m_SkinnedMotionVectors: 1
+  m_Mesh: {fileID: 4300000, guid: 54eddb3ccc0cd684ea13ce5f12a2d3cb, type: 2}
+  m_Bones:
+  - {fileID: 1205739873157250010}
+  - {fileID: 9060540429479335229}
+  - {fileID: 2252015129883854627}
+  m_BlendShapeWeights: []
+  m_RootBone: {fileID: 1205739873157250010}
+  m_AABB:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0.6, y: 0.6, z: 0.6}
+  m_DirtyAABB: 0
 --- !u!1 &5413712809972060547
 GameObject:
   m_ObjectHideFlags: 0
@@ -3659,9 +3754,22 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 01a0b84c160fcc34cad65e03cc24fbeb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 804237243346101068}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 01a0b84c160fcc34cad65e03cc24fbeb, type: 3}
+--- !u!4 &1205739873157250010 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8839446748897759033, guid: 01a0b84c160fcc34cad65e03cc24fbeb, type: 3}
+  m_PrefabInstance: {fileID: 7644759189440935139}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2252015129883854627 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8455332578739614656, guid: 01a0b84c160fcc34cad65e03cc24fbeb, type: 3}
+  m_PrefabInstance: {fileID: 7644759189440935139}
+  m_PrefabAsset: {fileID: 0}
 --- !u!95 &4286642151842318706 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 01a0b84c160fcc34cad65e03cc24fbeb, type: 3}
@@ -3670,5 +3778,10 @@ Animator:
 --- !u!4 &7898498492203193096 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 01a0b84c160fcc34cad65e03cc24fbeb, type: 3}
+  m_PrefabInstance: {fileID: 7644759189440935139}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &9060540429479335229 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1705213336228585950, guid: 01a0b84c160fcc34cad65e03cc24fbeb, type: 3}
   m_PrefabInstance: {fileID: 7644759189440935139}
   m_PrefabAsset: {fileID: 0}

@@ -103,6 +103,12 @@ namespace Game.EditorTools
             spilled.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
             // Worn on the head: the user's Tripo models, fitted by make_gear.py.
             Lit("oni_mask", Color.white, "oni_mask", .36f, .1f);
+            // Worn by villagers, and what stands about: the user's models, brought in by make_worn.py.
+            Lit("hunter_vest", Color.white, "hunter_vest", .06f);
+            Lit("strawcape", Color.white, "strawcape", .08f);
+            Lit("strawhat", Color.white, "strawhat", .12f);
+            Lit("firebasket", Color.white, "firebasket", .25f);
+            Lit("stolengoods", Color.white, "stolengoods", .25f);
             Material scarf = Lit("face_scarf", Color.white, "face_scarf", .08f);
             scarf.SetFloat("_Cull", (float)CullMode.Off);
             Lit("Body_tabi", new Color(.42f, .46f, .50f), null, .2f);

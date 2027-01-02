@@ -87,6 +87,15 @@ namespace Game
             bool Goes(float dt);
         }
 
+        /// <summary>A labour that he may leave again when he has changed his mind: the right button.</summary>
+        public interface IRegrets { void Regret(); }
+
+        /// <summary>He is thrown into it: nobody asks whether he can now.</summary>
+        public void Falls(ILabour labour) => _labour = labour;
+
+        /// <summary>Somebody keeps him here: he does not get on a horse in the middle of it.</summary>
+        public bool IsKept { get; set; }
+
         public bool Labours => _labour != null;
         /// <summary>He is getting over something; null otherwise.</summary>
         public Vault Vaults => _labour as Vault;
@@ -144,11 +153,22 @@ namespace Game
             return true;
         }
 
+        /// <summary>Something is in the way (a body, a post) and he comes no nearer: near enough will do.</summary>
+        private bool Blocked(float off, float enough)
+        {
+            if (Time.time - _triedAt > .3f) (_nearest, _since) = (float.MaxValue, 0f);
+            _triedAt = Time.time;
+            if (off < _nearest - .02f) (_nearest, _since) = (off, 0f);
+            else _since += Time.deltaTime;
+            return _since > .7f && off < enough;
+        }
+        private float _nearest, _since, _triedAt = -1f;
+
         private void DoWork()
         {
             Vector3 to = _stand - transform.position;
             to.y = 0f;
-            bool begun = _work.Progress > 0f, there = to.magnitude < .035f;
+            bool begun = _work.Progress > 0f, there = to.magnitude < .035f || !begun && Blocked(to.magnitude, .5f);
             _self.Motor.Move(begun || there ? Vector3.zero : Vector3.ClampMagnitude(to * 4f, 1.3f));
             _self.Motor.Face(!begun && to.magnitude > .5f ? to : _toward);
             if (begun || _body.Sheathed) _work.Tick(Time.deltaTime, there && Vector3.Angle(transform.forward, _toward) < 3f && _body.Sheathed && _self.Motor.Velocity.magnitude < .1f);
@@ -187,19 +207,21 @@ namespace Game
             _body.Stoops = Stoops;
             if (Labours)
             {
+                if (intent.Feint) (_labour as IRegrets)?.Regret();
                 WantsAway = intent.Move.sqrMagnitude > .1f || intent.Dodge;
                 if (_labour.Goes(Time.deltaTime)) return;
                 _labour = null;
                 (_body.Bends, _body.Seated) = (null, 0f);
                 _self.Motor.Move(Vector3.zero);
             }
+            if (intent.Feint && Works && _work.MayRegret) _work.Leave();
             if (Works) { DoWork(); return; }
             ChooseTarget();
             bool converses = Partner != null && _self.Target == null;
             if (_self.Target == null && !converses) cameraRig.Turn(intent.Look);
             if (_picking.Going)
             {
-                if (_self.Target != null || !fighter.CanAct) _picking.Leave();
+                if (_self.Target != null || !fighter.CanAct || intent.Feint && _picking.MayRegret) _picking.Leave();
                 BendDown();
                 if (_picking.Going) return;
             }
@@ -232,7 +254,7 @@ namespace Game
             Vector3 to = _lies - transform.position;
             to.y = 0f;
             float off = to.magnitude - arm;
-            bool begun = _picking.Progress > 0f, near = Mathf.Abs(off) < .07f;
+            bool begun = _picking.Progress > 0f, near = Mathf.Abs(off) < .07f || !begun && Blocked(Mathf.Abs(off), .55f);
             _self.Motor.Move(begun || near ? Vector3.zero : to.normalized * Mathf.Clamp(off * 4f, -.7f, 1.3f));
             if (!begun) _self.Motor.Face(to);
             if (begun || _body.Sheathed) _picking.Tick(Time.deltaTime, near && Vector3.Angle(transform.forward, to) < 6f && _body.Sheathed && _self.Motor.Velocity.magnitude < .12f);

@@ -37,11 +37,18 @@ In this order. Several at a time, one build, one check at the end; what does not
 
 ## 6. The user's models that are not used yet
 - [x] The house of the hunter: the pelts of bear and wolf on the wall, on the frame, on his bed and folded on the bench.
-- [ ] Hunter: his vest.
-- [ ] Forest village: straw hat, straw cape and the other models that were sent. Nothing uses yet, by a search of the generators: `Clothes/HunterVest`, `Clothes/StrawCape`, `Headwear/StrawHat`, `Props/FireBasket`, `Props/StolenGoods`, `Weapons/Tachi` with scabbard, `Armour/*` (chest, collar of fur, shoulders: Raizo).
+- [x] (waits for judgement) Hunter: his vest.
+- [x] (hat, cape, fire basket, stolen goods are in; `Armour/*` and `Weapons/Tachi` are still unused, perhaps for the fort) Forest village: straw hat, straw cape and the other models that were sent. Nothing uses yet, by a search of the generators: `Clothes/HunterVest`, `Clothes/StrawCape`, `Headwear/StrawHat`, `Props/FireBasket`, `Props/StolenGoods`, `Weapons/Tachi` with scabbard, `Armour/*` (chest, collar of fur, shoulders: Raizo).
+
+## 6b. Found by the user while playing (2027-01-02), to be put right
+- [x] (waits for judgement) **Arrow stuck in a body.** In the camp of the bandits he shot the archer dead. E to take the arrow out: Ren walked up, stood stuck for a while, came loose without the arrow; after that neither the arrow could be taken nor the man finished. Probably no room to stand where `Plucking` sends him.
+- [x] (waits for judgement) **Changing his mind.** E to drag and tie somebody, regretted a second later: the right mouse button lets go of it.
+- [x] (waits for judgement) **Wolves in the air at the bridge.** Ren on the horse on the bridge, the wolves under it: coming out of the stream they floated above him. Afterwards their eyes could not be shut nor the pelts taken.
+- [x] (waits for judgement) **Getting on the horse breaks a conversation.** With Daikichi: on the horse in the middle of the talk, he never drew, got stuck and sat down again, a whole part was skipped. Holds for every conversation and scene: no getting on while it lasts, or it goes on properly.
+- [x] (waits for judgement) **The user's models on the people.** The hunter his vest (and what else was made for him), everybody who has a model of his own gets it; small things (straw hat, cape) also for ordinary people of the villages. The fort is no limit: it is not built yet, and what suits it (the armour) may be used there.
 
 ## 7. Later
 - [ ] Frames near the bridge (piece 2 of the forest): 54 a second with the first mirror; made cheaper since, but the later measurement was useless, the whole computer was slow. Measure once with the charger in and the computer cool: `-forest <folder>` with and without `-nomirror`.
-- [ ] The forest village as a real village on the road: fence and gates; not everybody goes through the gate, sometimes they send him round the village (so there must be a way round).
-- [ ] Wolves attack the horse if Ren rides on (`Docs/Later.md`).
+- [x] (waits for judgement) The forest village as a real village on the road: fence and gates; not everybody goes through the gate, sometimes they send him round the village (so there must be a way round).
+- [x] (waits for judgement) Wolves attack the horse if Ren rides on (`Docs/Later.md`).
 - [ ] Hand on the eye of a dead animal: look at it in the game. General checks not run since the hunt: bow, forest, practice, bandits, forest village, all tests.

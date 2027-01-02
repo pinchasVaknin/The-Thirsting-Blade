@@ -30,6 +30,8 @@ namespace Game
         /// <summary>A leap or a fall has taken it out of its own legs: so fast it goes now, whatever it wanted.</summary>
         public void Launch(float speed) => (Speed, _gain) = (Mathf.Max(0f, speed), 0f);
 
+        private float _falls;
+
         /// <summary>Puts it somewhere, standing.</summary>
         public void Place(Vector3 at, float yaw)
         {
@@ -58,7 +60,12 @@ namespace Game
 
             Quaternion half = Quaternion.AngleAxis(_turn * dt * .5f * Mathf.Rad2Deg, Vector3.up);
             Vector3 at = transform.position + half * transform.forward * (Speed * dt);
-            if (HorseGround.At(at, out Vector3 ground, out _)) at.y = ground.y;
+            if (HorseGround.At(at, out Vector3 ground, out _) && ground.y > at.y - .7f) (at.y, _falls) = (ground.y, 0f);
+            else if (HorseGround.Under(at, out ground))
+            {
+                _falls += 9.8f * dt;
+                at.y = Mathf.Max(ground.y, at.y - _falls * dt);
+            }
             transform.SetPositionAndRotation(at, half * half * transform.rotation);
         }
     }
@@ -66,17 +73,27 @@ namespace Game
     /// <summary>What a hoof can stand on.</summary>
     public static class HorseGround
     {
-        private const float Above = 1.2f, Below = 1.5f;
+        private const float Above = 1.2f, Below = 1.5f, Steps = .6f, Deep = 14f;
 
         public static bool At(Vector3 near, out Vector3 point, out Vector3 normal)
         {
             if (Physics.Raycast(near + Vector3.up * Above, Vector3.down, out RaycastHit hit, Above + Below, Layers.Scenery, QueryTriggerInteraction.Ignore))
             {
+                // A deck or a rail over its back is no ground: under a bridge it would be lifted up onto it.
+                if (hit.point.y > near.y + Steps && !(hit.collider is TerrainCollider) && Physics.Raycast(near + Vector3.up * Steps, Vector3.down, out RaycastHit under, Steps + Below, Layers.Scenery, QueryTriggerInteraction.Ignore)) hit = under;
                 (point, normal) = (hit.point, hit.normal);
                 return true;
             }
             (point, normal) = (near, Vector3.up);
             return false;
+        }
+
+        /// <summary>Nothing under it for a long way: it has come over an edge. Where it will land.</summary>
+        public static bool Under(Vector3 near, out Vector3 point)
+        {
+            bool is_ = Physics.Raycast(near + Vector3.up * .3f, Vector3.down, out RaycastHit hit, Deep, Layers.Scenery, QueryTriggerInteraction.Ignore);
+            point = is_ ? hit.point : near;
+            return is_;
         }
     }
 }

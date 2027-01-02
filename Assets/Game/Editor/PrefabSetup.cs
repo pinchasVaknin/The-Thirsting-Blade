@@ -55,15 +55,15 @@ namespace Game.EditorTools
             MakeVillager("Smith", body, linen, 1.01f, 2f);
             MakeVillager("Grandmother", body, linen, .86f, 13f);
             MakeVillager("Boy", body, linen, .69f, 0f, child: true);
-            MakeVillager("Burner", body, linen, .98f, 7f);
-            MakeVillager("Hunter", body, linen, 1f, 4f);
+            MakeVillager("Burner", body, linen, .98f, 7f, gear: Gear.Hat);
+            MakeVillager("Hunter", body, linen, 1f, 4f, gear: root => Gear.Over(root, "HunterVest"));
             // The village in the forest.
             MakeVillager("Headman", body, linen, .97f, 8f);
             MakeVillager("WellWoman", body, linen, .93f, 3f);
-            MakeVillager("Sawyer", body, linen, 1.03f, 3f);
+            MakeVillager("Sawyer", body, linen, 1.03f, 3f, gear: Gear.Hat);
             MakeVillager("BlindWoman", body, linen, .83f, 12f);
             MakeVillager("Girl", body, linen, .73f, 0f, child: true);
-            MakeVillager("OldRider", body, linen, .99f, 5f);
+            MakeVillager("OldRider", body, linen, .99f, 5f, gear: root => { Gear.Over(root, "StrawCape"); Gear.Hat(root); });
             MakeVillager("YoungRen", body, cotton, .88f, 0f);
             MakeVillager("Shigen", body, cotton, .97f, 0f);
             AssetDatabase.SaveAssets();
@@ -250,7 +250,7 @@ namespace Game.EditorTools
 
         private static Texture2D Lid(string who) => Paths.Load<Texture2D>($"{Paths.Textures}/{(who == "Ronin" ? "Wanderer" : who)}_lid.png");
 
-        private static void MakeVillager(string name, RuntimeAnimatorController controller, FabricDefinition hakama, float size, float stoop, bool child = false, string model = null)
+        private static void MakeVillager(string name, RuntimeAnimatorController controller, FabricDefinition hakama, float size, float stoop, bool child = false, string model = null, System.Action<GameObject> gear = null)
         {
             model ??= name;
             GameObject root = MakeBody(name, model, controller, size, out Animator animator);
@@ -259,6 +259,7 @@ namespace Game.EditorTools
             Paths.Wire(root.GetComponent<CharacterMotor>(), ("acceleration", 6f), ("turnSpeed", 230f)); // nobody here is in a hurry
             Dress(root, animator, hakama);
             if (child) root.GetComponent<CharacterController>().radius = .19f;
+            gear?.Invoke(root);
             SavePrefab(root, name);
         }
 
@@ -311,14 +312,14 @@ namespace Game.EditorTools
             Scenery("CageCart", .073f, .015f, null);
             foreach (string thing in new[] { "TradeGoods", "CampFire", "CampBed", "Hitch", "Grave", "Bridge", "Hokora", "TollHut" }) Scenery(thing, .073f, .015f, null);
             Scenery("WatchPost", .10f, .012f, null);
-            foreach (string thing in new[] { "BrushShelter", "StolenRice", "FallenTrunk" }) Scenery(thing, .073f, .015f, null);
+            foreach (string thing in new[] { "BrushShelter", "StolenRice", "FallenTrunk", "FireBasket", "StolenGoods" }) Scenery(thing, .073f, .015f, null);
             foreach (string small in new[] { "ArrowChest", "ArrowChestLid" }) Scenery(small, .030f, .009f, null);
             MakeCoffer("ArrowCoffer", Game.Core.Hoard.Bandits, "ArrowChest", "ArrowChestLid", .54f, .20f, .28f, "ArrowBundle", new Vector3(.01f, .034f, 0f), 90f);
             Scenery("TollTable", .05f, .015f, null);
             // As high as a house and more: gone where the mist of the wood (WoodMist) is thick.
             foreach ((string cedar, float thick) in new[] { ("Cedar0", .46f), ("Cedar1", .37f), ("Cedar2", .68f) }) Scenery(cedar, .75f, .175f, root => { Trunk(root, thick, 6f); PlainShadow(root); });
             MakeHorse();
-            foreach (string thing in new[] { "SchoolGate", "SchoolWall", "SchoolLeaf", "TollGate", "TollLeaf", "TollBar", "TollWall", "TollBreach" }) Scenery(thing, .073f, .01f, null);
+            foreach (string thing in new[] { "SchoolGate", "SchoolWall", "SchoolLeaf", "TollGate", "TollLeaf", "TollBar", "TollWall", "TollBreach", "ForestGate", "Palisade" }) Scenery(thing, .073f, .01f, null);
             Scenery("Mugwort", .054f, .012f, null);
             foreach (string small in new[] { "Strongbox", "StrongboxLid" }) Scenery(small, .024f, .008f, null);
             Scenery("CoinString", .0055f, .002f, null);

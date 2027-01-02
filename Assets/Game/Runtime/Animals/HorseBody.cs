@@ -56,6 +56,31 @@ namespace Game
         /// <summary>Somebody sits on it.</summary>
         public bool Attentive { get => _attentive; set { _attentive = value; if (_idle != null) _idle.Attentive = value; } }
 
+        /// <summary>0 on its legs, 1 fallen on its right side.</summary>
+        public float Over { get; set; }
+        /// <summary>Half as thick as its ribs: so high the middle of it lies. And how each joint of a leg gives, top to bottom.</summary>
+        private const float LiesHigh = .34f;
+        private static readonly float[] ForeGives = { -6f, -14f, 20f, 42f, 30f, 12f }, HindGives = { -20f, 26f, -24f, 26f, 12f };
+        private Transform[][] _limbs;
+        private Quaternion[][] _limbRest;
+
+        /// <summary>On its side the legs carry nothing: they lie as they are built, a little bent.</summary>
+        private void LieLegs(Quaternion chest, Quaternion croup, float over)
+        {
+            for (int i = 0; i < _limbs.Length; i++)
+            {
+                bool fore = Names[i][0] == 'F', lower = Names[i][1] == 'R';
+                Quaternion way = fore ? chest : croup;
+                float[] gives = fore ? ForeGives : HindGives;
+                float bent = 0f;
+                for (int b = 0; b < _limbs[i].Length; b++)
+                {
+                    bent += gives[b] * (lower ? 1.25f : .7f);
+                    _limbs[i][b].rotation = Quaternion.Slerp(_limbs[i][b].rotation, way * Down(bent) * _limbRest[i][b], over);
+                }
+            }
+        }
+
         private Quaternion _saddleRest;
         private Vector3 _saddleAt;
         private readonly Transform[] _stirrups = new Transform[2];
@@ -107,10 +132,13 @@ namespace Game
             for (int i = 0; i < 2; i++) (_stirrupRest[i], _stirrupAt[i], _soleAt[i]) = (_stirrups[i].localRotation, _stirrups[i].localPosition, _stirrups[i].InverseTransformPoint(transform.TransformPoint(new Vector3(SoleOfStirrup.x * (i == 0 ? -1f : 1f), SoleOfStirrup.y, SoleOfStirrup.z))));
             (Lame, Attentive) = (_lame, _attentive);
             _trunkAt = transform.InverseTransformPoint(_trunk.Bone.position);
+            (_limbs, _limbRest) = (new Transform[_legs.Length][], new Quaternion[_legs.Length][]);
             for (int i = 0; i < _legs.Length; i++)
             {
                 bool fore = Names[i][0] == 'F';
                 _legs[i] = new HorseLeg(i, fore, transform, (fore ? new[] { "Blade", "Arm", "Forearm", "Cannon", "Pastern", "Hoof" } : new[] { "Thigh", "Gaskin", "Cannon", "Pastern", "Hoof" }).Select(b => bones[b + Names[i]]).ToArray());
+                Transform[] limb = (fore ? new[] { "Blade", "Arm", "Forearm", "Cannon", "Pastern", "Hoof" } : new[] { "Thigh", "Gaskin", "Cannon", "Pastern", "Hoof" }).Select(b => bones[b + Names[i]]).ToArray();
+                (_limbs[i], _limbRest[i]) = (limb, limb.Select(t => Quaternion.Inverse(transform.rotation) * t.rotation).ToArray());
             }
             _foreAt = transform.InverseTransformPoint(_legs[HorseGait.ForeLeft].Hoof.position).z;
             _hindAt = transform.InverseTransformPoint(_legs[HorseGait.HindLeft].Hoof.position).z;
@@ -209,8 +237,18 @@ namespace Game
             _deep = Mathf.Clamp(tooShort > 0f ? _deep + tooShort * .8f : _deep - _deep * dt * 3f, 0f, .16f);
             Vector3 at = _trunkAt + new Vector3(c.Sway - rest * .022f, c.Heave - _deep - brakes * .008f - Mathf.Abs(rest) * .008f, 0f);
             Quaternion trunk = leaning * Down(c.Pitch - gathers * .5f - brakes * .55f) * RightDown(c.Roll + rest * .8f);
+            Vector3 middle = stands + leaning * at;
+            if (Over > 0f)
+            {
+                // It lies as steep as the ground does to its left, where its legs are.
+                Vector3 left = middle + facing * Vector3.left * 1.1f;
+                left.y = _way.At.y;
+                float side = HorseGround.At(left, out Vector3 there, out _) ? Mathf.Atan2(there.y - stands.y, 1.1f) * Mathf.Rad2Deg : 0f;
+                trunk = trunk * RightDown(Over * (87f + Mathf.Clamp(side, -18f, 18f)));
+                middle = new Vector3(middle.x, Mathf.Lerp(middle.y, stands.y + LiesHigh, Over), middle.z);
+            }
             _trunk.Turn(trunk);
-            _trunk.Bone.position = stands + leaning * at;
+            _trunk.Bone.position = middle;
             Quaternion chest = trunk * Right(_bend * .25f);
             _chest.Turn(chest);
             float tuck = c.Tuck + brakes * 1.7f, croupYaw = c.CroupYaw - _bend * .45f, croupRoll = c.CroupRoll + rest * 3.6f;
@@ -219,6 +257,7 @@ namespace Game
             _croup.Turn(croup);
 
             foreach (HorseLeg leg in _legs) leg.Pose(leg.Fore ? chest : croup, _gait);
+            if (Over > 0f) LieLegs(chest, croup, Mathf.Clamp01(Over * 1.6f));
 
             PoseNeck(trunk, c, brakes, gathers, slope);
             PoseTail(croup, c, dt);
@@ -253,7 +292,7 @@ namespace Game
         private void PoseNeck(Quaternion trunk, in HorseCarriage c, float brakes, float gathers, float slope)
         {
             // The neck takes back most of the rocking of the trunk, for a horse keeps its eyes level.
-            float down = c.Neck - c.Pitch * .7f - slope * .35f - brakes * 3f + gathers * 1.6f, grazes = _idle.Down, aside = _bend * 1.7f + _idle.Look, share = 0f;
+            float down = c.Neck - c.Pitch * .7f - slope * .35f - brakes * 3f + gathers * 1.6f + 14f * Over, grazes = _idle.Down * (1f - Over), aside = Mathf.Lerp(_bend * 1.7f + _idle.Look, 15f, Over), share = 0f;
             float[] parts = Shares;
             for (int i = 0; i < 3; i++)
             {

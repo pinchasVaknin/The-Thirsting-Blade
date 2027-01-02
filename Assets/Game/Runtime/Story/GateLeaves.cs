@@ -79,6 +79,14 @@ namespace Game
             AudioSource.PlayClipAtPoint(_opens, _middle + Vector3.up, .8f);
         }
 
+        /// <summary>Somebody shuts them again; the bar is laid across once they meet.</summary>
+        public void Pull()
+        {
+            if (_wanted <= 0f) return;
+            _wanted = 0f;
+            AudioSource.PlayClipAtPoint(_opens, _middle + Vector3.up, .8f);
+        }
+
         private void Set(float open)
         {
             _open = open;
@@ -89,6 +97,15 @@ namespace Game
 
         public void Tick(float dt)
         {
+            if (_open > _wanted)
+            {
+                _pace = Mathf.MoveTowards(_pace, _open < .25f ? .25f : .75f, dt * 1.1f);
+                Set(Mathf.Max(_wanted, _open - _pace * dt));
+                if (_open > 0f) return;
+                Shut();
+                Knock();
+                return;
+            }
             if (_open >= _wanted) return;
             _pace = Mathf.MoveTowards(_pace, _open > .72f ? .18f : .75f, dt * 1.1f); // heavy: slow to begin and to end
             Set(Mathf.Min(_wanted, _open + _pace * dt));

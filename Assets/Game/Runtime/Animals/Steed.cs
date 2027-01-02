@@ -80,6 +80,25 @@ namespace Game
 
         public void Blow() => _voice.PlayOneShot(blows, .55f);
 
+        // ------------------------------------------------ bitten
+        public HorseHurt Hurt { get; } = new HorseHurt();
+        public bool IsDown => Hurt.IsDown;
+        /// <summary>Somebody is after its master, near it.</summary>
+        public bool InDanger => Danger(out _) < 40f;
+
+        /// <summary>Teeth in its flank. It starts forward; the last bite brings it down.</summary>
+        public void IsBitten(Vector3 at)
+        {
+            if (Hurt.Down > 0f) return;
+            bool falls = Hurt.IsBitten();
+            Blow();
+            ContactEffects.Drops(at, Vector3.up, 14);
+            if (!falls) motor.Launch(motor.Speed * .72f);
+        }
+
+        public void IsHelped() { Hurt.IsHelped(); Blow(); }
+        public void StandsAgain() { Hurt.Again(); body.Over = 0f; }
+
         // ------------------------------------------------ under a rider
         public void Mount(Transform rider)
         {
@@ -102,7 +121,7 @@ namespace Game
         /// <summary>He whistles. If it is too far away or finds no way, it comes from somewhere near where nobody looks.</summary>
         public bool Whistled()
         {
-            if (Master == null || !_will.Whistled()) return false;
+            if (Master == null || Hurt.Down > 0f || !_will.Whistled()) return false;
             Vector3 him = Open();
             FindWay(him);
             if (!_hasWay || Vector3.Distance(him, transform.position) > Lost) ComeFromNear(him);
@@ -168,6 +187,9 @@ namespace Game
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             if (Master == null || Mood == HorseMood.Lame) { motor.Want(0f, 0f); return; }
+            Hurt.Tick(dt);
+            body.Over = HorseHurt.Over(Hurt.Down, Hurt.IsDown);
+            if (Hurt.Down > 0f) { motor.Most = float.MaxValue; motor.Firm = false; motor.Launch(Mathf.MoveTowards(motor.Speed, 0f, 9f * dt)); motor.Want(0f, 0f); return; }
             if (Mood == HorseMood.Ridden) Go(_rideSpeed, _rideTurn, true, dt);
             else ByItself(dt);
             if (motor.Speed <= 0f && Mathf.Abs(motor.Turn) < .01f) return;

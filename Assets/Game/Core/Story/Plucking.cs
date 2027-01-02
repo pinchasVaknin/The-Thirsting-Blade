@@ -11,6 +11,8 @@ namespace Game.Core
 
         public Plucking() : base(Length, Grips, Stowed) { }
 
+        protected override bool Regrets => true;
+
         public event Action Taken, PutAway;
         public static float Weight(float progress) => Smooth(0f, .15f, progress) * (1f - Smooth(.85f, 1f, progress));
 

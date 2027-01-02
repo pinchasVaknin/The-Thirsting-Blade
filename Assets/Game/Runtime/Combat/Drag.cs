@@ -8,11 +8,11 @@ namespace Game
     /// Ren takes a beaten man under the arms and drags him backwards to where he shall sit: round to his head, down, up with him, to a place before the seat,
     /// about, straight back to it, and a last heave to the side against the wheel. A long way is not shown whole: it grows dark, and they are nearly there.
     /// </summary>
-    public sealed class Drag : PlayerController.ILabour
+    public sealed class Drag : PlayerController.ILabour, PlayerController.IRegrets
     {
-        private const float Takes = 1.15f, Heaves = 1.35f, Rises = .7f, Speed = .95f, Before = 1.55f, AtSeat = .22f, Turns = 75f, Patience = 25f, Long = 9f, Shown = 3.2f, Stuck = 13f, Again = 3.8f;
+        private const float Takes = 1.15f, Downs = .8f, Heaves = 1.35f, Rises = .7f, Speed = .95f, Before = 1.55f, AtSeat = .22f, Turns = 75f, Patience = 25f, Long = 9f, Shown = 3.2f, Stuck = 13f, Again = 3.8f;
 
-        private enum Step { ToHim, Takes, Pulls, Turns, Backs, Heaves, Rises }
+        private enum Step { ToHim, Takes, Pulls, Turns, Backs, Heaves, Rises, LetsGo }
 
         private readonly Combatant _self;
         private readonly SwordAnimator _body;
@@ -41,6 +41,19 @@ namespace Game
         private Vector3 Out => _man.SeatWay * Vector3.forward;
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
+        /// <summary>He has changed his mind: he lays him down again where they are.</summary>
+        public void Regret()
+        {
+            if (!MayRegret) return;
+            _left = _step == Step.ToHim;
+            _bent = _step == Step.Takes ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.5f, 1f, _time / Takes)) : 1f;
+            Next(Step.LetsGo);
+        }
+        private bool MayRegret => !_dark && (_step == Step.ToHim || _step == Step.Takes || _step == Step.Pulls || _step == Step.Turns);
+        private bool _left;
+        private float _bent;
+        public const string Hint = "Right button  Let go of him";
+
         private void Next(Step step) => (_step, _time) = (step, 0f);
 
         public bool Goes(float dt)
@@ -48,8 +61,18 @@ namespace Game
             _time += dt;
             Vector3 at = _self.transform.position, moved = Flat(at - _was);
             _was = at;
+            _hud.Hold(this, MayRegret ? Hint : "");
             switch (_step)
             {
+                case Step.LetsGo:
+                {
+                    _self.Motor.Move(Vector3.zero);
+                    if (_left) return false;
+                    float down = Mathf.SmoothStep(0f, 1f, _time / Downs), up = 1f - Mathf.SmoothStep(0f, 1f, (_time - Downs) / Rises);
+                    if (_time < Downs) _man.Haul(_hips, Flat(_hips - at).normalized, _bent * (1f - down)); else _man.LaidDown();
+                    Pose(up, 1f - down);
+                    return _time < Downs + Rises;
+                }
                 case Step.ToHim: ToHim(at); return true;
                 case Step.Takes:
                 {
