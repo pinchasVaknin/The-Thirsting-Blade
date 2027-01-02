@@ -72,6 +72,8 @@ namespace Game
         /// <summary>Where he aims, for who leads it.</summary>
         public Vector3 Aim { get; set; } = Vector3.forward;
         public IReadOnlyList<Arrow> RenArrows => _rens;
+        /// <summary>The one he shot last.</summary>
+        public Arrow Flown { get; private set; }
         private IBowHands Hands => _led ?? (IBowHands)_cycle;
         public bool InHand => _where == Where.InHand;
 
@@ -97,6 +99,7 @@ namespace Game
             Arrow one = null;
             for (int i = _rens.Count - 1; i >= 0; i--) { if (_rens[i] == null) _rens.RemoveAt(i); else if (!_rens[i].gameObject.activeSelf) one = _rens[i]; }
             if (one == null) _rens.Add(one = Instantiate(shot));
+            Flown = one;
             one.Fly(_archer, nocked.position, at, power, sticks);
             _creaks.Stop();
             _voice.PlayOneShot(looses, .6f + .4f * power);

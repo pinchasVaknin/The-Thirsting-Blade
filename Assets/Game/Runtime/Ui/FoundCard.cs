@@ -49,6 +49,7 @@ namespace Game
             for (int i = 0; i < _count; i++)
             {
                 _rows[i].Picture.sprite = System.Array.Find(_pictures, p => p.name == "found_" + finds[i].Picture);
+                _rows[i].Picture.enabled = _rows[i].Picture.sprite != null; // or a white square stands there
                 (_rows[i].Name.text, _rows[i].Words.text) = (finds[i].Name, finds[i].Words);
             }
         }

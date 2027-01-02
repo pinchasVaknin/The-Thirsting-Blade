@@ -1324,7 +1324,18 @@ def hoe(h):
         for f in (1, -1): h.face([p - side * w0 + g * f, p + side * w0 + g * f, q + side * w1 + g * f, q - side * w1 + g * f][::f], [tuple(n.normalized() * f)] * 4, [(0, 0), (.1, 0), (.1, .15), (0, .15)][::f], mat)
         h.face([q - side * w1 + g, q + side * w1 + g, q + side * w1 - g, q - side * w1 - g], [tuple((b - a).normalized())] * 4, [(0, 0)] * 4, mat)
 
+def archery_target(h):
+    """A thick round of straw rope on three legs, to be shot at. It looks to -y."""
+    n = 30 if h.near else 14; z = 1.18
+    h.pole([(0, .02, z), (0, .20, z)], [.60, .58], "dummy_straw", n)
+    for k in range(6 if h.near else 0 if h.version == 2 else 3):  # the rope goes round and round
+        r = .58 - k * (.095 if h.near else .19); m = max(10, int(n * r / .58)); h.pole([(math.cos(a) * r, .012, z + math.sin(a) * r) for a in (2 * math.pi * i / m for i in range(m + 1))], [.030] * (m + 1), "dummy_rope" if k in (0, 2, 5) else "dummy_straw", 6, False)
+    for x in (-1, 1): h.pole([(x * .62, .02, -.15), (x * .17, .17, 1.95)], [.034, .026], "log", 7)
+    h.pole([(0, .95, -.15), (0, .20, 1.90)], [.034, .026], "log", 7); h.pole([(-.50, .06, .55), (.50, .06, .55)], [.024, .024], "log", 7)
+    h.stop((-.55, .0, .62), (.55, .20, 1.74)); h.stop((-.5, .05, 0), (.5, .3, .62))
+
 THINGS = {
+    "ArcheryTarget": (archery_target, False, (-1.3, -3.0, 1.5)),
     "FallenTrunk": (fallen_trunk, False, (-1.6, -2.9, 1.3)), "SmallSandal": (small_sandal, False, (-.16, -.24, .20)), "Hoe": (hoe, False, (-.9, -1.1, .7)),
     "ArrowChest": (arrow_chest, False, (-.9, -1.3, .8)), "ArrowChestLid": (arrow_chest_lid, False, (-.9, -1.2, .7)),
     "WatchPost": (watch_post, False, (-3.2, 4.6, 2.1)), "BrushShelter": (brush_shelter, False, (-2.2, -3.6, 1.5)), "StolenRice": (stolen_rice, False, (-1.6, -3.0, 1.6)),

@@ -41,5 +41,5 @@ The bag and the scroll of skills are built (2026-12-30); what they are to hold i
 
 - Ren rides past the wolves and does not get off to fight: then they go for the horse.
 - If he rides on all the same, they can wound it so badly that it falls. Ren falls with it, gets up and stands before the wolves.
-- Only when the wolves are dead (or have fled) can he go back to the horse, help it up and ride on.
+- Changed by the user on 2027-01-02: the horse gets up by itself, panics and runs away. It stays far off, whistle or not, as long as the wolves are after him; once they are dead or he has got away, the whistle fetches it.
 - It is there for whoever tries to get out of the fight by riding through.

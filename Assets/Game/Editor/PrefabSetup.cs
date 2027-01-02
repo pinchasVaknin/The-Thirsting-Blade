@@ -312,7 +312,8 @@ namespace Game.EditorTools
             Scenery("CageCart", .073f, .015f, null);
             foreach (string thing in new[] { "TradeGoods", "CampFire", "CampBed", "Hitch", "Grave", "Bridge", "Hokora", "TollHut" }) Scenery(thing, .073f, .015f, null);
             Scenery("WatchPost", .10f, .012f, null);
-            foreach (string thing in new[] { "BrushShelter", "StolenRice", "FallenTrunk", "FireBasket", "StolenGoods" }) Scenery(thing, .073f, .015f, null);
+            foreach (string thing in new[] { "BrushShelter", "StolenRice", "FallenTrunk", "ArcheryTarget" }) Scenery(thing, .073f, .015f, null);
+            foreach (string low in new[] { "FireBasket", "StolenGoods" }) Scenery(low, .050f, .012f, null);
             foreach (string small in new[] { "ArrowChest", "ArrowChestLid" }) Scenery(small, .030f, .009f, null);
             MakeCoffer("ArrowCoffer", Game.Core.Hoard.Bandits, "ArrowChest", "ArrowChestLid", .54f, .20f, .28f, "ArrowBundle", new Vector3(.01f, .034f, 0f), 90f);
             Scenery("TollTable", .05f, .015f, null);

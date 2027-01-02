@@ -22,7 +22,8 @@ namespace Game
             "Left button held and swept: a cut in that direction.   Quick click: a thrust.\n" +
             "Right button: pull back a cut.   Kept down, once the sword is awake: a burning cut.\n\n" +
             "<b>The bow</b>   T   take it in hand, put it away\n" +
-            "Left button kept down: draw.   Let go: shoot.   Right button: let it down.\n\n" +
+            "Left button kept down: draw.   Let go: shoot.   Right button: let it down.\n" +
+            "Shift, fully drawn: hold your breath, once somebody has taught you.\n\n" +
             "<b>The horse</b>   C   whistle for it      W   ahead      Shift   gallop      S   stop      E   get off\n\n" +
             "B   bag      K   scroll of skills      M   map      Esc   pause";
         private const int Most = 6;

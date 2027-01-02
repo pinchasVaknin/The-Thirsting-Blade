@@ -262,7 +262,7 @@ namespace Game
             Portrait("at_home", bear.Hunter.transform, 1.2f, 2.4f);
         }
 
-        /// <summary>He stays in the saddle: they go for the horse until it falls. He gets up, kills them and helps it up.</summary>
+        /// <summary>He stays in the saddle: they go for the horse until it falls. It gets up and bolts, does not come when he whistles, and comes once they are beaten.</summary>
         private IEnumerator Rides()
         {
             (Vector3 at, Quaternion way) = BanditCamp.OnTheRoad(CedarRoad.Wolves.Along - 62f);
@@ -293,24 +293,27 @@ namespace Game
             Check(!player.Labours && !player.Rides, "he is on his feet again");
             Portrait("lies", horse.transform, -4.4f, 1.8f, 2.0f, .3f);
             Check(Vector3.Distance(Self.transform.position, horse.transform.position) < 5f && Mathf.Abs(Self.transform.position.y - horse.transform.position.y) < 1f, "beside it, on the ground");
-            Check(!talk.Aside.Contains("horse"), "it is not offered while they are about: " + talk.Aside);
+            yield return Until(() => horse.Hurt.Down <= 0f, 5f);
+            Check(horse.Hurt.Down <= 0f && horse.Hurt.IsAfraid, "it is up again and afraid");
+            Portrait("bolts", horse.transform, 4.4f, 1.8f, 1.8f, .8f);
+            float farthest = 0f;
+            for (float t = 0f; t < 9f; t += Time.deltaTime) { Self.Fighter.Health.Restore(100f); farthest = Mathf.Max(farthest, Vector3.Distance(Self.transform.position, horse.transform.position)); yield return null; }
+            Check(farthest > 18f, $"it runs {farthest:0} m");
+            yield return Press(new PlayerIntent { Whistle = true });
+            yield return Pass(.3f);
+            Check(horse.Mood != HorseMood.Comes && hud.Speech == Horsemanship.TooAfraid, "he whistles, it does not come: " + hud.Speech);
             for (int i = 0; i < 3 && !wolves.Pack.IsOver; i++)
             {
                 BeastFighter near = null;
                 foreach (BeastFighter one in wolves.Wolves) if (!one.IsDead && (near == null || Self.DistanceTo(one.Self) < Self.DistanceTo(near.Self))) near = one;
                 yield return Kills(near, 45f);
             }
-            Check(wolves.Pack.IsOver && horse.IsDown, "they are beaten, it lies there still");
-            yield return Until(() => !player.IsAttacked && !horse.InDanger, 20f);
-            Vector3 head = horse.Body.Head.position;
-            yield return GoesTo(head, false, () => talk.Aside == "E  Help the horse up", 25f, .8f);
-            if (!Check(talk.Aside == "E  Help the horse up", "he may help it: " + talk.Aside)) yield break;
-            player.AskToTalk();
-            yield return Until(() => !horse.IsDown, 9f);
-            Check(!horse.IsDown, "it gets up");
-            for (int i = 0; i < 3; i++) { yield return Pass(.6f); Portrait("gets_up_" + i, horse.transform, 4.4f, 1.8f, 1.8f, .8f); }
-            yield return Until(() => horse.Hurt.Down <= 0f && !player.Works, 6f);
+            Check(wolves.Pack.IsOver, "they are beaten");
+            yield return Until(() => !horse.Hurt.IsAfraid, 20f);
             yield return Pass(1f);
+            yield return Press(new PlayerIntent { Whistle = true });
+            yield return Until(() => horse.Mood == HorseMood.Waits && Vector3.Distance(Self.transform.position, horse.transform.position) < 6f, 30f);
+            Check(Vector3.Distance(Self.transform.position, horse.transform.position) < 6f, $"now it comes: {Vector3.Distance(Self.transform.position, horse.transform.position):0.0} m");
             yield return GoesTo(horse.transform.TransformPoint(new Vector3(-1.1f, 0f, 0f)), false, () => talk.Aside.Contains("horse"), 15f, .6f);
             player.AskToTalk();
             yield return Until(() => rider.Riding != null && rider.Riding.InSaddle, 12f);

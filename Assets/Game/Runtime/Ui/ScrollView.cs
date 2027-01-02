@@ -41,7 +41,7 @@ namespace Game
 
         public bool IsOpen => _open;
         /// <summary>He can do it: from the beginning, or because it was shown to him.</summary>
-        public static bool Can(Skill one) => one.State == Skilled.Has || one.Picture == "charge" && Saved.Burns;
+        public static bool Can(Skill one) => one.State == Skilled.Has || one.Picture == "charge" && Saved.Burns || one.Picture == "bow" && Saved.Breath;
         public Skill Looks => Skill.All[_at];
         /// <summary>He is seen behind the paper.</summary>
         public bool ShowsHim => _lit >= 0 && _burnt >= 1f;

@@ -68,7 +68,14 @@ namespace Game.EditorTools
                 Settle();
             }
             if (holds(Ruin.Middle.y)) Set(Ruin, AtTheRuin);
-            if (holds(Hunter.Middle.y)) { Set(Hunter, AtTheHunter); SetHunter(); }
+            if (holds(Hunter.Middle.y)) 
+            {
+                Set(Hunter, AtTheHunter);
+                SetHunter();
+                // The round of straw he shoots at, beside the path; it looks to the hut (BowLessons).
+                Vector2 straw = new Vector2(59.5f, 1077.6f), hut = Hunter.At(3.2f, 1.5f) - straw;
+                put("ArcheryTarget", straw.x, straw.y, Mathf.Atan2(hut.x, hut.y) * Mathf.Rad2Deg, 2f);
+            }
 
             // He sits before his hut, once somebody has kept the bear from him; before that he lies where it has caught him (BearAttack).
             void SetHunter()

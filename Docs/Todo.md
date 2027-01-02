@@ -52,3 +52,5 @@ In this order. Several at a time, one build, one check at the end; what does not
 - [x] (waits for judgement) The forest village as a real village on the road: fence and gates; not everybody goes through the gate, sometimes they send him round the village (so there must be a way round).
 - [x] (waits for judgement) Wolves attack the horse if Ren rides on (`Docs/Later.md`).
 - [ ] Hand on the eye of a dead animal: look at it in the game. General checks not run since the hunt: bow, forest, practice, bandits, forest village, all tests.
+- [x] (waits for judgement) The hunter teaches the held breath: nearer and slow time while Ren aims.
+- [ ] The fort at the end of the cedar road (the user's armour and tachi may be used there). First told to the user, then built.

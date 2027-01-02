@@ -20,8 +20,18 @@ namespace Game
         [SerializeField] private Hud hud;
         [SerializeField] private CameraRig cameraRig;
         [SerializeField] private GameObject bow;
+        [SerializeField] private AudioClip heart;
 
         private readonly Drawing _hands = new Drawing();
+        /// <summary>What the hunter has taught him; while he learns it he may try it.</summary>
+        public HeldBreath Breath { get; } = new HeldBreath();
+        public bool Learns { get; set; }
+        /// <summary>He lets go: asked before the arrow flies.</summary>
+        public event System.Action Shot;
+        /// <summary>The arrow he shot last; some of his lie about still.</summary>
+        public Arrow Last { get; private set; }
+        public bool ArrowsLie { get { for (int i = 0; _bow != null && i < _bow.RenArrows.Count; i++) if (_bow.RenArrows[i] != null && _bow.RenArrows[i].Rests) return true; return false; } }
+
         private readonly Plucking _plucks = new Plucking();
         private Combatant _self;
         private SwordAnimator _body;
@@ -52,6 +62,7 @@ namespace Game
             _hands.Looses += Loose;
             _plucks.Taken += () => { if (_taking != null) Savings.InHand(_taking.transform, _hand, player.transform); };
             _plucks.PutAway += Stow;
+            Breath.Beats += () => AudioSource.PlayClipAtPoint(heart, cameraRig.View.transform.position, .8f);
             talk.AsideTaken += TakeBack;
         }
 
@@ -110,6 +121,9 @@ namespace Game
         private void Rest(float dt)
         {
             bool aims = Aims;
+            Breath.Tick(GameTime.Step, (Saved.Breath || Learns) && aims && player.Intent.Run, _hands.Drawn);
+            if (Breath.Holds) GameTime.SlowMotion(HeldBreath.Pace, .08f);
+            cameraRig.Nearer = Breath.Near * HeldBreath.Nearer;
             _body.HasBow = Out && _taking == null;
             _body.Shoots = aims;
             _body.Hurries = _wanted && player.IsAttacked;
@@ -166,7 +180,9 @@ namespace Game
         private void Loose(float power)
         {
             if (!player.Pack.ShootsOne()) return;
+            Shot?.Invoke();
             _bow.Fly(Point, power);
+            Last = _bow.Flown;
             _told = 2.5f;
         }
 

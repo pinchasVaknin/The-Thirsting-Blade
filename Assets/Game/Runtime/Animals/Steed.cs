@@ -83,8 +83,6 @@ namespace Game
         // ------------------------------------------------ bitten
         public HorseHurt Hurt { get; } = new HorseHurt();
         public bool IsDown => Hurt.IsDown;
-        /// <summary>Somebody is after its master, near it.</summary>
-        public bool InDanger => Danger(out _) < 40f;
 
         /// <summary>Teeth in its flank. It starts forward; the last bite brings it down.</summary>
         public void IsBitten(Vector3 at)
@@ -96,7 +94,6 @@ namespace Game
             if (!falls) motor.Launch(motor.Speed * .72f);
         }
 
-        public void IsHelped() { Hurt.IsHelped(); Blow(); }
         public void StandsAgain() { Hurt.Again(); body.Over = 0f; }
 
         // ------------------------------------------------ under a rider
@@ -121,7 +118,7 @@ namespace Game
         /// <summary>He whistles. If it is too far away or finds no way, it comes from somewhere near where nobody looks.</summary>
         public bool Whistled()
         {
-            if (Master == null || Hurt.Down > 0f || !_will.Whistled()) return false;
+            if (Master == null || Hurt.Down > 0f || !_will.Whistled(Hurt.IsAfraid)) return false;
             Vector3 him = Open();
             FindWay(him);
             if (!_hasWay || Vector3.Distance(him, transform.position) > Lost) ComeFromNear(him);
@@ -187,7 +184,9 @@ namespace Game
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             if (Master == null || Mood == HorseMood.Lame) { motor.Want(0f, 0f); return; }
-            Hurt.Tick(dt);
+            bool lay = Hurt.IsDown;
+            Hurt.Tick(dt, Danger(out _) < float.MaxValue);
+            if (lay && !Hurt.IsDown) Blow();
             body.Over = HorseHurt.Over(Hurt.Down, Hurt.IsDown);
             if (Hurt.Down > 0f) { motor.Most = float.MaxValue; motor.Firm = false; motor.Launch(Mathf.MoveTowards(motor.Speed, 0f, 9f * dt)); motor.Want(0f, 0f); return; }
             if (Mood == HorseMood.Ridden) Go(_rideSpeed, _rideTurn, true, dt);
@@ -207,7 +206,7 @@ namespace Game
             Vector3 goal = Mood == HorseMood.Goes ? _flees : Open(), here = transform.position;
             float toHim = Vector3.Distance(here, Mood == HorseMood.Goes ? Master.transform.position : goal);
             HorseMood was = Mood;
-            float speed = _will.Tick(toHim, danger, _hasWay, motor.Definition.paces, dt);
+            float speed = _will.Tick(toHim, danger, _hasWay, motor.Definition.paces, dt, Hurt.IsAfraid);
             if (Mood == HorseMood.Goes && (was != HorseMood.Goes || (here - _flees).magnitude < 3f || !_hasWay)) goal = _flees = Away(foe);
             if (speed <= 0f) { Go(0f, 0f, false, dt); _repath = 0f; return; }
             if ((_repath -= dt) <= 0f || (goal - _goal).magnitude > 4f) FindWay(goal);
@@ -232,7 +231,7 @@ namespace Game
             float farthest = 0f;
             for (int i = 0; i < 7; i++)
             {
-                Vector3 at = transform.position + Quaternion.Euler(0f, (i + 1) / 2 * (i % 2 == 0 ? 28f : -28f), 0f) * from * 16f;
+                Vector3 at = transform.position + Quaternion.Euler(0f, (i + 1) / 2 * (i % 2 == 0 ? 28f : -28f), 0f) * from * (Hurt.IsAfraid ? 32f : 16f);
                 if (!NavMesh.SamplePosition(at, out NavMeshHit hit, 3f, NavMesh.AllAreas)) continue;
                 float far = Vector3.Distance(hit.position, foe) - i;
                 if (far <= farthest) continue;

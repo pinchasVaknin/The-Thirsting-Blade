@@ -39,6 +39,8 @@ namespace Game
         /// <summary>He aims with the bow; and how far it is drawn: the view comes nearer.</summary>
         public bool AimsBow { get; set; }
         public float Draws { get; set; }
+        /// <summary>He holds his breath: so many degrees narrower.</summary>
+        public float Nearer { get; set; }
         private float _bow;
 
         private float _pitch = 10f;
@@ -205,7 +207,7 @@ namespace Game
             if (_bow > 0f)
             {
                 f = Framing.Lerp(f, bow, Mathf.SmoothStep(0f, 1f, _bow));
-                f.fieldOfView -= 8f * Draws * _bow;
+                f.fieldOfView -= (8f * Draws + Mathf.SmoothStep(0f, 1f, Nearer / Core.HeldBreath.Nearer) * Core.HeldBreath.Nearer) * _bow;
                 if (_body.Stoops) f.height -= .22f * _bow;
             }
             float close = Mathf.SmoothStep(0f, 1f, _pushIn);

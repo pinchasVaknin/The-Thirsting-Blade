@@ -116,7 +116,7 @@ namespace Game.EditorTools
             Paths.Wire(systems.AddComponent<SwordCharge>(), ("player", player.GetComponent<PlayerController>()), ("smoke", ArtSetup.Material("smoke")), ("sparks", ArtSetup.Material("sparks")), ("burns", PrefabSetup.Sound("steel_burns")), ("isHot", PrefabSetup.Sound("steel_hot")));
             Paths.Wire(systems.AddComponent<ChargeWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("ambush", ambush));
             var archer = systems.AddComponent<RenArcher>();
-            Paths.Wire(archer, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("bow", Props.Load("BowAndQuiver")));
+            Paths.Wire(archer, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("bow", Props.Load("BowAndQuiver")), ("heart", PrefabSetup.Sound("heartbeat")));
             Paths.Wire(systems.AddComponent<BowWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("ambush", ambush), ("archer", archer));
             var camp = systems.AddComponent<BanditCamp>();
             Paths.Wire(camp, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("men", three), ("knocks", PrefabSetup.Sound("wood_knock")));
@@ -149,6 +149,9 @@ namespace Game.EditorTools
                 ("rolled", Props.Load("Scroll")), ("coins", Props.Load("CoinString")), ("comb", Props.Load("Comb")), ("sandal", Props.Load("SmallSandal")), ("map", Props.Load("FoldedMap")), ("fang", Props.Load("Fang")), ("meat", Props.Load("Meat")), ("wolf", Props.Load("FoldedWolf")), ("bear", Props.Load("FoldedBear")), ("oldKnife", Props.Load("OldKnife")), ("hunterKnife", Props.Load("HunterKnife")),
                 ("arrow", Props.Load("Arrow")), ("rustles", PrefabSetup.Sound("cloth_winds")), ("clinks", PrefabSetup.Sound("coins")));
             Paths.Wire(systems.AddComponent<BagWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("bag", bag), ("scroll", scroll));
+            var lessons = systems.AddComponent<BowLessons>();
+            Paths.Wire(lessons, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("archer", archer), ("bear", bear), ("coins", PrefabSetup.Sound("coins")));
+            Paths.Wire(systems.AddComponent<LessonWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("archer", archer), ("bear", bear), ("lessons", lessons));
             Paths.Wire(systems.AddComponent<Savings>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("coins", Props.Load("CoinString")));
             Paths.Wire(systems.AddComponent<Chests>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud));
             Paths.Wire(systems.AddComponent<ChestWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig));

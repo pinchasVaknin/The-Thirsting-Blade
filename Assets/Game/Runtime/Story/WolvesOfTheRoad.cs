@@ -89,7 +89,7 @@ namespace Game
             bool hunts = _pack.Mood == PackMood.Hunts;
             // In the saddle he is out of their reach, and they go for the horse.
             Steed horse = hunts && player.Rides ? Steed.Here : null;
-            bool thrown = player.Labours && Steed.Here != null && Steed.Here.IsDown; // he lies there: they come, but let him get up
+            bool thrown = player.Labours && Steed.Here != null && _self.Fighter.CanAct && Steed.Here.Hurt.Down > 0f; // he lies there: they come, but let him get up
             (one.OutOfReach, one.Body.Threatens, one.Prey) = (player.Rides || thrown, hunts, hunts && horse == null ? _self : null);
             one.Body.Stranger = _pack.Mood == PackMood.Warns || hunts ? player.transform : null;
             if (horse != null) { GoesForTheHorse(i, horse, dt); return; }
@@ -125,13 +125,15 @@ namespace Game
             Vector3 mouth = one.transform.position + one.transform.forward * .55f, hide = flank.position + flank.forward * Mathf.Clamp(Vector3.Dot(mouth - flank.position, flank.forward), -.9f, .8f);
             float far = Flat(mouth - hide), was = _bites[i];
             _bites[i] -= dt;
-            if (was > Between - Snaps && _bites[i] <= Between - Snaps && far < Teeth) horse.IsBitten(hide + Vector3.up * .9f + (mouth - hide).normalized * .3f);
+            if (was > Between - Snaps && _bites[i] <= Between - Snaps && far < Teeth && Time.time - _bitten > Apart && (_bitten = Time.time) > 0f) horse.IsBitten(hide + Vector3.up * .9f + (mouth - hide).normalized * .3f);
             if (_bites[i] > 0f || far > Teeth * .8f) return;
             _bites[i] = Between;
             one.Shows(BeastDeed.Snap);
             one.Growls();
         }
-        private const float Hurries = 10.5f;
+        /// <summary>Two never bite at the same moment: he shall feel it coming, and may still get off.</summary>
+        private const float Hurries = 10.5f, Apart = .9f;
+        private float _bitten = -9f;
 
         private void Again()
         {

@@ -60,6 +60,8 @@ namespace Game.Core
     {
         /// <summary>It stops when it is so near; so far from danger it goes; so long it looks for a way.</summary>
         public const float Near = 3.4f, Safe = 17f, Patience = 4f;
+        /// <summary>Afraid it runs so far.</summary>
+        public const float FarOff = 48f;
 
         private float _lost;
         private bool _walks;
@@ -71,10 +73,10 @@ namespace Game.Core
         public void Heals() { if (Mood == HorseMood.Lame) Mood = HorseMood.Waits; }
         public void Mounted() { if (Mood != HorseMood.Lame) Mood = HorseMood.Ridden; }
         public void Dismounted() { if (Mood == HorseMood.Ridden) Set(HorseMood.Waits); }
-        /// <returns>False if it cannot come.</returns>
-        public bool Whistled()
+        /// <returns>False if it cannot come, or does not dare to.</returns>
+        public bool Whistled(bool afraid = false)
         {
-            if (Mood == HorseMood.Lame || Mood == HorseMood.Ridden) return false;
+            if (afraid || Mood == HorseMood.Lame || Mood == HorseMood.Ridden) return false;
             Set(HorseMood.Comes);
             return true;
         }
@@ -84,15 +86,15 @@ namespace Game.Core
         /// <summary>How fast it wants to go now, metres a second; where to says <see cref="Mood"/>: to him, or away from the danger.</summary>
         /// <param name="toHim">Metres to him; <paramref name="toDanger"/> to the nearest who fights him, infinite if nobody does.</param>
         /// <param name="hasWay">It knows how to get there.</param>
-        public float Tick(float toHim, float toDanger, bool hasWay, HorsePaces paces, float dt)
+        public float Tick(float toHim, float toDanger, bool hasWay, HorsePaces paces, float dt, bool afraid = false)
         {
             if (Mood == HorseMood.Lame || Mood == HorseMood.Ridden) return 0f;
             bool danger = toDanger < float.MaxValue;
-            if (danger && Mood != HorseMood.Goes && (Mood != HorseMood.Waits || toDanger < Safe * .6f)) Set(HorseMood.Goes);
+            if (danger && Mood != HorseMood.Goes && (afraid && toDanger < FarOff * .7f || Mood != HorseMood.Waits || toDanger < Safe * .6f)) Set(HorseMood.Goes);
             if (Mood == HorseMood.Goes)
             {
-                if (!danger || toDanger > Safe) { Set(HorseMood.Waits); return 0f; }
-                return paces.trot;
+                if (!danger || toDanger > (afraid ? FarOff : Safe)) { Set(HorseMood.Waits); return 0f; }
+                return afraid ? paces.gallop * .85f : paces.trot;
             }
             if (Mood == HorseMood.Waits) return 0f;
             _lost = hasWay ? 0f : _lost + dt;

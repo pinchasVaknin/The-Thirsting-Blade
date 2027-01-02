@@ -46,8 +46,14 @@ namespace Game
         private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
         private static bool Asked(string what) => Array.IndexOf(Environment.GetCommandLineArgs(), what) >= 0;
 
+        /// <summary>On another day: Ren has come back already, wherever he begins.</summary>
+        public bool ThankedBefore { get; private set; }
+
         private void Awake() => _self = player.GetComponent<Combatant>();
-        private void Start() { if (Asked("-bearcheck") || Asked("-forest") && !ForestWatch.Measures) Open(Asked("-left") ? "SD" : "", null, null); }
+        /// <summary>He is well, has thanked Ren and given him all he wanted to give: now he could show him something.</summary>
+        public bool MayTeach => _hunt != null && _hunt.Stage == HuntStage.Saved && _hunter != null && _hunter.isActiveAndEnabled && !_lies && !_goesHome && !_gives && (_hasTalked == null || _hasTalked(HuntWords.Hunter));
+
+        private void Start() { if (Asked("-lessoncheck")) { player.Pack.Takes(Goods.HunterKnife); Open("SD", who => true, null); } else if (Asked("-bearcheck") || Asked("-forest") && !ForestWatch.Measures) Open(Asked("-left") ? "SD" : "", null, null); }
 
         /// <summary>From now on they are there.</summary>
         /// <param name="kept">What <see cref="BearHunt.Kept"/> said on another day.</param>
@@ -55,6 +61,7 @@ namespace Game
         {
             if (_hunt != null) return;
             (_hunt, _hasTalked, _keeps) = (BearHunt.From(kept), hasTalked, keeps);
+            ThankedBefore = hasTalked != null && hasTalked(HuntWords.Hunter);
             session.WokeUp += Again;
         }
 

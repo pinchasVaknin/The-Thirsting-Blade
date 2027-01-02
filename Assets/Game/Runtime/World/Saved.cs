@@ -15,11 +15,11 @@ namespace Game
         private sealed class Sheet
         {
             public float sound = 1f, mouse = 1f;
-            public bool window, learned, burns;
+            public bool window, learned, burns, breath;
             public string scene = "", sofar = "", known = "", pack = "", place = "", knownForest = "";
         }
 
-        private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure", "-practice", "-banditcheck", "-forest", "-ridecheck", "-roadcheck", "-movecheck", "-tollcheck", "-chestcheck", "-campcheck", "-sandalcheck", "-bagcheck", "-chargecheck", "-bowcheck", "-hamletcheck", "-bearcheck" };
+        private static readonly string[] Tools = { "-selfplay", "-people", "-seats", "-pops", "-record", "-viewer", "-editor", "-editorcheck", "-sheet", "-measure", "-practice", "-banditcheck", "-forest", "-ridecheck", "-roadcheck", "-movecheck", "-tollcheck", "-chestcheck", "-campcheck", "-sandalcheck", "-bagcheck", "-chargecheck", "-bowcheck", "-hamletcheck", "-bearcheck", "-lessoncheck" };
         private static readonly string[] Alone = { "-chapter", "-menucheck" };
         private static Sheet _sheet;
         private static float _hush = 1f;
@@ -29,7 +29,7 @@ namespace Game
         /// <summary>A tool runs that wants the world without a story.</summary>
         public static bool ToolRuns { get; } = Asked(Tools);
         /// <summary>The chapter plays itself: a key pressed by somebody at the computer must not stop it.</summary>
-        public static bool PlaysItself { get; } = Asked(new[] { "-chapter", "-banditcheck", "-roadcheck", "-movecheck", "-tollcheck", "-chestcheck", "-campcheck", "-sandalcheck", "-bagcheck", "-chargecheck", "-bowcheck", "-hamletcheck", "-bearcheck" });
+        public static bool PlaysItself { get; } = Asked(new[] { "-chapter", "-banditcheck", "-roadcheck", "-movecheck", "-tollcheck", "-chestcheck", "-campcheck", "-sandalcheck", "-bagcheck", "-chargecheck", "-bowcheck", "-hamletcheck", "-bearcheck", "-lessoncheck" });
         private static bool Kept { get; } = (!Asked(Tools) || Asked(new[] { "-forest" })) && !Asked(Alone); // whoever tries a fight plays, with his own mouse
         private static string Where => Path.Combine(Application.persistentDataPath, "saved.json");
 
@@ -54,6 +54,8 @@ namespace Game
         public static bool Learned { get => Now.learned; set => Now.learned = value; }
         /// <summary>The sword has shown him the burning cut: it is painted on the scroll now.</summary>
         public static bool Burns { get => Now.burns; set => Now.burns = value; }
+        /// <summary>The hunter has taught him to hold his breath.</summary>
+        public static bool Breath { get => Now.breath; set => Now.breath = value; }
         public static bool Window { get => Now.window; set => Now.window = value; }
 
         /// <summary>The story lets the world fall silent: 0 nothing is heard, 1 everything, as loud as the player likes it.</summary>
