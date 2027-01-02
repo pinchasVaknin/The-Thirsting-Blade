@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Game.Core
 {
     /// <summary>What the animals leave, and the knives that take it.</summary>
-    public enum Goods { WolfPelt, BearPelt, Fang, Meat, OldKnife, HunterKnife }
+    public enum Goods { WolfPelt, BearPelt, Fang, Meat, OldKnife, HunterKnife, /* how many of the pelts are torn */ TornWolfPelt, TornBearPelt }
 
     /// <summary>What Ren carries with him, beside his sword, and where he has already taken what was there. It is kept when the game is closed.</summary>
     public sealed class Pack

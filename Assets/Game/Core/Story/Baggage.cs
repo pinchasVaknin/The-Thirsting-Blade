@@ -38,8 +38,8 @@ namespace Game.Core
             One(Belongs.Map, pack.HasForestMap, Find.Map);
             Many(Belongs.Fangs, pack.Of(Goods.Fang), MostFangs, Find.Fangs(pack.Of(Goods.Fang)));
             Many(Belongs.Meat, pack.Of(Goods.Meat), MostMeat, Find.Meat(pack.Of(Goods.Meat)));
-            Many(Belongs.WolfPelts, pack.Of(Goods.WolfPelt), MostPelts, Find.WolfPelts(pack.Of(Goods.WolfPelt)));
-            Many(Belongs.BearPelts, pack.Of(Goods.BearPelt), MostPelts, Find.BearPelts(pack.Of(Goods.BearPelt)));
+            Many(Belongs.WolfPelts, pack.Of(Goods.WolfPelt), MostPelts, Find.WolfPelts(pack.Of(Goods.WolfPelt), pack.Of(Goods.TornWolfPelt)));
+            Many(Belongs.BearPelts, pack.Of(Goods.BearPelt), MostPelts, Find.BearPelts(pack.Of(Goods.BearPelt), pack.Of(Goods.TornBearPelt)));
             One(Belongs.OldKnife, pack.Of(Goods.OldKnife) > 0, Find.OldKnife);
             One(Belongs.HunterKnife, pack.Of(Goods.HunterKnife) > 0, Find.HunterKnife);
             Many(Belongs.Arrows, pack.Arrows, MostArrows, Find.Quiver(pack.Arrows, pack.Bow));

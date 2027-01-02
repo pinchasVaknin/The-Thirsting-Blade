@@ -80,7 +80,7 @@ namespace Game.EditorTools
             Sprite mark = Paths.Load<Sprite>(Paths.Textures + "/mark.png");
             Sprite book = Paths.Load<Sprite>(Paths.Textures + "/book.png");
             Paths.Wire(hud, ("player", combatant), ("view", view), ("life", ArtSetup.Material("life")), ("shards", Paths.Load<TextAsset>(Paths.Textures + "/life_shards.txt")), ("way", mark), ("book", book), ("aim", Paths.Load<Sprite>(Paths.Textures + "/aim.png")),
-                ("found", new Object[] { Paths.Load<Sprite>(Paths.Textures + "/found_key.png"), Paths.Load<Sprite>(Paths.Textures + "/found_token.png"), Paths.Load<Sprite>(Paths.Textures + "/found_bow.png"), Paths.Load<Sprite>(Paths.Textures + "/found_arrows.png"), Paths.Load<Sprite>(Paths.Textures + "/found_coins.png"), Paths.Load<Sprite>(Paths.Textures + "/found_comb.png"), Paths.Load<Sprite>(Paths.Textures + "/found_sandal.png"), Paths.Load<Sprite>(Paths.Textures + "/found_map.png") }));
+                ("found", new Object[] { Paths.Load<Sprite>(Paths.Textures + "/found_key.png"), Paths.Load<Sprite>(Paths.Textures + "/found_old_knife.png"), Paths.Load<Sprite>(Paths.Textures + "/found_hunter_knife.png"), Paths.Load<Sprite>(Paths.Textures + "/found_wolf_pelt.png"), Paths.Load<Sprite>(Paths.Textures + "/found_bear_pelt.png"), Paths.Load<Sprite>(Paths.Textures + "/found_fang.png"), Paths.Load<Sprite>(Paths.Textures + "/found_meat.png"), Paths.Load<Sprite>(Paths.Textures + "/found_token.png"), Paths.Load<Sprite>(Paths.Textures + "/found_bow.png"), Paths.Load<Sprite>(Paths.Textures + "/found_arrows.png"), Paths.Load<Sprite>(Paths.Textures + "/found_coins.png"), Paths.Load<Sprite>(Paths.Textures + "/found_comb.png"), Paths.Load<Sprite>(Paths.Textures + "/found_sandal.png"), Paths.Load<Sprite>(Paths.Textures + "/found_map.png") }));
             var menu = new GameObject("Menu").AddComponent<Menu>();
             var map = new GameObject("Map").AddComponent<MapView>();
             Paths.Wire(map, ("player", player.GetComponent<PlayerController>()), ("hud", hud), ("menu", menu), ("region", regions[0]), ("forest", Paths.Load<RegionDefinition>(Chart.ForestPath)), ("chart", ArtSetup.Material("chart")), ("paper", Paths.Load<Texture2D>(Paths.Textures + "/chart_paper.png")), ("mark", mark), ("book", book));
@@ -124,12 +124,16 @@ namespace Game.EditorTools
             var meeting = systems.AddComponent<SandalMeeting>();
             Paths.Wire(meeting, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("ambush", three), ("man", Props.Load("Daikichi")), ("sandal", Props.Load("SmallSandal")));
             var bear = systems.AddComponent<BearAttack>();
-            Paths.Wire(bear, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("bear", Props.Load("Bear").GetComponent<BeastFighter>()));
+            Paths.Wire(bear, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("talk", talk), ("hud", hud), ("bear", Props.Load("Bear").GetComponent<BeastFighter>()));
             var wolves = systems.AddComponent<WolvesOfTheRoad>();
             Paths.Wire(wolves, ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("session", session), ("wolf", Props.Load("Wolf").GetComponent<BeastFighter>()));
             var services = systems.AddComponent<LastServices>();
-            Paths.Wire(services, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("cameraRig", rig), ("hud", hud));
-            Paths.Wire(systems.AddComponent<BearWatch>(), ("services", services), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("bear", bear), ("wolves", wolves));
+            var flaying = systems.AddComponent<Flaying>();
+            Paths.Wire(flaying, ("player", player.GetComponent<PlayerController>()), ("cameraRig", rig), ("hud", hud), ("oldKnife", Props.Load("OldKnife")), ("hunterKnife", Props.Load("HunterKnife")), ("wolfPelt", Props.Load("FoldedWolf")), ("bearPelt", Props.Load("FoldedBear")),
+                ("cuts", PrefabSetup.Sound("knife_cuts")), ("folds", PrefabSetup.Sound("cloth_winds")));
+            Paths.Wire(systems.AddComponent<LyingGoods>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud));
+            Paths.Wire(services, ("flaying", flaying), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("cameraRig", rig), ("hud", hud));
+            Paths.Wire(systems.AddComponent<BearWatch>(), ("services", services), ("flaying", flaying), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("bear", bear), ("wolves", wolves));
             var homecoming = systems.AddComponent<Homecoming>();
             Paths.Wire(homecoming, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("meeting", meeting), ("hoe", Props.Load("Hoe")));
             Paths.Wire(systems.AddComponent<SandalWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("meeting", meeting), ("homecoming", homecoming));

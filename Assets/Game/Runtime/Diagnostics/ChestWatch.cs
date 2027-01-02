@@ -76,6 +76,21 @@ namespace Game
             Snap("left_open", it.position + it.rotation * new Vector3(1.2f, 1.2f, 1.0f), above, 45f);
             yield return GoesTo(At(.70f, -.9f), false, null, 6f, .2f);
             yield return GoesTo(At(.45f, 1.1f), false, null, 6f, .2f);
+            // The knife beside the hearth.
+            LyingGood knife = LyingGood.All.Find(k => k.What == Goods.OldKnife);
+            if (Check(knife != null, "an old knife lies there"))
+            {
+                Snap("the_knife_lies", knife.transform.position + Vector3.ProjectOnPlane(knife.transform.position - Self.transform.position, Vector3.up).normalized * .45f + Vector3.up * .7f, knife.transform.position, 40f);
+                Shoot("sees_the_knife");
+                Check(talk.Aside == "E  Take the old knife", "offered: " + talk.Aside);
+                yield return Press(new PlayerIntent { Talk = true });
+                for (float t = 0f; player.Pack.Of(Goods.OldKnife) == 0 && t < 8f; t += Step) yield return null;
+                yield return Pass(.8f);
+                Shoot("has_the_knife");
+                Check(player.Pack.Of(Goods.OldKnife) == 1 && !knife.gameObject.activeSelf, "he has it");
+                Check(!talk.Aside.Contains("knife"), "only once");
+                yield return Pass(1f);
+            }
             yield return GoesTo(At(.92f, 6f), false, null, 10f);
             Check(Vector3.Distance(Self.transform.position, At(.92f, 6f)) < 1.2f, "and out again");
         }

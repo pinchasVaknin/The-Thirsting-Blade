@@ -24,6 +24,7 @@ namespace Game
         [SerializeField] private float hurries = 5f, circlesAt = 2.6f;
         [SerializeField, Tooltip("Left and right, seen from its skull.")] private Vector3[] eyes;
         [SerializeField, Tooltip("Its skin with the eyes shut.")] private Texture2D shut;
+        [SerializeField, Tooltip("What is under its pelt; head and paws keep theirs.")] private Texture2D flayed;
         [SerializeField] private AudioSource voice;
         [SerializeField] private AudioClip calls, growls, yelps;
 
@@ -90,6 +91,7 @@ namespace Game
         public void Again()
         {
             _self.Fighter.Revive();
+            IsFlayed = false;
             Wear(false);
             foreach (Collider one in _solid) one.enabled = !(one is CharacterController);
             (_self.Target, _attack) = (null, null);
@@ -97,7 +99,9 @@ namespace Game
         }
 
         /// <summary>It has lain here dead for a long time.</summary>
-        public void LiesDead() { _self.Fighter.EndsAs(true); ShutsEyes(); }
+        public void LiesDead() { _self.Fighter.EndsAs(true); ShutsEyes(); LiesHere?.Invoke(this); }
+        /// <summary>One that was dead already when Ren came.</summary>
+        public static event Action<BeastFighter> LiesHere;
 
         /// <summary>A movement that is no attack: roars, howls, sniffs, rears up.</summary>
         public void Shows(BeastDeed deed)
@@ -163,12 +167,23 @@ namespace Game
 
         public void ShutsEyes() => Wear(true);
 
+        // ------------------------------------------------ its pelt
+        public bool IsFlayed { get; private set; }
+        /// <summary>Its pelt is taken.</summary>
+        public void Flay() { IsFlayed = true; HasEyesShut = false; Wear(true); }
+        /// <summary>The middle of its trunk, how thick that is, and level the way from there to its back as it lies.</summary>
+        public Vector3 Flank => (_croup.position + _chest.position) * .5f;
+        public Transform Middle => _chest;
+        public float Thick => trunk * .8f;
+        public Vector3 Spine => Vector3.Dot(Crown, Vector3.Cross(Vector3.up, _chest.position - _croup.position)) < 0f ? -Across : Across;
+        private Vector3 Across => Vector3.ProjectOnPlane(Vector3.Cross(Vector3.up, _chest.position - _croup.position), Vector3.up).normalized;
+
         private void Wear(bool closed)
         {
             if (HasEyesShut == closed) return;
             HasEyesShut = closed;
             MaterialPropertyBlock skin = null;
-            if (closed) (skin = new MaterialPropertyBlock()).SetTexture("_BaseMap", shut);
+            if (closed) (skin = new MaterialPropertyBlock()).SetTexture("_BaseMap", IsFlayed ? flayed : shut);
             foreach (Renderer one in GetComponentsInChildren<SkinnedMeshRenderer>())
                 for (int i = 0; i < one.sharedMaterials.Length; i++) if (!one.sharedMaterials[i].name.Contains("mouth")) one.SetPropertyBlock(skin, i);
         }
@@ -240,7 +255,7 @@ namespace Game
             if (prey != null && !IsDead && !OutOfReach)
             {
                 Vector3 from = Vector3.ProjectOnPlane(transform.position - prey.transform.position, Vector3.up);
-                float room = style.Stops * .72f - from.magnitude;
+                float room = Mathf.Max(style.Stops * .72f, trunk * 2.7f) - from.magnitude; // nobody stands in its jaws
                 if (room > 0f) moved += (from.sqrMagnitude > .001f ? from.normalized : -transform.forward) * Mathf.Min(room, 2.4f * dt);
             }
             if (moved.sqrMagnitude < 1e-8f) return;

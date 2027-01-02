@@ -20,6 +20,7 @@ namespace Game
         public float balance = 100f;
         public float parryWindow = .20f;
         [Tooltip("Can parry a chain by moving a raised guard in rhythm.")] public bool shiftParry;
+        [Tooltip("A wound does not take from it a blow that has begun; only lost balance does.")] public bool stubborn;
         [Range(0f, .9f), Tooltip("Wounded down to this share of health he gives up alive. 0: he fights to the death.")] public float yieldsBelow;
         [Tooltip("Points of health that come back in a second once nobody has touched him for a while. Against several at once wounds that heal would undo everything.")] public float heals = 4f;
         public float walkSpeed = 1.55f;
@@ -41,7 +42,7 @@ namespace Game
         public float minPause = .9f;
         public float maxPause = 2.3f;
 
-        public FighterSpec ToFighterSpec() => new FighterSpec { Health = health, Stamina = stamina, ParryWindow = parryWindow, Balance = balance, HealthRegen = heals, ShiftParry = shiftParry, YieldsBelow = yieldsBelow };
+        public FighterSpec ToFighterSpec() => new FighterSpec { Stubborn = stubborn, Health = health, Stamina = stamina, ParryWindow = parryWindow, Balance = balance, HealthRegen = heals, ShiftParry = shiftParry, YieldsBelow = yieldsBelow };
 
         public AwarenessSpec ToAwarenessSpec() => new AwarenessSpec { NoticeRange = noticeRange, PersonalSpace = personalSpace, WarningTime = warningTime };
 

@@ -170,6 +170,13 @@ namespace Game
 
         public void FadeIn() => _fadeGoal = 0f;
         public void FadeOut() => _fadeGoal = 1f;
+        /// <summary>Black now, however slowly the pictures come: something changes that nobody may see change.</summary>
+        public void Darken()
+        {
+            _fadeGoal = 1f;
+            _fade.color = Color.black;
+            _fade.enabled = true;
+        }
 
         private void Update()
         {

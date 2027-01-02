@@ -33,8 +33,10 @@ namespace Game.Core
         public static Find Quiver(int count, bool bow) => new Find("arrows", count == 1 ? "One arrow" : $"{count} arrows", bow ? "Hawk feathers, iron points. They belong to the bow on your back." : "Hawk feathers, iron points, and no bow to shoot them with.");
 
         private static string Counted(int count, string one, string many) => count == 1 ? "One " + one : $"{count} {many}";
-        public static Find WolfPelts(int count) => new Find("wolf_pelt", Counted(count, "wolf pelt", "wolf pelts"), "Grey, thick at the neck. Warm on a winter road, and worth money to whoever sews.");
-        public static Find BearPelts(int count) => new Find("bear_pelt", Counted(count, "bear pelt", "bear pelts"), "Heavy, and black as wet earth. A man could sleep on it in the snow.");
+        /// <summary>What a rusty knife has done to them.</summary>
+        private static string Pelts(int count, int torn, string whole) => torn <= 0 ? whole : torn >= count ? (count == 1 ? "Torn" : "All of them torn") + " where the rust caught. Worth half of what it could be." : whole + $" {torn} of them torn.";
+        public static Find WolfPelts(int count, int torn = 0) => new Find("wolf_pelt", Counted(count, "wolf pelt", "wolf pelts"), Pelts(count, torn, "Grey, thick at the neck. Warm on a winter road, and worth money to whoever sews."));
+        public static Find BearPelts(int count, int torn = 0) => new Find("bear_pelt", Counted(count, "bear pelt", "bear pelts"), Pelts(count, torn, "Heavy, and black as wet earth. A man could sleep on it in the snow."));
         public static Find Fangs(int count) => new Find("fang", Counted(count, "fang", "fangs"), "As long as a finger. Hunters wear them, others pay for them.");
         public static Find Meat(int count) => new Find("meat", Counted(count, "piece of meat", "pieces of meat"), "Wrapped in a sheath of bamboo. It wants a fire.");
 

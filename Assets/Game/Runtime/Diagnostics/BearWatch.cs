@@ -16,6 +16,7 @@ namespace Game
         [SerializeField] private BearAttack bear;
         [SerializeField] private WolvesOfTheRoad wolves;
         [SerializeField] private LastServices services;
+        [SerializeField] private Flaying flaying;
 
         private int _blocked, _hurt, _cut;
         private bool _guards;
@@ -32,6 +33,7 @@ namespace Game
             at.y = 60f;
             player.transform.SetPositionAndRotation(at, way);
             FindFirstObjectByType<GameSession>().WakeAt(at, way);
+            if (played) player.Pack.Takes(Goods.OldKnife);
         }
 
         protected override void Update()
@@ -152,6 +154,50 @@ namespace Game
             Check(!player.Labours && Body.Bends == null, "and he stands again");
         }
 
+        /// <summary>The same key goes on: he kneels behind it, cuts, and has the pelt.</summary>
+        private IEnumerator Skins(BeastFighter one, string name, bool good)
+        {
+            bool isBear = one.Body.Kind == BeastKind.Bear;
+            Goods pelt = isBear ? Goods.BearPelt : Goods.WolfPelt, torn = isBear ? Goods.TornBearPelt : Goods.TornWolfPelt;
+            int pelts = player.Pack.Of(pelt), tears = player.Pack.Of(torn), fangs = player.Pack.Of(Goods.Fang), meat = player.Pack.Of(Goods.Meat);
+            yield return GoesTo(one.transform.position, false, () => talk.Aside == HuntWords.TakesPelt, 30f, .8f);
+            yield return Until(() => talk.Aside == HuntWords.TakesPelt, 5f);
+            if (!Check(talk.Aside == HuntWords.TakesPelt, "with a knife the pelt is offered: " + talk.Aside)) yield break;
+            // Left at the beginning, nothing has happened.
+            yield return Press(new PlayerIntent { Talk = true });
+            yield return Until(() => flaying.Progress > .2f, 12f);
+            yield return Press(new PlayerIntent { Move = Vector2.down });
+            yield return Pass(1.2f);
+            Check(!flaying.Going && !one.IsFlayed && player.Pack.Of(pelt) == pelts && flaying.Knife == null, "who moves leaves it as it was");
+            yield return GoesTo(one.transform.position, false, () => talk.Aside == HuntWords.TakesPelt, 12f, .8f);
+            yield return Until(() => talk.Aside == HuntWords.TakesPelt, 5f);
+            yield return Press(new PlayerIntent { Talk = true });
+            yield return Until(() => flaying.Progress > 0f, 12f);
+            if (!Check(flaying.Going, "he kneels down behind it")) yield break;
+            float[] looks = { .10f, .22f, .28f, .34f, .40f, .60f, .68f, .80f, .93f };
+            float darkest = 0f;
+            for (int i = 0; flaying.Going;)
+            {
+                float p = flaying.Progress;
+                if (hud.IsDark) darkest = 1f;
+                if (i < looks.Length && p > looks[i])
+                {
+                    Shoot($"skins_{name}");
+                    if (i is 1 or 3 or 5 or 6) Snap($"skins_{name}_near", Self.transform.position + Self.transform.rotation * new Vector3(1.0f, 1.05f, .95f), Self.transform.position + Self.transform.rotation * new Vector3(0f, .42f, .34f), 42f);
+                    i++;
+                }
+                yield return null;
+            }
+            Spoils all = Spoils.Of(one.Body.Kind, good);
+            Check(darkest > 0f && one.IsFlayed, "it is done in the dark");
+            Check(player.Pack.Of(pelt) == pelts + 1 && player.Pack.Of(torn) == tears + (good ? 0 : 1) && player.Pack.Of(Goods.Fang) == fangs + all.Fangs && player.Pack.Of(Goods.Meat) == meat + all.Meat, $"he has a {(good ? "whole" : "torn")} pelt, {all.Fangs} fangs, {all.Meat} meat");
+            yield return Pass(1.4f);
+            Shoot($"has_{name}");
+            Snap($"flayed_{name}", one.Flank - one.Spine * 1.7f + Vector3.up * 1.4f, one.Flank, 50f);
+            Check(hud.IsClear && flaying.Pelt == null && !player.Works && Camera.main.fieldOfView > 45f, "all is as before");
+            Check(talk.Aside != HuntWords.TakesPelt, "only once");
+        }
+
         private IEnumerator Saves()
         {
             yield return Comes();
@@ -180,9 +226,14 @@ namespace Game
             yield return Press(new PlayerIntent { Talk = true });
             for (int i = 0; bear.Hunter.HasMuchToSay && i < 30; i++) { yield return Pass(1.2f); if (i == 2) Shoot("thanks"); yield return Press(new PlayerIntent { Talk = true }); }
             Check(!bear.Hunter.HasMuchToSay, "all is said");
+            yield return Until(() => player.Pack.Of(Goods.HunterKnife) > 0, 8f);
+            yield return Pass(.6f);
+            Check(player.Pack.Of(Goods.HunterKnife) == 1, "and he has given him his knife");
+            Shoot("the_knife");
             Vector3 was = bear.Hunter.transform.position;
             yield return Until(() => Vector3.Distance(was, bear.Hunter.transform.position) > 9f, 30f);
             Check(bear.Hunter.Spot.Called == "bench" && Vector3.Distance(was, bear.Hunter.transform.position) > 9f, $"he goes home, {Vector3.Distance(was, bear.Hunter.transform.position):0} m so far");
+            yield return Skins(bear.Bear, "bear", true);
         }
 
         private IEnumerator Lost()
@@ -252,6 +303,9 @@ namespace Game
             BeastFighter last = null;
             foreach (BeastFighter one in wolves.Wolves) if (one.IsDead && (last == null || Self.DistanceTo(one.Self) < Self.DistanceTo(last.Self))) last = one;
             yield return Shuts(last, "wolf");
+            Check(_heard == HuntWords.NoKnife && talk.Aside.Length == 0, "without a knife he leaves it: " + _heard);
+            player.Pack.Takes(Goods.OldKnife);
+            yield return Skins(last, "wolf", false);
             yield return Until(() => Array.TrueForAll(wolves.Wolves, w => w.IsDead || !w.gameObject.activeSelf), 25f);
             Check(Array.TrueForAll(wolves.Wolves, w => w.IsDead || !w.gameObject.activeSelf), "and is gone");
         }

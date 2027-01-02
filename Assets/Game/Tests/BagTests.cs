@@ -111,6 +111,75 @@ namespace Game.Tests
             Assert.That(Skill.All.Where(s => s.Picture != null).Select(s => s.Picture).Distinct().Count(), Is.EqualTo(8));
         }
 
+        /// <summary>Lying low or high, near or a little far: the palm goes over the eye.</summary>
+        [Test]
+        public void TheHand_ReachesTheEye([Values(-.02f, .06f, .14f, .30f)] float high)
+        {
+            GameObject person = SittingTests.Dressed("Player");
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                float size = animator.transform.lossyScale.y, nearest = 9f, worst = 0f;
+                Transform hand = animator.GetBoneTransform(HumanBodyBones.RightHand), knuckle = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
+                var eye = new Vector3(0f, high, EyesShut.Before / size);
+                Vector3 off = default;
+                string who = "";
+                for (int i = 0; i <= 120; i++)
+                {
+                    float t = i / 120f;
+                    animator.Update(1f / 60f);
+                    sword.Joints.Worst = 0f;
+                    sword.Show(Posture.ShuttingEyes(t, eye), Core.LastService.Weight(t));
+                    if (sword.Joints.Worst > worst) (worst, who) = (sword.Joints.Worst, sword.Joints.WorstJoint.ToString());
+                    Vector3 to = (hand.position + knuckle.position) * .5f - (person.transform.position + eye * size);
+                    if (t > Core.LastService.Lays && t < Core.LastService.Leaves && to.magnitude < nearest) (nearest, off) = (to.magnitude, to);
+                }
+                Assert.That((nearest < .085f, worst < 14f), Is.EqualTo((true, true)), $"{nearest * 100f:0} cm {off * 100f}, joints {worst:0} {who}");
+            }
+            finally { SittingTests.Undress(person); }
+        }
+
+        /// <summary>Behind a wolf and behind a bear: no joint goes further than it can, and the hands are at the hide and at the pelt.</summary>
+        [TestCase(.17f, .34f, .125f)]
+        [TestCase(.44f, .40f, .165f)]
+        public void Skinning_IsHumanlyPossible(float high, float ahead, float half)
+        {
+            GameObject person = SittingTests.Dressed("Player");
+            try
+            {
+                var sword = person.GetComponent<SwordAnimator>();
+                var animator = person.GetComponentInChildren<Animator>();
+                float size = animator.transform.lossyScale.y;
+                Transform left = animator.GetBoneTransform(HumanBodyBones.LeftHand), right = animator.GetBoneTransform(HumanBodyBones.RightHand);
+                var flank = new Vector3(0f, high, ahead);
+                var worst = new System.Collections.Generic.SortedDictionary<string, (float Most, float From, float To)>();
+                void Say(string what, float much, float t) => worst[what] = worst.TryGetValue(what, out var w) ? (Mathf.Max(w.Most, much), w.From, t) : (much, t, t);
+                Vector3 before = default, beforeRight = default;
+                const int frames = (int)(Core.Skinning.Length * 30f);
+                for (int i = 0; i <= frames; i++)
+                {
+                    float t = i / (float)frames;
+                    animator.Update(1f / 60f);
+                    sword.Joints.Worst = 0f;
+                    sword.Show(Posture.Skinning(t, flank, half), Core.Skinning.Weight(t));
+                    if (sword.Joints.Worst > 14f) Say("joint " + sword.Joints.WorstJoint, sword.Joints.Worst, t);
+                    Vector3 l = person.transform.InverseTransformPoint(left.position) / size, r = person.transform.InverseTransformPoint(right.position) / size;
+                    if (t > Core.Skinning.Cuts && t < Core.Skinning.Darkens)
+                    {
+                        if (Vector3.Distance(l, flank) > .30f) Say("the left hand is off the animal", Vector3.Distance(l, flank), t);
+                        if (Vector3.Distance(r, flank) > .34f) Say("the right hand is off the animal", Vector3.Distance(r, flank), t);
+                    }
+                    if (t > Core.Skinning.Done && t < Core.Skinning.Puts && Mathf.Abs(r.x - l.x - half * 2f) > .06f) Say("the pelt does not lie between the hands", r.x - l.x, t);
+                    float fast = Mathf.Max(Vector3.Distance(left.position, before), Vector3.Distance(right.position, beforeRight)) * 30f;
+                    if (i > 1 && fast > 2.6f && (t < Core.Skinning.Done - .01f || t > Core.Skinning.Done + .01f)) Say("a hand too fast", fast, t); // there it is dark
+                    (before, beforeRight) = (left.position, right.position);
+                }
+                Assert.That(string.Join("\n", worst.Select(w => $"{w.Key}: {w.Value.Most:0.00}, {w.Value.From:0.00} to {w.Value.To:0.00}")), Is.Empty);
+            }
+            finally { SittingTests.Undress(person); }
+        }
+
         /// <summary>From standing to the open bag: no joint goes further than it can, and the hands are at what they move.</summary>
         [TestCase(false, 0f)]
         [TestCase(true, 0f)]

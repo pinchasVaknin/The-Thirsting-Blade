@@ -26,13 +26,14 @@ In this order. Several at a time, one build, one check at the end; what does not
 - [x] A mouse pointer while it is open. What it points at lights up and tells: its name, how many, what it is for.
 - [x] One is seen as one, two as two, up to the most: pelts 5 of a kind, fangs 3. Above it the pile stays and only the number tells (12 pelts: five are seen, "12" is written). Never 300 drawn, it would weigh on the game.
 - [x] The child's sandal in it while Ren has it. The user never saw it: he has it only when Daikichi was killed and the sandal taken, until Gohei gets it. The game must tell when it is taken.
-- [ ] Pelts, fangs, meat and both knives have their place and are drawn, but nothing in the game gives them yet: that is part 5.
+- [x] Pelts, fangs, meat and both knives have their place and are drawn; where they come from is part 5.
 - [ ] The sandal lies there when Ren has it; that it is told when he takes it was only read in the code (`Find.Sandal`), not looked at again.
 
 ## 5. Skinning
-- [ ] An old knife early, before the wolves (in the ruined house or so): pelts taken with it are poor.
-- [ ] After the eyes are shut the knife goes on (same E): pelt, fangs, meat.
-- [ ] The hunter, saved, gives his own knife and teaches it; the bear is then skinned well.
+- [x] An old knife early, before the wolves (in the ruined house or so): pelts taken with it are poor.
+- [x] After the eyes are shut the knife goes on (same E): pelt, fangs, meat.
+- [x] The hunter, saved, gives his own knife and teaches it; the bear is then skinned well.
+- Built 2026-12-30, waits for the judgement of the user. Nothing can be sold or cooked yet, and nobody asks for a pelt.
 
 ## 6. The user's models that are not used yet
 - [ ] Hunter: his clothes, his knife. His house: our pelts of bear and wolf on the floor, on the frame, in a pile; not the ones we made up.

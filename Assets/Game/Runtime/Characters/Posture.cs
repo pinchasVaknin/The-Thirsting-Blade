@@ -147,17 +147,49 @@ namespace Game
         {
             float reaches = Rises(progress, LastService.Down * .7f, LastService.Lays), leaves = Rises(progress, LastService.Leaves, LastService.Rises + .04f), over = LastService.Strokes(progress), on = reaches * (1f - leaves);
             Posture p = OnBothKnees;
-            float low = Mathf.InverseLerp(.42f, -.12f, eye.y) * on;
-            p.HipsPitch += 44f * low;
-            p.ChestPitch += 62f * low;
-            p.HeadPitch += 40f * low + 10f * over * on;
+            float low = Mathf.InverseLerp(.50f, -.12f, eye.y) * on;
+            p.HipsPitch += 40f * low;
+            p.ChestPitch += 80f * low;
+            p.ChestYaw -= 8f * on; // the shoulder goes with the hand
+            p.HeadPitch += 62f * low + 10f * over * on;
             p.Hips += new Vector3(0f, -.06f, -.09f) * low;
             // From the brow, on his side of the eye, over it and off.
             Limb palm = Hand(eye.x + .02f, eye.y + Mathf.Lerp(.055f, -.015f, Mathf.Sin(Mathf.PI * over)), eye.z + Mathf.Lerp(-.16f, -.025f, over), new Vector3(.8f, .3f, -.5f));
-            (palm.Flat, palm.Pressed) = (1f, 1f);
+            (palm.Flat, palm.Pressed) = (.72f, 1f); // a wrist bends back no further
             p.RightHand = Limb.Lerp(p.RightHand, palm, on);
             p.RightHand.At += Vector3.up * (.07f * Mathf.Sin(Mathf.PI * on));
             p.RightCurl = Mathf.Lerp(p.RightCurl, .12f, on);
+            return p;
+        }
+
+        /// <summary>On both knees behind the back of a dead animal: the left hand lies on its flank, the right one draws the knife along it; later both hold the folded pelt and put it away at his side. The course of <see cref="Core.Skinning"/>.</summary>
+        /// <param name="flank">The place he cuts, seen from him.</param>
+        /// <param name="half">Half as wide as the folded pelt.</param>
+        public static Posture Skinning(float progress, Vector3 flank, float half)
+        {
+            Core.Skinning.Knife(progress, out float along, out float lifted);
+            bool done = progress >= Core.Skinning.Done;
+            float on = done ? 0f : Rises(progress, Core.Skinning.Down * .6f, Core.Skinning.Cuts);
+            Posture p = OnBothKnees;
+            float low = Mathf.InverseLerp(.62f, .05f, flank.y) * on, leans = Mathf.Lerp(-2f, 2f, along) * on;
+            p.HipsPitch += 38f * low + leans;
+            p.ChestPitch += 46f * low + leans;
+            p.HeadPitch += 22f * low;
+            p.Hips += new Vector3(0f, -.05f, -.05f) * low;
+            Limb rests = Hand(flank.x - .20f, flank.y + .055f, flank.z - .05f, new Vector3(-.8f, .3f, -.5f));
+            (rests.Flat, rests.Pressed) = (Mathf.Lerp(.7f, 1f, Mathf.InverseLerp(.15f, .4f, flank.y)), 1f); // so low the wrist goes no further
+            p.LeftHand = Limb.Lerp(p.LeftHand, rests, on);
+            p.LeftCurl = Mathf.Lerp(p.LeftCurl, .15f, on);
+            Limb cuts = Hand(flank.x + Mathf.Lerp(.24f, -.03f, along), flank.y + .085f + .07f * lifted, flank.z - Mathf.Lerp(.10f, .15f, along), new Vector3(.8f, .2f, -.5f), -20f);
+            p.RightHand = Limb.Lerp(p.RightHand, cuts, on);
+            p.RightCurl = Mathf.Lerp(p.RightCurl, .85f, done ? 0f : Rises(progress, 0f, Core.Skinning.Down));
+            if (!done) return p;
+            float puts = Rises(progress, Core.Skinning.Puts, Core.Skinning.Away), leaves = Rises(progress, Core.Skinning.Away, Core.Skinning.Rises);
+            Vector3 held = Vector3.Lerp(new Vector3(0f, .66f, .34f), new Vector3(.10f, .50f, .20f), puts);
+            p.ChestPitch += -14f * (1f - puts);
+            Limb left = Hand(held.x - half, held.y, held.z - .05f, new Vector3(-.8f, -.2f, -.5f), 60f), right = Hand(held.x + half, held.y, held.z - .05f, new Vector3(.8f, -.2f, -.5f), 60f);
+            (p.LeftHand, p.RightHand) = (Limb.Lerp(left, p.LeftHand, leaves), Limb.Lerp(right, p.RightHand, leaves));
+            (p.LeftCurl, p.RightCurl) = (Mathf.Lerp(.45f, p.LeftCurl, leaves), Mathf.Lerp(.45f, p.RightCurl, leaves));
             return p;
         }
 

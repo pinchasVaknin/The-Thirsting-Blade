@@ -61,7 +61,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8314285954369060842}
+  - {fileID: 4146254301876426668}
   - {fileID: 3843771160774423934}
   - {fileID: 2167140204102697024}
   - {fileID: 8738543075303656556}
@@ -577,38 +577,6 @@ Transform:
   - {fileID: 557871553879712845}
   m_Father: {fileID: 1633388210326605938}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2172393772768205519
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8314285954369060842}
-  m_Layer: 0
-  m_Name: Bear
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8314285954369060842
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2172393772768205519}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 2557463265439711569}
-  m_Father: {fileID: 7053571162004178475}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2535932678160283146
 GameObject:
   m_ObjectHideFlags: 0
@@ -671,6 +639,38 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4745664108270901264}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2926894741310658071
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4146254301876426668}
+  m_Layer: 0
+  m_Name: Bear
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4146254301876426668
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2926894741310658071}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+  m_LocalPosition: {x: -0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2557463265439711569}
+  m_Father: {fileID: 7053571162004178475}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3356584701514010345
 GameObject:
@@ -1648,8 +1648,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.BeastFighter
   style:
-    Reaches: 2.1
-    Stops: 1.75
+    Reaches: 1.52
+    Stops: 1.4
     LeapsFrom: 0
     LeapsTo: 0
     Circles: 0
@@ -1668,6 +1668,7 @@ MonoBehaviour:
   - {x: -0.064556405, y: 0.2886561, z: -0.06648648}
   - {x: 0.06358143, y: 0.29109165, z: -0.07113416}
   shut: {fileID: 2800000, guid: b0f5425bc818c5e4cbc30b240bbe084c, type: 3}
+  flayed: {fileID: 2800000, guid: cd9d56c1a420e734f816894f07e95ca7, type: 3}
   voice: {fileID: 2891475868590838750}
   calls: {fileID: 8300000, guid: b2c56251e02814a458d6b34627e7dc07, type: 3}
   growls: {fileID: 8300000, guid: bda8f3c0a40508940b9b82e5734ee93e, type: 3}
@@ -1860,5 +1861,5 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2154065932397703913}
-  m_Father: {fileID: 8314285954369060842}
+  m_Father: {fileID: 4146254301876426668}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

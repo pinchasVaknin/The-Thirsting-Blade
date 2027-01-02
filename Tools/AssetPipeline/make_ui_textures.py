@@ -160,3 +160,15 @@ def straws(d, k):
     for i in range(12): y = 24 + i * 7.6; w = 24 * (1 - abs((y - 66) / 54) ** 3) ** .5; d.line([(64 - w) * k, (y + 1.5) * k, (64 + w) * k, (y - 1.5) * k], fill=190, width=int(1.7 * k))
     for s in (-1, 1): d.line([64 * k, 34 * k, (64 + s * 17) * k, 54 * k, (64 + s * 25) * k, 82 * k], fill=255, width=6 * k, joint="curve")
 img = brush(128, sandal, (.86, .72, .44), wide=3); b = brush(128, straws, (0, 0, 0), wide=3); over(img, np.array((.24, .15, .06)), b[..., 3] * .85); save("found_sandal", img)
+def two(name, shape, colour, marks, dark_colour=(.12, .07, .04)):
+    im = brush(128, shape, colour, wide=3); b = brush(128, marks, (0, 0, 0), wide=3); over(im, np.array(dark_colour), b[..., 3] * .85); save(name, im)
+def poly(*pts): return lambda d, k: d.polygon([(x * k, y * k) for x, y in pts], fill=255)
+def strokes(w, *lines_): return lambda d, k: [d.line([v * k for v in l], fill=255, width=int(w * k), joint="curve") for l in lines_]
+two("found_old_knife", poly((22, 104), (32, 114), (66, 80), (96, 52), (104, 34), (94, 30), (86, 40), (58, 68)), (.62, .44, .32), strokes(3, (56, 66, 70, 80), (52, 70, 66, 84), (48, 74, 62, 88), (80, 58, 84, 62), (90, 46, 94, 50)))
+two("found_hunter_knife", poly((16, 106), (26, 116), (58, 84), (92, 54), (112, 22), (104, 18), (78, 40), (48, 72)), (.84, .84, .84), strokes(4, (46, 70, 60, 84), (18, 106, 48, 76), (24, 112, 54, 82)))
+hide = ((64, 10), (74, 24), (92, 20), (112, 28), (108, 38), (92, 42), (90, 62), (94, 82), (112, 92), (106, 102), (86, 98), (72, 104), (66, 122), (60, 122), (56, 104), (42, 98), (22, 102), (16, 92), (34, 82), (38, 62), (36, 42), (20, 38), (16, 28), (36, 20), (54, 24))
+hairs = strokes(2.4, (64, 22, 64, 96), (54, 40, 50, 52), (74, 40, 78, 52), (54, 60, 50, 72), (74, 60, 78, 72), (56, 80, 52, 90), (72, 80, 76, 90))
+two("found_wolf_pelt", poly(*hide), (.70, .66, .60), hairs); two("found_bear_pelt", poly(*hide), (.40, .30, .24), hairs, (.05, .03, .02))
+def fang_(d, k): d.polygon([((64 - 26 * np.cos(a) * (1 - t) + 26 * t * t - 8) * k, (18 + 94 * t) * k) for a, t in [(0, t) for t in np.linspace(0, 1, 16)] + [(np.pi, t) for t in np.linspace(1, 0, 16)]], fill=255)
+two("found_fang", fang_, (.94, .88, .74), strokes(2.2, (44, 30, 80, 30), (50, 42, 58, 68)), (.40, .28, .16))
+two("found_meat", poly((12, 58), (24, 38), (60, 30), (100, 34), (116, 54), (114, 82), (92, 96), (50, 98), (20, 86)), (.80, .66, .42), strokes(5, (42, 34, 38, 94), (78, 32, 80, 96)), (.45, .10, .07))

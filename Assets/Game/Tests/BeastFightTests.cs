@@ -37,6 +37,27 @@ namespace Game.Tests
             Assert.That(will.Tick(Dt, 3.5f, 5f, false), Is.EqualTo(BeastWish.Circles), "then it rests");
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AWound_DoesNotTakeTheBlowFromWhoIsStubborn(bool stubborn)
+        {
+            var beast = new Fighter(new FighterSpec { Stubborn = stubborn, Balance = 160f }, new WeaponSpec());
+            beast.TryStrike(BladeLine.Right);
+            beast.Tick(Dt);
+            beast.Pierce(16f, BodyZone.Torso);
+            Assert.That(beast.State, Is.EqualTo(stubborn ? CombatState.Windup : CombatState.Stagger));
+            var hurt = new Fighter(new FighterSpec { Stubborn = stubborn, Balance = 160f }, new WeaponSpec());
+            hurt.Pierce(16f, BodyZone.Torso);
+            hurt.TryStrike(BladeLine.Right);
+            Assert.That(hurt.State, Is.EqualTo(stubborn ? CombatState.Windup : CombatState.Stagger), "nor does it come late");
+            beast.Pierce(500f, BodyZone.Torso);
+            Assert.That(beast.IsDead);
+            var falls = new Fighter(new FighterSpec { Stubborn = stubborn, Balance = 10f }, new WeaponSpec());
+            falls.TryStrike(BladeLine.Right);
+            falls.Pierce(16f, BodyZone.Torso);
+            Assert.That(falls.State, Is.EqualTo(CombatState.Stagger), "without balance it reels");
+        }
+
         [Test]
         public void AWoundedBear_StaysWhereItIs()
         {
@@ -127,6 +148,39 @@ namespace Game.Tests
             pack.Tick(10f, 1, 3, false);
             Assert.That(pack.IsOver);
             Assert.That(WolfPack.From(pack.Kept).IsOver);
+        }
+
+        [Test]
+        public void ARustyKnife_TearsThePelt_AGoodOneDoesNot()
+        {
+            var pack = new Pack();
+            Assert.That(Spoils.HasKnife(pack), Is.False);
+            pack.Takes(Goods.OldKnife);
+            Assert.That((Spoils.HasKnife(pack), Spoils.HasGoodKnife(pack)), Is.EqualTo((true, false)));
+            Spoils.Of(BeastKind.Wolf, false).GoesInto(pack);
+            Assert.That((pack.Of(Goods.WolfPelt), pack.Of(Goods.TornWolfPelt), pack.Of(Goods.Fang), pack.Of(Goods.Meat)), Is.EqualTo((1, 1, 2, 1)));
+            Spoils.Of(BeastKind.Wolf, true).GoesInto(pack);
+            Assert.That((pack.Of(Goods.WolfPelt), pack.Of(Goods.TornWolfPelt), pack.Of(Goods.Meat)), Is.EqualTo((2, 1, 3)));
+            Assert.That(Find.WolfPelts(2, 1).Words, Does.EndWith("1 of them torn."));
+            var again = new Pack();
+            again.Remember(pack.Kept);
+            Assert.That(again.Of(Goods.TornWolfPelt), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Skinning_CanBeLeft_UntilItGrowsDark()
+        {
+            foreach (bool late in new[] { false, true })
+            {
+                var work = new Skinning();
+                int dark = 0, taken = 0, away = 0;
+                work.GrowsDark += () => dark++; work.Taken += () => taken++; work.PutAway += () => away++;
+                work.Begin();
+                while (work.Progress < (late ? Skinning.Darkens + .01f : Skinning.Darkens - .02f)) work.Tick(Dt, true);
+                Assert.That(work.CanLeave, Is.EqualTo(!late));
+                work.Leave();
+                Assert.That((dark, taken, away), Is.EqualTo(late ? (1, 1, 1) : (0, 0, 0)));
+            }
         }
 
         [Test]

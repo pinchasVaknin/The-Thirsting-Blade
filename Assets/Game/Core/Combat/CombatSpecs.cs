@@ -54,6 +54,8 @@ namespace Game.Core
         public float FeintShare { get; set; } = .65f;
         /// <summary>Wounded down to this share of health he gives up, alive, however hard the blow was; 0 for whoever fights to the death.</summary>
         public float YieldsBelow { get; set; }
+        /// <summary>A wound neither takes from him a blow that has begun nor holds one back; only lost balance does.</summary>
+        public bool Stubborn { get; set; }
         public float KickCost { get; set; } = 30f;
         /// <summary>What a kick does to whoever gets it: no wound, but he is thrown back and has to find his feet.</summary>
         public float KickBalanceLoss { get; set; } = 34f;

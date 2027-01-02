@@ -37,3 +37,9 @@ for late, soft in ((.17, .24), (.31, .17), (.52, .11)): m = int(SR * late); far[
 wav("wolf_calls", far, .7)
 d = .85; wav("wolf_growls", throat(curve(d, (0, 74), (.3, 104), (.85, 70)), .9, (330, 160, 1.0), (850, 260, .7), (1900, 500, .3)) * curve(d, (0, .4), (.25, 1), (.85, 0)), .7)
 d = .42; wav("wolf_yelps", throat(curve(d, (0, 420), (.08, 760), (.42, 380)), .18, (650, 330, 1.0), (1500, 500, .6), (2900, 700, .2)) * curve(d, (0, .6), (.06, 1), (.42, 0)), .75)
+
+# A knife through hide: one long pull that tears in small steps, wet underneath.
+d = .95; k = np.arange(int(SR * d)) / SR; hiss = rng.standard_normal(len(k)); f = np.fft.rfftfreq(len(k), 1 / SR)
+band = lambda lo, hi: np.fft.irfft(np.fft.rfft(hiss) * np.exp(-((np.log(f + 1) - np.log((lo * hi) ** .5)) / np.log(hi / lo) * 2.2) ** 2), len(k))
+steps = np.clip(.45 + .55 * smooth(len(k), 260), 0, 1.6) ** 2
+wav("knife_cuts", (band(900, 4200) * steps + 2.2 * band(160, 700) * np.clip(.4 + .5 * smooth(len(k), 1300), 0, 1)) * curve(d, (0, 0), (.12, .8), (.62, 1), (.95, 0)), .4)

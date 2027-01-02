@@ -11,7 +11,7 @@ namespace Game
 
         private sealed class Row { public Image Picture; public Text Name, Words; }
 
-        private readonly Row[] _rows = new Row[2];
+        private readonly Row[] _rows = new Row[3];
         private readonly Sprite[] _pictures;
         private readonly Image _shade;
         private int _count;
@@ -45,6 +45,7 @@ namespace Game
         public void Show(params Find[] finds)
         {
             (_count, _left) = (Mathf.Min(finds.Length, _rows.Length), Stays);
+            _shade.rectTransform.sizeDelta = new Vector2(1250f, _count > 2 ? 410f : 300f);
             for (int i = 0; i < _count; i++)
             {
                 _rows[i].Picture.sprite = System.Array.Find(_pictures, p => p.name == "found_" + finds[i].Picture);

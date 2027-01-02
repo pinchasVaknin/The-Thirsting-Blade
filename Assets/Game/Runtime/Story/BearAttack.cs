@@ -17,6 +17,7 @@ namespace Game
         [SerializeField] private RegionStreamer streamer;
         [SerializeField] private GameSession session;
         [SerializeField] private TalkDirector talk;
+        [SerializeField] private Hud hud;
         [SerializeField] private BeastFighter bear;
 
         private BearHunt _hunt;
@@ -28,7 +29,7 @@ namespace Game
         private VillagerBody _his;
         private float _look, _next, _fallen, _dead, _up;
         private int _noticed;
-        private bool _called, _roared, _lies, _goesHome;
+        private bool _gives, _called, _roared, _lies, _goesHome;
 
         public BearHunt Hunt => _hunt;
         public BeastFighter Bear => _bear;
@@ -69,6 +70,7 @@ namespace Game
 
             if (_hunt.Stage == HuntStage.Before) Notices(here);
             HisBody(dt);
+            if (_gives && _hunt.Stage == HuntStage.Saved && _hunter.Talk != null && !_hunter.HasMuchToSay && !talk.Busy) { _gives = false; player.Pack.Takes(Goods.HunterKnife); hud.Found(Core.Find.HunterKnife); }
             if (_bear.IsDead) return;
             bool ren = !_self.Fighter.IsDead;
             HuntStage was = _hunt.Stage;
@@ -108,7 +110,7 @@ namespace Game
                 _bear.Self.Fighter.StrikeReceived += (outcome, contact) => { if (outcome != StrikeOutcome.Ignored) _hunt.BearIsHurt(); };
                 _bear.Self.Fighter.Died += () => { _hunt.BearDies(); Keep(); };
                 _bear.PutAt(Before, YawOf(-Way));
-                if (_hunt.BearIsDead) _bear.LiesDead();
+                if (_hunt.BearIsDead) { _bear.LiesDead(); if (player.Pack.HasEmptied(BearHunt.Pelt)) _bear.Flay(); }
                 else if (_hunt.Stage == HuntStage.Lost) _bear.PutAt(TollGate.Earth(Place + Way * 9f), YawOf(Way));
             }
             (_lies, _goesHome) = (false, false);
@@ -124,7 +126,9 @@ namespace Game
         {
             _hunter.Shuns = false;
             _hunter.Remark = HuntWords.Remark;
-            _hunter.Talk = _hasTalked != null && _hasTalked(HuntWords.Hunter) ? null : HuntWords.Thanks;
+            bool thanked = _hasTalked != null && _hasTalked(HuntWords.Hunter);
+            _gives = player.Pack.Of(Goods.HunterKnife) == 0;
+            _hunter.Talk = !thanked ? HuntWords.Thanks : _gives ? HuntWords.Knife : null;
         }
 
         // ------------------------------------------------ the hunter

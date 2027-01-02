@@ -55,7 +55,7 @@ namespace Game.EditorTools
                 {
                     Vector2 at = yard.At(right, ahead);
                     GameObject stands = put(thing, at.x, at.y, yard.Yaw + turned, room);
-                    if (thing == "RuinedHouse") SetBox(stands.transform);
+                    if (thing == "RuinedHouse") { SetBox(stands.transform); SetKnife(stands.transform); }
                     if (thing == "BurnerHut") SetMap(stands.transform);
                 }
             }
@@ -97,6 +97,14 @@ namespace Game.EditorTools
             {
                 var box = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/KeepsakeBox.prefab"));
                 box.transform.SetPositionAndRotation(house.TransformPoint(3.34f, .28f, -1.60f), house.rotation * Quaternion.Euler(0f, -90f, 0f));
+            }
+
+            // Beside the cold hearth lies what they cooked with. Places as in make_village.py (ruined_house).
+            void SetKnife(Transform house)
+            {
+                var knife = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/OldKnife.prefab"));
+                knife.transform.SetPositionAndRotation(house.TransformPoint(.62f, .042f, 1.06f), house.rotation * Quaternion.Euler(0f, 128f, 0f));
+                Paths.Wire(knife.AddComponent<LyingGood>(), ("what", Goods.OldKnife));
             }
 
             // On the boards by his bed lies the map of the road. Places as in make_village.py (hut).

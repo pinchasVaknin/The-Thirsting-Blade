@@ -118,7 +118,7 @@ namespace Game.Core
                 Begin(line, false, 1f, IsLoaded && !line.IsThrust);
                 return true;
             }
-            if (!CanAct)
+            if (!CanAct && !(_spec.Stubborn && State == CombatState.Stagger && !_open)) // its blow comes when its body strikes, wounded or not
             {
                 bool canBuffer = State == CombatState.Recovery || State == CombatState.Strike;
                 if (canBuffer) { _bufferedStrike = line; _bufferedReadiness = readiness; _bufferAge = 0f; }
@@ -409,6 +409,7 @@ namespace Game.Core
         {
             Balance.Drain(balance);
             bool open = Balance.IsEmpty;
+            if (_spec.Stubborn && !open && (State == CombatState.Windup || State == CombatState.Strike)) return;
             Stagger(open ? _spec.OpenTime : stagger, open);
         }
 

@@ -99,6 +99,8 @@ namespace Game.Core
         public const float Seen = 42f, Lives = 21f;
         /// <summary>So near the bear turns on Ren; so far it lets him go and turns back to the hunter.</summary>
         public const float Minds = 8.5f, LetsGo = 38f;
+        /// <summary>By this it is remembered that Ren has taken its pelt (<see cref="Pack.HasEmptied"/>).</summary>
+        public const string Pelt = "bear_pelt";
 
         public HuntStage Stage { get; private set; }
         public bool BearIsDead { get; private set; }
@@ -185,7 +187,8 @@ namespace Game.Core
     public static class HuntWords
     {
         public const string Hunter = "Matahei";
-        public const string ShutsEyes = "Close its eyes";
+        public const string ShutsEyes = "E  Close its eyes", TakesPelt = "E  Take its pelt";
+        public const string NoKnife = "A good pelt. With a knife I could take it.";
         public const string CallsOut = "Here! Over here! It has my leg!";
         /// <summary>Before the empty hut, behind it, and where the tracks of the bear begin.</summary>
         public static readonly string[] Traces = { "A hunter lives here. Nobody in. The ashes are still warm.", "Footprints, behind the hut. He went into the wood.", "And something heavy went after him." };
@@ -199,6 +202,16 @@ Matahei: To my hut, yes. I have walked it on worse legs.
 Matahei: Nobody comes this far in. How did you find me?
 Ren: You left tracks behind your hut.
 Matahei: So did the bear. Most people turn round when they see those.
+Matahei: And that one, do not leave it to rot. Then it was killed for nothing.
+Matahei: Take my knife. I have another. Go in from the back, one long cut, and pull with the fist, not with the blade. Then the pelt comes off whole.
+Ren: A good knife.
+Matahei: Keep it sharp, and it stays one.
 Matahei: Come and see me when I can stand straight. There are things about a bow that nobody showed you. I saw how you carry it.");
+
+        /// <summary>For whoever had thanks from him on a day on which he had no knife to give yet.</summary>
+        public static Dialogue Knife => Dialogue.Of(@"Matahei: One more thing. Take my knife. I have another.
+Matahei: Go in from the back, one long cut, and pull with the fist, not with the blade. Then the pelt comes off whole.
+Ren: A good knife.
+Matahei: Keep it sharp, and it stays one.");
     }
 }

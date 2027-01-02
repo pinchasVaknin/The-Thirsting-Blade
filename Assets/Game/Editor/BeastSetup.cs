@@ -112,6 +112,81 @@ namespace Game.EditorTools
             return face.sharedMesh.bindposes[System.Array.IndexOf(face.bones, Skull(face))].MultiplyPoint3x4(places[best]);
         }
 
+        /// <summary>The picture of the animal without its pelt: flesh with white skin over it, streaked along the body. Head and paws keep their fur, as a hunter leaves them.</summary>
+        private static void Flayed(string kind, SkinnedMeshRenderer face, float skull, Vector2[] eyes)
+        {
+            const int n = 1024;
+            var picture = new Texture2D(2, 2, TextureFormat.RGB24, false);
+            picture.LoadImage(System.IO.File.ReadAllBytes($"{Paths.Textures}/{kind}_shut.png"));
+            Color[] fur = picture.GetPixels();
+            int wide = picture.width, high = picture.height;
+            var keeps = new float[n * n];
+            var place = new Vector3[n * n];
+            Mesh whole = face.sharedMesh;
+            int head = System.Array.IndexOf(face.bones, Skull(face));
+            Vector3 brow = (InSkull(face, new Vector2(eyes[0].x, 1024f - eyes[0].y) / 1024f) + InSkull(face, new Vector2(eyes[1].x, 1024f - eyes[1].y) / 1024f)) * .5f;
+            int[] paws = Enumerable.Range(0, face.bones.Length).Where(b => face.bones[b].name.StartsWith("Toes")).ToArray();
+            Matrix4x4[] binds = whole.bindposes;
+            using (Mesh.MeshDataArray data = MeshUtility.AcquireReadOnlyMeshData(whole))
+            {
+                Mesh.MeshData mesh = data[0];
+                using var places = new Unity.Collections.NativeArray<Vector3>(mesh.vertexCount, Unity.Collections.Allocator.Temp);
+                using var pictures = new Unity.Collections.NativeArray<Vector2>(mesh.vertexCount, Unity.Collections.Allocator.Temp);
+                mesh.GetVertices(places);
+                mesh.GetUVs(0, pictures);
+                float Fur(Vector3 at)
+                {
+                    float of = Mathf.InverseLerp(skull * 1.45f, skull * 1.15f, Vector3.Distance(binds[head].MultiplyPoint3x4(at), brow));
+                    foreach (int paw in paws) of = Mathf.Max(of, Mathf.InverseLerp(skull * 1.25f, skull * .95f, binds[paw].MultiplyPoint3x4(at).magnitude));
+                    return of;
+                }
+                for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                {
+                    if (face.sharedMaterials[sub].name.Contains("mouth")) continue;
+                    using var corners = new Unity.Collections.NativeArray<int>(mesh.GetSubMesh(sub).indexCount, Unity.Collections.Allocator.Temp);
+                    mesh.GetIndices(corners, sub);
+                    for (int t = 0; t < corners.Length; t += 3)
+                    {
+                        Vector2 a = pictures[corners[t]] * n, b = pictures[corners[t + 1]] * n, c = pictures[corners[t + 2]] * n;
+                        Vector3 pa = places[corners[t]], pb = places[corners[t + 1]], pc = places[corners[t + 2]];
+                        float fa = Fur(pa), fb = Fur(pb), fc = Fur(pc), area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                        if (Mathf.Abs(area) < 1e-6f) continue;
+                        const float beyond = 2f; // over the seams of the picture
+                        for (int y = Mathf.Max(0, (int)(Mathf.Min(a.y, b.y, c.y) - beyond)); y <= Mathf.Min(n - 1, Mathf.Max(a.y, b.y, c.y) + beyond); y++)
+                        for (int x = Mathf.Max(0, (int)(Mathf.Min(a.x, b.x, c.x) - beyond)); x <= Mathf.Min(n - 1, Mathf.Max(a.x, b.x, c.x) + beyond); x++)
+                        {
+                            float px = x + .5f, py = y + .5f, v = ((px - a.x) * (c.y - a.y) - (py - a.y) * (c.x - a.x)) / area, w = ((b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x)) / area, u = 1f - v - w;
+                            bool inside = u >= 0f && v >= 0f && w >= 0f;
+                            if (!inside && (place[y * n + x] != Vector3.zero || Mathf.Min(u, v, w) < -.6f)) continue;
+                            (keeps[y * n + x], place[y * n + x]) = (Mathf.Clamp01(fa * u + fb * v + fc * w), pa * u + pb * v + pc * w + Vector3.one * 1e-5f);
+                        }
+                    }
+                }
+            }
+            static float Cloud(Vector3 p) => (Mathf.PerlinNoise(p.x + 31f, p.y + 17f) + Mathf.PerlinNoise(p.y + 5f, p.z + 43f) + Mathf.PerlinNoise(p.z + 71f, p.x + 11f)) / 3f;
+            // Metres in the model may be anything: measured by the skull.
+            var flesh = new Color[n * n];
+            Vector3 along = binds[head].inverse.MultiplyVector(Vector3.up).normalized;
+            for (int i = 0; i < flesh.Length; i++)
+            {
+                Color hair = fur[(i / n) * high / n * wide + (i % n) * wide / n];
+                Vector3 at = place[i] / (binds[head].inverse.lossyScale.x * skull);
+                float broad = Cloud(at * 2.6f), fine = Cloud(at * 16f + along * broad * 6f), skin = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.50f, .66f, broad * .6f + fine * .4f));
+                Color raw = Color.Lerp(new Color(.27f, .085f, .07f), new Color(.40f, .15f, .125f), Mathf.InverseLerp(.3f, .7f, fine));
+                raw = Color.Lerp(raw, new Color(.55f, .40f, .36f), .18f + skin * .45f);
+                float rough = keeps[i] + (Cloud(at * 14f) - .5f) * .6f, keep = place[i] == Vector3.zero ? 1f : Mathf.InverseLerp(.40f, .58f, rough);
+                flesh[i] = Color.Lerp(raw, hair, keep);
+            }
+            var into = new Texture2D(n, n, TextureFormat.RGB24, false);
+            into.SetPixels(flesh);
+            string path = $"{Paths.Textures}/{kind}_flayed.png";
+            System.IO.File.WriteAllBytes(path, into.EncodeToPNG());
+            Object.DestroyImmediate(into);
+            Object.DestroyImmediate(picture);
+            AssetDatabase.ImportAsset(path);
+            Picture(kind + "_flayed", TextureImporterType.Default, 1024);
+        }
+
         /// <summary>What makes it an opponent: life, paw or jaws as a weapon, how it goes about it, its voice.</summary>
         private static void Fights(GameObject root, bool bear, SkinnedMeshRenderer face)
         {
@@ -121,7 +196,7 @@ namespace Game.EditorTools
             (weapon.windup, weapon.flowWindup, weapon.loadedWindup, weapon.strike, weapon.recovery) = (.24f, .24f, .24f, .34f, bear ? .5f : .3f);
             CharacterDefinition character = PrefabSetup.MakeCharacter(name + "Fighter", Paths.Save(weapon, $"{Paths.Data}/{name}Attack.asset"), c =>
             {
-                (c.displayName, c.faction, c.heals) = (name, Faction.Beast, 0f);
+                (c.displayName, c.faction, c.heals, c.stubborn) = (name, Faction.Beast, 0f, bear);
                 (c.health, c.balance) = bear ? (170f, 160f) : (30f, 60f);
             });
             var upright = root.AddComponent<CharacterController>(); // every fighter has one; an animal goes on its own legs
@@ -135,13 +210,15 @@ namespace Game.EditorTools
             Paths.Wire(fights, ("trunk", bear ? .47f : .21f), ("skull", bear ? .29f : .16f), ("lenient", bear ? 0f : .26f), ("beyond", bear ? .3f : .2f), ("light", bear ? .25f : .9f), ("stubborn", bear), ("hurries", bear ? 5.2f : 6.5f), ("circlesAt", bear ? 1.6f : 2.8f),
                 ("voice", voice), ("calls", PrefabSetup.Sound(kind + "_calls")), ("growls", PrefabSetup.Sound(kind + "_growls")), ("yelps", PrefabSetup.Sound(kind + "_yelps")));
             Paths.Wire(fights, ("shut", Paths.Load<Texture2D>($"{Paths.Textures}/{kind}_shut.png")));
+            Flayed(kind, face, bear ? .29f : .16f, bear ? BearEyes : WolfEyes);
+            Paths.Wire(fights, ("flayed", Paths.Load<Texture2D>($"{Paths.Textures}/{kind}_flayed.png")));
             var numbers = new SerializedObject(fights);
             Vector3[] eyes = (bear ? BearEyes : WolfEyes).Select(at => InSkull(face, new Vector2(at.x, 1024f - at.y) / 1024f)).OrderBy(e => root.transform.InverseTransformPoint(Skull(face).TransformPoint(e)).x).ToArray();
             SerializedProperty into = numbers.FindProperty("eyes");
             into.arraySize = 2;
             for (int i = 0; i < 2; i++) into.GetArrayElementAtIndex(i).vector3Value = eyes[i];
             void Set(string what, float value) => numbers.FindProperty("style." + what).floatValue = value;
-            Set("Reaches", bear ? 2.1f : 1.15f); Set("Stops", bear ? 1.75f : .95f);
+            Set("Reaches", bear ? 1.52f : 1.15f); Set("Stops", bear ? 1.4f : .95f); // the claws come 1.5 m far; from further off it struck the air
             Set("LeapsFrom", bear ? 0f : 2.7f); Set("LeapsTo", bear ? 0f : 3.9f);
             Set("Circles", bear ? 0f : 3.4f);
             Set("ShortestPause", bear ? .9f : 1.0f); Set("LongestPause", bear ? 2.1f : 2.8f);

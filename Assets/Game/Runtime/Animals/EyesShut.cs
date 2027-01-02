@@ -7,7 +7,7 @@ namespace Game
     public sealed class EyesShut : PlayerController.ILabour
     {
         /// <summary>Metres between the eye and where he kneels; how long he looks for his place.</summary>
-        public const float Before = .60f;
+        public const float Before = .52f;
         private const float Patience = 9f, Walks = 1.45f;
 
         private readonly PlayerController _player;
