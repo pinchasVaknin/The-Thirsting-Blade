@@ -13,7 +13,7 @@ namespace Game.EditorTools
     /// </summary>
     internal static partial class Chart
     {
-        private const float ForestSouth = 40f, ForestHigh = 1300f, ForestWide = 480f;
+        private const float ForestSouth = 40f, ForestHigh = 1670f, ForestWide = 600f;
         public const string ForestPath = Paths.Root + "/Data/ForestMap.asset";
 
         private static RegionDefinition.Landmark[] InTheForest(V shrine)
@@ -23,7 +23,7 @@ namespace Game.EditorTools
             return new[]
             {
                 Mark("To the Vale", -30f, 118f), On("Charcoal burner", CedarRoad.Burner), Mark("Little shrine", shrine.x, shrine.y), On("Toll gate", CedarRoad.TollGate), On("Old house", CedarRoad.Ruin),
-                On("Forest village", CedarRoad.Village), On("Hunter's hut", CedarRoad.Hunter), On("Ruined fort", CedarRoad.Fort), On("Bandit camp", CedarRoad.Camp, true)
+                On("Forest village", CedarRoad.Village), On("Hunter's hut", CedarRoad.Hunter), Mark("Ruined fort", 0f, FortPlan.South + 60f), On("Bandit camp", CedarRoad.Camp, true)
             };
         }
 
@@ -73,7 +73,7 @@ namespace Game.EditorTools
             {
                 V at = new V(x + _brush.Any(-22f, 22f), y + _brush.Any(-14f, 14f));
                 float off = Mathf.Min(Off(at), Off(at + V.up * 30f)), rim = Mathf.InverseLerp(120f, 430f, Mathf.Abs(at.x - Points * .5f));
-                if (off < 74f || _brush.Any(0f, 1f) > .35f + rim * .6f) continue;
+                if (InFort(at, 34f) || off < 74f || _brush.Any(0f, 1f) > .35f + rim * .6f) continue;
                 float size = Mathf.Lerp(26f, 60f, rim) * _brush.Any(.8f, 1.15f);
                 int seed = Mathf.RoundToInt(x * 13f + y * 71f);
                 Stands(at, () => Hill(at, size, seed));
@@ -82,7 +82,7 @@ namespace Game.EditorTools
             {
                 V at = new V(_brush.Any(48f, 976f), _brush.Any(46f, 965f));
                 float off = Mathf.Min(Off(at), Off(at + V.up * 16f));
-                if (off < 17f || off > _brush.Any(60f, 330f) || open.Any(o => Mathf.Abs(o.x - at.x) < 46f && at.y - o.y > -34f && at.y - o.y < 30f) || water.Min(w => V.Distance(w, at)) < 9f) continue;
+                if (InFort(at, 12f) || off < 17f || off > _brush.Any(60f, 330f) || open.Any(o => Mathf.Abs(o.x - at.x) < 46f && at.y - o.y > -34f && at.y - o.y < 30f) || water.Min(w => V.Distance(w, at)) < 9f) continue;
                 float high = _brush.Any(15f, 22f);
                 Stands(at, () => Cedar(at, high));
             }
@@ -93,15 +93,26 @@ namespace Game.EditorTools
             House_(CedarRoad.Hunter, 0f, 0f, 16f, wood, false);
             House_(CedarRoad.Ruin, 0f, 0f, 15f, Grey, false);
             foreach ((float dx, float dy, float half) in new[] { (-30f, 8f, 15f), (30f, 12f, 17f), (-27f, -14f, 14f), (28f, -12f, 14f) }) House_(CedarRoad.Village, dx, dy, half, wood, false);
-            V little = At(shrine), gate = At(new V(CedarRoad.TollGate.X, CedarRoad.TollGate.Z)), fort = At(new V(CedarRoad.Fort.X, CedarRoad.Fort.Z));
+            V little = At(shrine), gate = At(new V(CedarRoad.TollGate.X, CedarRoad.TollGate.Z));
             Stands(little, () => Torii(little, 24f, Red));
             Stands(gate, () => { foreach (float s in new[] { -1f, 1f }) for (int k = 0; k < 3; k++) Panel(gate + new V(s * (13f + k * 12f), -2f), gate + new V(s * (25f + k * 12f), -2f)); Torii(gate, 30f, new Color(.30f, .24f, .20f)); });
-            Stands(fort + V.down * 8f, () =>
+            // The fort: three yards, one behind the other, its towers and the keep above all.
+            V In(float right, float ahead) => At(new V(right, FortPlan.South + ahead));
+            void Line(V a, V b) { int n = Mathf.CeilToInt(V.Distance(a, b) / 22f); for (int k = 0; k < n; k++) _brush.Stroke(V.Lerp(a, b, k / (float)n), V.Lerp(a, b, (k + 1.1f) / n), 1.3f, Ink, .8f); } // in short strokes, or the hand swings
+            void Front(FortPlan.Yard yard, float open)
             {
-                House(fort + V.up * 17f, 17f, 13f, 17f, stone, false);
-                House(fort, 32f, 13f, 20f, stone, false);
-                foreach (float s in new[] { -1f, 1f }) for (int k = 0; k < 3; k++) Panel(fort + new V(s * (30f + k * 11f), -9f), fort + new V(s * (41f + k * 11f), -9f + k));
-            });
+                V a = In(yard.Left, yard.Front), b = In(yard.Right, yard.Front);
+                int n = Mathf.RoundToInt((b.x - a.x) / 12f);
+                Stands(a, () => { for (int k = 0; k < n; k++) { V p = V.Lerp(a, b, k / (float)n), q = V.Lerp(a, b, (k + 1f) / n); if (Mathf.Abs((p.x + q.x) * .5f - In(open, 0f).x) > 8f) Panel(p, q); } });
+                foreach (float side in new[] { yard.Left, yard.Right }) { V low = In(side, yard.Front), high = In(side, yard.Back); Stands(high, () => Line(low, high)); }
+                Stands(In(yard.Left, yard.Back), () => Line(In(yard.Left, yard.Back), In(yard.Right, yard.Back)));
+            }
+            Front(FortPlan.Lower, FortPlan.Gate);
+            Front(FortPlan.Middle, FortPlan.Middle.RampMiddle);
+            Front(FortPlan.Upper, FortPlan.Upper.RampMiddle);
+            foreach ((float right, float ahead, float half) in new[] { (-88f, 4f, 9f), (88f, 4f, 9f), (FortPlan.Gate, 2f, 12f), (-68f, 108f, 8f), (2f, 160f, 13f) }) { V at = In(right, ahead); Stands(at, () => House(at, half, half * .8f, half * .8f, stone, false)); }
+            V keep = In(33f, 176f);
+            Stands(keep, () => { House(keep, 17f, 14f, 9f, stone, false); House(keep + V.up * 19f, 11f, 9f, 11f, stone, false); });
             Color[] bare = (Color[])_brush.Page.Clone();
             int n = 0;
             foreach ((float _, Action paints) in standing.OrderByDescending(s => s.Item1)) { _brush.Again(100 + n++); paints(); }
@@ -119,6 +130,8 @@ namespace Game.EditorTools
             Paths.Save(region, ForestPath);
             ArtSetup.Lit("map_sheet", Color.white, "chart_forest", .06f);
         }
+
+        private static bool InFort(V at, float margin) { V a = At(new V(FortPlan.Lower.Left, FortPlan.South)), b = At(new V(FortPlan.Lower.Right, FortPlan.South + FortPlan.Lower.Back)); return at.x > a.x - margin && at.x < b.x + margin && at.y > a.y - margin && at.y < b.y + margin; }
 
         /// <summary>The same sheet as it lies in a house: half a pace wide, not quite flat after being folded so long.</summary>
         public static Mesh SheetOnTheFloor()

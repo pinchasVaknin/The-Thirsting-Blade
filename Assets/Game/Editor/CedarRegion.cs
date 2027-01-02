@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 namespace Game.EditorTools
 {
     /// <summary>
-    /// The cedar forest north of the Vale: ground, the high road (<see cref="CedarRoad"/>), a stream with a bridge, side ways, the wood and those who live alone in it (<see cref="LonelyPlaces"/>). In four pieces, one behind the other, each a scene of its own.
+    /// The cedar forest north of the Vale: ground, the high road (<see cref="CedarRoad"/>), a stream with a bridge, side ways, the wood and those who live alone in it (<see cref="LonelyPlaces"/>). In five pieces, one behind the other, each a scene of its own.
     /// The places on the road are level and open; what stands on them comes later.
     /// </summary>
     internal static class CedarRegion
@@ -26,7 +26,7 @@ namespace Game.EditorTools
             ToHunter = { new Vector2(43.5f, 1075f), new Vector2(52f, 1078f), new Vector2(61f, 1075f), new Vector2(71f, 1072.5f), new Vector2(78.5f, 1071.4f) };
         private static readonly Vector2[][] SideWays = { ToShrine, ToView, ToBurner, ToCamp, ToRuin, ToHunter, CedarRoad.RoundVillage.Select(p => new Vector2(p.X, p.Z)).ToArray() };
         /// <summary>Level and open: the places on the road, and the lonely ones beside it.</summary>
-        private static readonly RoadPlace[] Clearings = CedarRoad.Places.Concat(CedarRoad.Lonely).Append(CedarRoad.Overturned).Append(CedarRoad.Mender).Append(CedarRoad.Bear).Append(CedarRoad.Wolves).ToArray();
+        private static readonly RoadPlace[] Clearings = CedarRoad.Places.Where(p => p.Name != CedarRoad.Fort.Name).Concat(CedarRoad.Lonely).Append(CedarRoad.Overturned).Append(CedarRoad.Mender).Append(CedarRoad.Bear).Append(CedarRoad.Wolves).ToArray();
         /// <summary>Where a floor lies: no grass comes up through it. Place, how far round it.</summary>
         private static readonly List<Vector3> Floors = new List<Vector3>();
         private static readonly Vector2 Shrine = new Vector2(98f, 322f), View = new Vector2(-98f, 975f);
@@ -68,6 +68,7 @@ namespace Game.EditorTools
             Floors.AddRange(TollPlace.Floors());
             Floors.AddRange(CampPlace.Floors());
             Floors.AddRange(ForestVillagePlace.Floors());
+            Floors.AddRange(FortPlace.Floors());
             Floors.Add(new Vector3(CedarRoad.Overturned.X + 1f, CedarRoad.Overturned.Z, 4.5f)); // where the cart lies: RoadTrap puts it there
             (float mx, float mz) = CedarRoad.AtMender(0f, .8f);
             Floors.Add(new Vector3(mx, mz, 1.9f)); // where the man with the sandal has his feet
@@ -102,7 +103,7 @@ namespace Game.EditorTools
             float rolling = (Mathf.PerlinNoise(x * .011f + 70f, z * .011f + 20f) - .5f) * 9f;
             float bumps = (Mathf.PerlinNoise(x * .055f + 31f, z * .055f) - .5f) * 3f + (Mathf.PerlinNoise(x * .17f, z * .17f + 9f) - .5f) * .7f;
             float higher = Mathf.PerlinNoise(x * .02f + 5f, z * .02f + 90f) * 9f * Smooth(16f, 75f, road);
-            float rim = Mathf.Max(Mathf.InverseLerp(104f, 150f, Mathf.Abs(x)), Mathf.InverseLerp(1256f, 1300f, z));
+            float rim = Mathf.Max(Mathf.InverseLerp(104f, 150f, Mathf.Abs(x)), Mathf.InverseLerp(CedarRoad.North - 44f, CedarRoad.North, z));
             return climb + rolling + bumps * Smooth(1f, 11f, road) + higher - .12f * (1f - Smooth(0f, 2f, road)) + 22f * rim * rim * (1f + .5f * Mathf.PerlinNoise(x * .04f, z * .04f + 70f));
         }
 
@@ -121,6 +122,7 @@ namespace Game.EditorTools
             void Flat(float px, float pz, float wide, float slope, float to) => h = Mathf.Lerp(h, to, 1f - Smooth(wide, wide + slope, Vector2.Distance(p, new Vector2(px, pz))));
             foreach (RoadPlace place in Clearings) Flat(place.X, place.Z, place.Wide, place.Wide * .5f + 14f, Hills(place.X, place.Z, 0f));
             h = TollPlace.Land(p, h, Hills(CedarRoad.TollGate.X, CedarRoad.TollGate.Z, 0f));
+            if (z > FortPlan.South - 51f) h = FortPlace.Land(p, h, Yard);
             Flat(Shrine.x, Shrine.y, ShrineWide, 7f, Hills(Shrine.x, Shrine.y, 0f));
             Flat(View.x, View.y, ViewWide, 17f, Hills(View.x, View.y, 0f) + 7f);
             Flat(Stream[Crossing].x, Stream[Crossing].y, 9f, 16f, Deck);
@@ -136,6 +138,9 @@ namespace Game.EditorTools
         }
 
         internal static float Land(float x, float z) => Height(x, z);
+
+        /// <summary>How high the lowest yard of the fort lies.</summary>
+        internal static float Yard => Hills(FortPlan.Gate, FortPlan.South - 16f, 0f);
 
         /// <summary>How far the middle of the stream is, and how high it stands there.</summary>
         private static float Water(Vector2 p, out float level)
@@ -219,6 +224,8 @@ namespace Game.EditorTools
                     open = Mathf.Max(open, 1f - Smooth(place.Wide - 2f, place.Wide + 5f, far));
                     trodden = Mathf.Max(trodden, (place.Name == CedarRoad.Ruin.Name ? .15f : place.Name == CedarRoad.Overturned.Name ? .3f : .65f) * (1f - Smooth(place.Wide * .35f, place.Wide * .75f, far)));
                 }
+                open = Mathf.Max(open, FortPlace.Light(p));
+                trodden = Mathf.Max(trodden, FortPlace.Trodden(p, ragged));
                 float dirt = Mathf.Max(Mathf.Max(1f - Smooth(1.7f, 3.1f, road + ragged), .8f * (1f - Smooth(.5f, 1.4f, side + ragged * .7f))), Mathf.Max(trodden, .3f * (1f - Smooth(.3f, 1.1f, Trails.Distance(Tracks, p) + ragged * .5f))));
                 float bed = 1f - Smooth(3f, 5.2f, Water(p, out _) + ragged), rock = Mathf.Max(Mathf.InverseLerp(32f, 44f, data.GetSteepness(i / (Paint - 1f), j / (Paint - 1f))), bed);
                 // Under the cedars there is hardly any grass: brown needles and moss. It is green where light falls in, beside the road and in the open places.
@@ -313,6 +320,7 @@ namespace Game.EditorTools
             TollPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             CampPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             ForestVillagePlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
+            FortPlace.Place(Holds, (prefab, x, z, yaw, room) => Put(prefab, x, z, yaw, 1f, room, null), OnGround);
             if (Holds(CedarRoad.Mender.Z))
             {
                 Put("FallenTrunk", CedarRoad.Mender.X, CedarRoad.Mender.Z, CedarRoad.MenderYaw, 1f, 2.6f, null);
@@ -411,7 +419,7 @@ namespace Game.EditorTools
             float t = Vector2.Dot(p - View, look) / look.sqrMagnitude;
             if (margin > 2f && t > 0f && t < 1f && (p - View - look * t).magnitude < 6f + 14f * t) return false;
             foreach (RoadPlace place in Clearings) if (Vector2.Distance(p, new Vector2(place.X, place.Z)) < place.Wide + margin) return false;
-            return TollPlace.IsOpen(p, margin) && Vector2.Distance(p, Shrine) > ShrineWide + margin * .5f && Vector2.Distance(p, View) > ViewWide + margin * .5f && ToSideWay(p) > 1.7f + margin * .3f && Trails.Distance(Tracks, p) > 1.3f + margin * .3f && Water(p, out _) > 3.2f + margin * .5f;
+            return TollPlace.IsOpen(p, margin) && FortPlace.IsOpen(p, margin) && Vector2.Distance(p, Shrine) > ShrineWide + margin * .5f && Vector2.Distance(p, View) > ViewWide + margin * .5f && ToSideWay(p) > 1.7f + margin * .3f && Trails.Distance(Tracks, p) > 1.3f + margin * .3f && Water(p, out _) > 3.2f + margin * .5f;
         }
 
         private static void PlaceNature(Transform wood)
@@ -457,7 +465,7 @@ namespace Game.EditorTools
             }
         }
 
-        private static bool IsFree(float x, float z, float radius)
+        internal static bool IsFree(float x, float z, float radius)
         {
             foreach (Vector3 t in Taken)
                 if (new Vector2(t.x - x, t.y - z).sqrMagnitude < Mathf.Pow(Mathf.Max(radius, t.z), 2f)) return false;

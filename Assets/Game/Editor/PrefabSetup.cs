@@ -321,6 +321,8 @@ namespace Game.EditorTools
             foreach ((string cedar, float thick) in new[] { ("Cedar0", .46f), ("Cedar1", .37f), ("Cedar2", .68f) }) Scenery(cedar, .75f, .175f, root => { Trunk(root, thick, 6f); PlainShadow(root); });
             MakeHorse();
             foreach (string thing in new[] { "SchoolGate", "SchoolWall", "SchoolLeaf", "TollGate", "TollLeaf", "TollBar", "TollWall", "TollBreach", "ForestGate", "Palisade" }) Scenery(thing, .073f, .01f, null);
+            foreach (string great in new[] { "FortGate", "FortTower", "FortTowerBurnt", "FortKeep", "FortHall" }) Scenery(great, .20f, .008f, null);
+            foreach (string wall in new[] { "FortStone", "FortCorner", "FortWall", "FortWallBroken", "FortWallBurnt", "FortInnerGate", "FortRuin", "FortBanner" }) Scenery(wall, .10f, .010f, null);
             Scenery("Mugwort", .054f, .012f, null);
             foreach (string small in new[] { "Strongbox", "StrongboxLid" }) Scenery(small, .024f, .008f, null);
             Scenery("CoinString", .0055f, .002f, null);

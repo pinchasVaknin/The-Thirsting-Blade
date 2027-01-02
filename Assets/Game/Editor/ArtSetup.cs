@@ -184,6 +184,9 @@ namespace Game.EditorTools
             Built("roof_tiles", "roof_tiles", new Color(1.35f, 1.4f, 1.45f));
             Built("tile_edge", null, new Color(.17f, .185f, .20f), .35f);
             Built("lime", "plaster", new Color(1.05f, 1.05f, 1.05f));
+            Built("castle_stone", "castle_stone", new Color(1.25f, 1.27f, 1.3f));
+            Built("charred", "timber", new Color(.20f, .19f, .19f)); // what the fire left of the fort
+            Built("banner", "fabric", new Color(.62f, .13f, .07f)).SetFloat("_Cull", (float)CullMode.Off);
             Built("dark_boards", "boards", new Color(.95f, .95f, 1f));
             Built("straw", "thatch_slope", new Color(1.95f, 1.75f, 1.35f));
             Built("kiln_clay", "clay", new Color(.50f, .44f, .40f)); // baked and black with smoke

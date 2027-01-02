@@ -90,3 +90,12 @@ save("shingles", mix(mix((.17, .15, .125), (.43, .40, .355), k), mix((.16, .13, 
 # tiles: four by four pantiles, each a hollow and a roll, one course over the other
 u, v = x * 4 % 1, y * 4 % 1; wave = np.where(u < .68, -np.sin(np.pi * u / .68) * .45, np.sin(np.pi * (u - .68) / .32)); tone = np.random.default_rng(140).uniform(.82, 1.12, (4, 4))[np.floor(y * 4).astype(int) % 4, np.floor(x * 4).astype(int) % 4]; under = 1 - step(0, .16, v)
 save("roof_tiles", mix((.155, .165, .18), (.30, .315, .335), .5 * noise(1.2, seed=141) + .3 * noise(.5, seed=142) + .2 * (wave * .5 + .5)) * tone[..., None] * (1 - .62 * under[..., None]) * (.72 + .28 * step(-.5, .3, wave))[..., None], wave * 3 + v * 2, 1.1, .38 + .12 * noise(1.3, seed=143))
+
+# castle_stone: four metres of a castle wall: big split stones laid without mortar, small ones wedged into the joints
+r = np.random.default_rng(150); rows, cols = 7, 6; pts = np.array([((c + .5 * (q % 2) + r.uniform(-.26, .26)) / cols % 1, (q + .5 + r.uniform(-.24, .24)) / rows) for q in range(rows + 1 - rows % 2 * 0) for c in range(cols) if q < rows])
+wx, wy = (noise(1.6, seed=151) - .5) * .035, (noise(1.6, seed=152) - .5) * .035; d1, d2, who = np.full((N, N), 9.), np.full((N, N), 9.), np.zeros((N, N), int)
+for i, (px, py) in enumerate(pts):
+    dx, dy = (x + wx - px + .5) % 1 - .5, (y + wy - py + .5) % 1 - .5; d = (np.abs(dx * cols * .92) ** 3 + np.abs(dy * rows) ** 3) ** (1 / 3); near = d < d1; d2 = np.where(near, d1, np.minimum(d2, d)); who[near] = i; d1 = np.where(near, d, d1)
+edge = d2 - d1; joint = 1 - step(.03, .13, edge); tone = r.uniform(.74, 1.16, len(pts))[who]; warm = r.uniform(0, 1, len(pts))[who]; rough, fine = noise(1.25, seed=153), noise(.5, seed=154); chips = step(.35, .75, noise(.9, seed=155)) * joint
+rgb = mix(mix((.25, .255, .25), (.52, .52, .50), .6 * rough + .4 * fine), mix((.27, .24, .20), (.55, .49, .41), .6 * rough + .4 * fine), warm) * tone[..., None]; rain = noise(1.5, (1, 6), 156)
+save("castle_stone", rgb * (.80 + .28 * rain[..., None]) * (1 - .84 * (joint * (1 - .55 * chips))[..., None]), step(0, .42, edge) * 5 + rough * 2.2 + fine * .5 + chips * 1.2, 3.2, .10)

@@ -151,6 +151,7 @@ namespace Game.EditorTools
             Paths.Wire(systems.AddComponent<BagWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("bag", bag), ("scroll", scroll));
             var lessons = systems.AddComponent<BowLessons>();
             Paths.Wire(lessons, ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("archer", archer), ("bear", bear), ("coins", PrefabSetup.Sound("coins")));
+            Paths.Wire(systems.AddComponent<FortWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig));
             Paths.Wire(systems.AddComponent<LessonWatch>(), ("player", player.GetComponent<PlayerController>()), ("streamer", streamer), ("talk", talk), ("hud", hud), ("cameraRig", rig), ("archer", archer), ("bear", bear), ("lessons", lessons));
             Paths.Wire(systems.AddComponent<Savings>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud), ("coins", Props.Load("CoinString")));
             Paths.Wire(systems.AddComponent<Chests>(), ("player", player.GetComponent<PlayerController>()), ("talk", talk), ("hud", hud));

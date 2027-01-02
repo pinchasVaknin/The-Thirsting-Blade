@@ -16,20 +16,20 @@ namespace Game.Core
     }
 
     /// <summary>
-    /// The high road of the second chapter, from the hills north of the Vale to the ruined fort: where it runs and what lies on it. The land, the map and the tools all read it here.
+    /// The high road of the second chapter, from the hills north of the Vale to the gate of the ruined fort (<see cref="FortPlan"/>): where it runs and what lies on it. The land, the map and the tools all read it here.
     /// The distances are real, because they are ridden: about five minutes at a run, half of that at a gallop.
     /// </summary>
     public static class CedarRoad
     {
         /// <summary>The land it crosses: x from -Half to Half, z from South to North, in so many pieces.</summary>
         public const float Half = 150f, South = 100f, Piece = 300f, North = South + Pieces * Piece;
-        public const int Pieces = 4;
+        public const int Pieces = 5;
 
         // The first and the last only say where the road comes from and where it would go on to.
         private static readonly (float X, float Z)[] Bends =
         {
             (-30f, 92f), (-30f, 100f), (-26f, 140f), (0f, 190f), (38f, 235f), (60f, 290f), (40f, 345f), (-5f, 385f), (-45f, 430f), (-68f, 490f), (-50f, 550f), (-5f, 595f), (45f, 635f),
-            (72f, 690f), (62f, 750f), (20f, 800f), (-30f, 845f), (-62f, 900f), (-58f, 960f), (-20f, 1010f), (28f, 1050f), (50f, 1100f), (32f, 1150f), (0f, 1192f), (0f, 1200f)
+            (72f, 690f), (62f, 750f), (20f, 800f), (-30f, 845f), (-62f, 900f), (-58f, 960f), (-20f, 1010f), (28f, 1050f), (50f, 1100f), (34f, 1150f), (8f, 1196f), (-3f, 1244f), (FortPlan.Gate, 1290f), (FortPlan.Gate, FortPlan.South), (FortPlan.Gate, FortPlan.South + 10f)
         };
         private static readonly List<(float X, float Z)> Line = new List<(float, float)>();
         private static readonly List<float> Far = new List<float>();
@@ -95,7 +95,7 @@ namespace Game.Core
             SouthGate = VillageGateAt(-1);
             NorthGate = VillageGateAt(1);
             RoundVillage = WayRound();
-            Fort = On("Fort", 1300f, -14f, 37f, 35f);
+            Fort = On("Fort", Length - 10f, 0f, 0f, 20f);
             Places = new[] { TollGate, Camp, Village, Fort };
             Burner = Beside("Burner", -8f, 232f, 10f);
             Ruin = Beside("Ruin", 30f, 740f, 8.5f);

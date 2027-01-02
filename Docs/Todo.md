@@ -53,4 +53,8 @@ In this order. Several at a time, one build, one check at the end; what does not
 - [x] (waits for judgement) Wolves attack the horse if Ren rides on (`Docs/Later.md`).
 - [ ] Hand on the eye of a dead animal: look at it in the game. General checks not run since the hunt: bow, forest, practice, bandits, forest village, all tests.
 - [x] (waits for judgement) The hunter teaches the held breath: nearer and slow time while Ren aims.
-- [ ] The fort at the end of the cedar road (the user's armour and tachi may be used there). First told to the user, then built.
+- [ ] The fort at the end of the cedar road, in parts; the course was agreed with the user on 2027-01-02:
+  - [x] (waits for judgement) The place, very large (the user's wish): land, moat, walls, gates, towers, hall, keep.
+  - [ ] What fills it: guards who let him through (a drawn sword makes them fight), people, stalls, horses, the side entrance a spared Daikichi opens.
+  - [ ] Raizo (the user's armour, fur collar and tachi): two cups by the fire, glad to see the boy from the gate, until he sees the sword without its cloth. The duel: heavy cuts, little guard. On his knees he tells of the master's hands.
+  - [ ] Sheathe and he lives, hold the button and he dies (Ren's neck and hands turn grey). The letter to Osen, the chest of Raizo, the burnt field in the Vale.

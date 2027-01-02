@@ -12,8 +12,8 @@ namespace Game.Tests
             Assert.That(CedarRoad.TollGate.Along, Is.EqualTo(350f));
             Assert.That(CedarRoad.Camp.Along - CedarRoad.TollGate.Along, Is.EqualTo(300f));
             Assert.That(CedarRoad.Village.Along - CedarRoad.Camp.Along, Is.EqualTo(300f));
-            Assert.That(CedarRoad.Fort.Along - CedarRoad.Village.Along, Is.EqualTo(350f));
-            Assert.That(CedarRoad.Length, Is.InRange(1300f, 1340f));
+            Assert.That(CedarRoad.Fort.Along - CedarRoad.Village.Along, Is.InRange(440f, 500f)); // it is a large place and needs land of its own
+            Assert.That(CedarRoad.Length, Is.InRange(1400f, 1460f));
         }
 
         [Test]
@@ -56,7 +56,7 @@ namespace Game.Tests
             var random = new Random(4);
             for (int i = 0; i < 300; i++)
             {
-                float x = (float)(random.NextDouble() * 300 - 150), z = (float)(random.NextDouble() * 1200 + 100), plain = float.MaxValue;
+                float x = (float)(random.NextDouble() * 300 - 150), z = (float)(random.NextDouble() * 1400 + 100), plain = float.MaxValue;
                 for (float s = 0f; s < CedarRoad.Length + .5f; s += .5f)
                 {
                     (float px, float pz) = CedarRoad.At(s);
