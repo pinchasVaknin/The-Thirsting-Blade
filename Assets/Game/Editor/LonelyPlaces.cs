@@ -55,6 +55,7 @@ namespace Game.EditorTools
                 {
                     Vector2 at = yard.At(right, ahead);
                     GameObject stands = put(thing, at.x, at.y, yard.Yaw + turned, room);
+                    if (thing is "HunterHut" or "SkinFrame") SetPelts(stands.transform);
                     if (thing == "RuinedHouse") { SetBox(stands.transform); SetKnife(stands.transform); }
                     if (thing == "BurnerHut") SetMap(stands.transform);
                 }
@@ -105,6 +106,22 @@ namespace Game.EditorTools
                 var knife = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/OldKnife.prefab"));
                 knife.transform.SetPositionAndRotation(house.TransformPoint(.62f, .042f, 1.06f), house.rotation * Quaternion.Euler(0f, 128f, 0f));
                 Paths.Wire(knife.AddComponent<LyingGood>(), ("what", Goods.OldKnife));
+            }
+
+            // The pelts at the hunter's. Places as in make_village.py (hunter_hut, skin_frame); the neck of a pelt looks to -z, its fur up.
+            void SetPelts(Transform house)
+            {
+                void Lay(string thing, Vector3 at, Quaternion turn, float size = 1f)
+                {
+                    var pelt = (GameObject)PrefabUtility.InstantiatePrefab(Paths.Load<GameObject>($"{Paths.Prefabs}/{thing}.prefab"));
+                    pelt.transform.SetPositionAndRotation(house.TransformPoint(at), house.rotation * turn);
+                    pelt.transform.localScale *= size;
+                }
+                if (house.name.StartsWith("SkinFrame")) { Lay("BearPelt", new Vector3(0f, 1.09f, -.215f), Quaternion.LookRotation(new Vector3(0f, -1f, .22f), new Vector3(0f, .22f, 1f))); return; }
+                Lay("BearPelt", new Vector3(-1.83f, 1.40f, 1.96f), Quaternion.LookRotation(Vector3.down, Vector3.forward), .95f); // on the wall beside the door
+                Lay("BearPelt", new Vector3(-1.86f, .457f, -.42f), Quaternion.Euler(0f, 4f, 0f), 1.1f);                            // where he sleeps
+                for (int i = 0; i < 4; i++) Lay("FoldedWolf", new Vector3(2.37f, .785f + i * .034f, .78f), Quaternion.Euler(0f, 90f + 5f * Mathf.Sin(i * 2.3f), 0f));
+                for (int i = 0; i < 2; i++) Lay("FoldedBear", new Vector3(2.37f, .785f + i * .034f, .42f), Quaternion.Euler(0f, 90f - 4f * i, 0f));
             }
 
             // On the boards by his bed lies the map of the road. Places as in make_village.py (hut).

@@ -15,7 +15,7 @@ namespace Game
         private sealed class Sheet
         {
             public float sound = 1f, mouse = 1f;
-            public bool help = true, window, learned, burns;
+            public bool window, learned, burns;
             public string scene = "", sofar = "", known = "", pack = "", place = "", knownForest = "";
         }
 
@@ -50,7 +50,6 @@ namespace Game
         public static float Sound { get => Now.sound; set { Now.sound = Mathf.Clamp01(value); Hush = _hush; } }
         /// <summary>How far the view and the sword go with the mouse; 1 is the usual.</summary>
         public static float Mouse { get => Now.mouse; set => Now.mouse = Mathf.Clamp(value, .3f, 2.5f); }
-        public static bool Help { get => Now.help; set => Now.help = value; }
         /// <summary>The straw man has taught all he can: the book over the house is gone.</summary>
         public static bool Learned { get => Now.learned; set => Now.learned = value; }
         /// <summary>The sword has shown him the burning cut: it is painted on the scroll now.</summary>

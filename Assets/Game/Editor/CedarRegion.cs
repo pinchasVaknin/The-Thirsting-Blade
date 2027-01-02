@@ -75,6 +75,7 @@ namespace Game.EditorTools
             var wood = new GameObject("Wood").transform;
             PlaceThings();
             PlaceNature(wood);
+            if (Holds(Stream[Crossing].y)) MakeWater(wood);
             Fence(piece);
             ValeRegion.Bake($"Cedar{piece}NavMesh");
             EditorSceneManager.SaveScene(scene, $"{Paths.Scenes}/{SceneOf(piece)}.unity");
@@ -125,7 +126,10 @@ namespace Game.EditorTools
             Flat(Stream[Crossing].x, Stream[Crossing].y, 9f, 16f, Deck);
             // The bed of the stream. Beside the road the banks are steep, so that the bridge need not be long.
             float water = Water(p, out float level), bank = Mathf.Lerp(4.5f, 14f, Smooth(3f, 16f, road));
-            h = Mathf.Lerp(Mathf.Min(h, level - Deep), h, Smooth(2.3f, bank, water));
+            float deep = Deep * (.6f + .9f * Mathf.PerlinNoise(x * .31f + 4f, z * .31f + 61f)); // pools and shallows
+            h = Mathf.Lerp(Mathf.Min(h, level - deep), h, Smooth(2.3f, bank, water));
+            // Where the land lies lower than the water it is raised to a bank, or the water would hang in the air.
+            h = Mathf.Max(h, Mathf.Lerp(Mathf.Lerp(level - deep, level + .28f, Smooth(2.3f, 4.4f, water)), h, Smooth(8.5f, 20f, water)));
             // At the southern edge it is the land of the Vale that goes on.
             float vale = 1f - Smooth(CedarRoad.South, CedarRoad.South + 45f, z);
             return vale > 0f ? Mathf.Lerp(h, ValeRegion.Land(x, CedarRoad.South), vale) : h;
@@ -136,17 +140,51 @@ namespace Game.EditorTools
         /// <summary>How far the middle of the stream is, and how high it stands there.</summary>
         private static float Water(Vector2 p, out float level)
         {
-            float best = float.MaxValue, run = 0f, at = 0f, crossing = 0f;
+            float best = float.MaxValue, run = 0f, at = 0f;
             for (int i = 0; i + 1 < Stream.Length; i++)
             {
-                if (i == Crossing) crossing = run;
                 Vector2 a = Stream[i], along = Stream[i + 1] - a;
                 float t = Mathf.Clamp01(Vector2.Dot(p - a, along) / along.sqrMagnitude), far = (p - a - along * t).magnitude;
                 if (far < best) (best, at) = (far, run + t * along.magnitude);
                 run += along.magnitude;
             }
-            level = Level + (crossing - at) * .022f;
+            _levels ??= Levels();
+            float place = Mathf.Clamp(at / Every, 0f, _levels.Length - 1.001f);
+            level = Mathf.Lerp(_levels[(int)place], _levels[(int)place + 1], place - (int)place);
             return best;
+        }
+
+        private const float Every = 2f;
+        private static float[] _levels;
+
+        /// <summary>How high the water stands along its way: as the land lies, but never uphill, and nowhere steeper than it can run. Under the bridge it is given.</summary>
+        private static float[] Levels()
+        {
+            float total = 0f, crossing = 0f;
+            for (int i = 0; i + 1 < Stream.Length; i++) { if (i == Crossing) crossing = total; total += Vector2.Distance(Stream[i], Stream[i + 1]); }
+            int n = Mathf.CeilToInt(total / Every) + 1, over = Mathf.RoundToInt(crossing / Every);
+            var land = new float[n];
+            for (int k = 0; k < n; k++)
+            {
+                float s = Mathf.Min(k * Every, total - .01f);
+                int i = 0;
+                while (i + 2 < Stream.Length && s > Vector2.Distance(Stream[i], Stream[i + 1])) s -= Vector2.Distance(Stream[i], Stream[++i]);
+                Vector2 way = (Stream[i + 1] - Stream[i]).normalized, p = Stream[i] + way * s;
+                land[k] = float.MaxValue;
+                for (float off = -6f; off <= 6f; off += 3f) land[k] = Mathf.Min(land[k], Hills(p.x + way.y * off, p.y - way.x * off, CedarRoad.Distance(p.x, p.y)) - .35f);
+            }
+            const float least = .006f * Every, most = .085f * Every;
+            var levels = new float[n];
+            levels[over] = Level;
+            for (int k = over + 1; k < n; k++) levels[k] = k < over + 9 ? levels[k - 1] - least : Mathf.Clamp(land[k], levels[k - 1] - most, levels[k - 1] - least);
+            for (int k = over - 1; k >= 0; k--) levels[k] = k > over - 9 ? levels[k + 1] + least : Mathf.Clamp(land[k], levels[k + 1] + least, levels[k + 1] + most);
+            var smooth = new float[n];
+            for (int k = 0; k < n; k++)
+            {
+                int wide = Mathf.Min(2, Mathf.Min(k, n - 1 - k));
+                for (int j = -wide; j <= wide; j++) smooth[k] += levels[k + j] / (2 * wide + 1);
+            }
+            return smooth;
         }
 
         private static Terrain MakeTerrain(int piece)
@@ -259,7 +297,6 @@ namespace Game.EditorTools
                 (float x, float z) = CedarRoad.At(along);
                 GameObject bridge = Put("Bridge", x, z, Mathf.Atan2(bx - ax, bz - az) * Mathf.Rad2Deg, 1f, 6f, null);
                 bridge.transform.position = new Vector3(x, Deck - .10f, z);
-                MakeWater();
             }
             if (Holds(Shrine.y))
             {
@@ -292,35 +329,53 @@ namespace Game.EditorTools
             }
         }
 
-        /// <summary>A ribbon that lies in the bed, wider than the water: the land covers its edges. Its corners know how deep it is there (red) and which way it runs (texture).</summary>
-        private static void MakeWater()
+        /// <summary>A ribbon that lies in the bed, wider than the water: the land covers its edges. Its corners know how deep it is there (red), how wild (green: it falls, or a stone stands in it) and which way it runs (texture).</summary>
+        private static void MakeWater(Transform wood)
         {
-            const int across = 12;
+            Scatter(wood, new[] { "Rock0", "Rock2" }, 16, 2.5f, .22f, .5f, (x, z, road) => Water(new Vector2(x, z), out _) < 2.2f && road > 6f);
+            var stones = new List<Vector3>(); // place and how far from its middle it reaches
+            foreach (Transform one in wood)
+                if (one.name.StartsWith("Rock") && Water(new Vector2(one.position.x, one.position.z), out _) < 5f) stones.Add(new Vector3(one.position.x, one.position.z, one.GetComponentInChildren<Renderer>().bounds.extents.magnitude * .58f));
+            var middle = new List<Vector3>();
+            const int across = 24;
             const float half = 8f;
             var points = new List<Vector3>();
             var where = new List<Vector2>();
             var depth = new List<Color>();
             var faces = new List<int>();
+            var dry = new List<bool>();
             float run = 0f;
             for (int i = 0; i + 1 < Stream.Length; i++)
             {
                 Vector2 Way(int k) => (Stream[Mathf.Min(k + 1, Stream.Length - 1)] - Stream[Mathf.Max(k - 1, 0)]).normalized;
                 float long_ = (Stream[i + 1] - Stream[i]).magnitude;
-                int n = Mathf.CeilToInt(long_ / 1.6f);
+                int n = Mathf.CeilToInt(long_ / .8f);
                 for (int k = 0; k < n; k++)
                 {
                     float t = k / (float)n;
                     Vector2 at = Vector2.Lerp(Stream[i], Stream[i + 1], t), way = Vector2.Lerp(Way(i), Way(i + 1), t).normalized, side = new Vector2(way.y, -way.x);
                     Water(at, out float level);
+                    Water(at + way * 2f, out float below);
+                    float falls = .42f * Mathf.InverseLerp(.06f, .17f, level - below) * Mathf.Lerp(.35f, 1.25f, Mathf.PerlinNoise(run * .16f, 3.7f)); // torn in places, never white all over
+                    if (k % 3 == 0) middle.Add(new Vector3(at.x, level, at.y));
                     for (int c = 0; c <= across; c++)
                     {
                         float off = Mathf.Lerp(-half, half, c / (float)across);
                         Vector2 p = at + side * off;
                         points.Add(new Vector3(p.x, level, p.y));
                         where.Add(new Vector2(off, run + t * long_) * .25f);
-                        depth.Add(new Color(Mathf.Clamp01((level - Height(p.x, p.y)) / Deep), 0f, 0f, 1f));
+                        float deep = level - Height(p.x, p.y), wild = falls;
+                        foreach (Vector3 stone in stones)
+                        {
+                            Vector2 from = p - new Vector2(stone.x, stone.y);
+                            float behind = Vector2.Dot(from, way), beside = Vector2.Dot(from, side);
+                            if (behind > 0f) behind *= .38f; // it is drawn out with the water
+                            wild = Mathf.Max(wild, 1f - Smooth(stone.z * .8f, stone.z + .75f, Mathf.Sqrt(behind * behind + beside * beside)));
+                        }
+                        dry.Add(deep < -.3f);
+                        depth.Add(new Color(Mathf.Clamp01(deep / .6f), wild, 0f, 1f));
                         int f = points.Count - 1, back = f - across - 1;
-                        if (c > 0 && back > 0) faces.AddRange(new[] { back - 1, back, f, back - 1, f, f - 1 });
+                        if (c > 0 && back > 0 && !(dry[f] && dry[f - 1] && dry[back] && dry[back - 1])) faces.AddRange(new[] { back - 1, back, f, back - 1, f, f - 1 });
                     }
                 }
                 run += long_;
@@ -340,6 +395,11 @@ namespace Game.EditorTools
             var look = water.GetComponent<MeshRenderer>();
             look.sharedMaterial = ArtSetup.Material("stream");
             look.shadowCastingMode = ShadowCastingMode.Off;
+            water.layer = 4; // it does not mirror itself
+            var sound = new GameObject("Voice of the stream").AddComponent<AudioSource>();
+            sound.transform.SetParent(water.transform, false);
+            (sound.clip, sound.loop, sound.playOnAwake, sound.volume, sound.spatialBlend, sound.minDistance, sound.maxDistance, sound.dopplerLevel, sound.spread) = (PrefabSetup.Sound("brook"), true, true, .5f, 1f, 2.5f, 34f, 0f, 90f);
+            water.AddComponent<Brook>().Lies(middle.ToArray(), sound);
         }
 
         // ------------------------------------------------ the wood

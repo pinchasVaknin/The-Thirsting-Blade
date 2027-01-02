@@ -13,11 +13,11 @@ In this order. Several at a time, one build, one check at the end; what does not
 - [x] **Map of the forest.** The old man at the beginning of chapter 2 (the charcoal burner Mosuke) says at the end of his talk that a map lies in his house that will help. Ren goes in, takes it, and M shows the new land.
 - [x] **A bench can be sat on** (the hunter's). Is he on it, he sits to one side and Ren beside him; is he not, Ren sits in the middle. A bench is there to be used, not only to be jumped over.
 
-- [ ] **The help in the corner (H) goes away.** All keys and what each does belong into the pause: Settings, with a page of its own (system, help). The user always plays with it hidden; until then do not care what it covers.
+- [x] **The help in the corner (H) goes away.** All keys and what each does belong into the pause: Settings, with a page of its own (system, help). The user always plays with it hidden; until then do not care what it covers.
 
 ## 3. Water
-- [ ] Parts of the stream hang in the air.
-- [ ] It does not look like water ("horrible"). Real: reflections, one sees through it to the bed, movement, foam at stones and banks. In the manner of the beautiful words the user wrote at the beginning: read them again first (`Docs/Story.md`, the first messages).
+- [x] Parts of the stream hang in the air.
+- [x] (built, waits for judgement) It does not look like water ("horrible"). Real: reflections, one sees through it to the bed, movement, foam at stones and banks. In the manner of the beautiful words the user wrote at the beginning: read them again first (`Docs/Story.md`, the first messages).
 
 ## 4. The bag (inventory)
 - [x] Seen from Ren's own eyes, as he looks down at it; not from the other side.
@@ -36,10 +36,12 @@ In this order. Several at a time, one build, one check at the end; what does not
 - Built 2026-12-30, waits for the judgement of the user. Nothing can be sold or cooked yet, and nobody asks for a pelt.
 
 ## 6. The user's models that are not used yet
-- [ ] Hunter: his clothes, his knife. His house: our pelts of bear and wolf on the floor, on the frame, in a pile; not the ones we made up.
-- [ ] Forest village: straw hat, straw cape and the other models that were sent. Nothing uses yet, by a search of the generators: `Clothes/HunterVest`, `Clothes/StrawCape`, `Headwear/StrawHat`, `Gear/HunterKnife`, `Gear/WolfPelt`, `Gear/Fang`, `Props/FireBasket`, `Props/StolenGoods`, `Weapons/Tachi` with scabbard, `Armour/*` (chest, collar of fur, shoulders: Raizo). `Gear/BearPelt` is made and lies nowhere.
+- [x] The house of the hunter: the pelts of bear and wolf on the wall, on the frame, on his bed and folded on the bench.
+- [ ] Hunter: his vest.
+- [ ] Forest village: straw hat, straw cape and the other models that were sent. Nothing uses yet, by a search of the generators: `Clothes/HunterVest`, `Clothes/StrawCape`, `Headwear/StrawHat`, `Props/FireBasket`, `Props/StolenGoods`, `Weapons/Tachi` with scabbard, `Armour/*` (chest, collar of fur, shoulders: Raizo).
 
 ## 7. Later
+- [ ] Frames near the bridge (piece 2 of the forest): 54 a second with the first mirror; made cheaper since, but the later measurement was useless, the whole computer was slow. Measure once with the charger in and the computer cool: `-forest <folder>` with and without `-nomirror`.
 - [ ] The forest village as a real village on the road: fence and gates; not everybody goes through the gate, sometimes they send him round the village (so there must be a way round).
 - [ ] Wolves attack the horse if Ren rides on (`Docs/Later.md`).
 - [ ] Hand on the eye of a dead animal: look at it in the game. General checks not run since the hunt: bow, forest, practice, bandits, forest village, all tests.

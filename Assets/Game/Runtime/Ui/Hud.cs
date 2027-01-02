@@ -11,16 +11,6 @@ namespace Game
     /// </summary>
     public sealed class Hud : MonoBehaviour
     {
-        private const string Controls =
-            "The mouse is your sword hand: the blade guards wherever you hold it\n" +
-            "Hold left button and sweep to cut in any direction     Quick click  Thrust\n" +
-            "Right button  Pull back a cut     Kept down  Hold it until the steel burns\n" +
-            "WASD  Move     Shift  Run     Space  Dodge, over a fence     Q  Kick     Ctrl  Stoop\n" +
-            "E  Talk, sit down     R  Draw sword     B  Bag     K  Scroll     M  Map     H  Hide help     Esc  Pause";
-        private const string RiderControls = "W  Ahead     Shift  Gallop     S  Slow down, stop\nA D  Turn     E  Get off     M  Map     H  Hide help     Esc  Pause";
-        private const string BowControls = "Left button kept down  Draw     Let go  Shoot     Right button  Let it down\nT  Put the bow away     R  Sword     Ctrl  Stoop     Space  Dodge\nE  Take an arrow back     M  Map     H  Hide help     Esc  Pause", HasABow = "\nT  Take the bow in hand";
-        private const string Whistle = "\nC  Whistle for the horse";
-
         [SerializeField] private Combatant player;
         [SerializeField] private Camera view;
         [SerializeField] private Material life;
@@ -30,7 +20,7 @@ namespace Game
 
         private Image _wound, _fade, _mark;
         private float _pain;
-        private Text _help, _message, _speaker, _speech, _offer;
+        private Text _message, _speaker, _speech, _offer;
         private float _fadeGoal = 1f;
         private Text _tale, _taleBelow;
         private bool _telling;
@@ -118,19 +108,6 @@ namespace Game
             _taleBelow.text = below;
         }
 
-        /// <summary>He sits on the horse; he has one.</summary>
-        public bool Riding { set { if (_riding != value) { _riding = value; WriteHelp(); } } }
-        public bool HasHorse { set { if (_hasHorse != value) { _hasHorse = value; WriteHelp(); } } }
-        private bool _riding, _hasHorse, _hasBow, _bowInHand;
-        public bool HasBow { set { if (_hasBow != value) { _hasBow = value; WriteHelp(); } } }
-        public bool BowInHand { set { if (_bowInHand != value) { _bowInHand = value; WriteHelp(); } } }
-        private void WriteHelp()
-        {
-            if (_help == null) return;
-            string on = _hasHorse && _hasBow ? HasABow + "     " + Whistle.Substring(1) : _hasHorse ? Whistle : _hasBow ? HasABow : "";
-            _help.text = _riding ? RiderControls : _bowInHand ? BowControls : Controls + on;
-        }
-
         /// <summary>The mark in the middle where the arrow goes: how much of it is seen, how far the string is drawn, and whether he may shoot there. And how many arrows he has left.</summary>
         public void Aiming(float shown, float drawn, bool free, int arrows, float told)
         {
@@ -180,9 +157,6 @@ namespace Game
 
         private void Update()
         {
-            Keyboard keys = Keyboard.current;
-            if (keys != null && keys.hKey.wasPressedThisFrame) Saved.Help = !Saved.Help;
-
             float dt = GameTime.Step;
             Color fade = _fade.color;
             fade.a = Mathf.MoveTowards(fade.a, _fadeGoal, dt * 1.2f);
@@ -208,7 +182,6 @@ namespace Game
 
             Fighter me = player.Fighter;
             _life.Tick(dt, me, Corruption, away);
-            _help.enabled = Saved.Help && !Quiet && !Film && !GameTime.Paused && player.Target == null && _speech.text.Length == 0 && _offer.text.Length < 40; // the words of people come first, and a long offer reaches into it
             float hurt = 1f - me.Health.Fraction;
             if (hurt > _pain + .01f) _pain = Mathf.Min(1f, hurt + .45f);
             _pain = Mathf.MoveTowards(_pain, hurt, dt * .6f);
@@ -276,7 +249,6 @@ namespace Game
             _life = new LifeSword(transform, life, shards);
             _above = BandAt(1f);
             _below = BandAt(0f);
-            _help = Label(Controls, 21, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-36f, 30f), new Vector2(1100f, 200f));
             _message = Label("", 46, TextAnchor.MiddleCenter, new Vector2(.5f, .5f), new Vector2(0f, 120f), new Vector2(1200f, 100f));
             _speech = Label("", 32, TextAnchor.UpperCenter, new Vector2(.5f, 0f), new Vector2(0f, 70f), new Vector2(1150f, 100f));
             _speaker = Label("", 24, TextAnchor.LowerCenter, new Vector2(.5f, 0f), new Vector2(0f, 176f), new Vector2(800f, 40f));

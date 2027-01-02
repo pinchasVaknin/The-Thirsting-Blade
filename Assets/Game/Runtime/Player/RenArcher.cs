@@ -79,7 +79,6 @@ namespace Game
             if (GameTime.Paused) { Tell(0f); return; }
             if (!player.isActiveAndEnabled) return;
             FindBow();
-            hud.HasBow = player.Pack.Bow;
             if (_bow == null) return;
             float dt = Time.deltaTime;
             if (_self.Fighter.IsDead) { if (Out) { _wanted = false; _hands.Leave(); _bow.Fall(); } Rest(dt); return; }
@@ -116,7 +115,6 @@ namespace Game
             _body.Hurries = _wanted && player.IsAttacked;
             if (aims || _looks) { _body.LooksAt = aims ? Point : (Vector3?)null; _looks = aims; }
             (cameraRig.AimsBow, cameraRig.Draws) = (aims, InHand ? _hands.Drawn : 0f);
-            hud.BowInHand = Out;
             _shown = Mathf.MoveTowards(_shown, aims ? 1f : InHand && _taking == null ? .45f : 0f, dt * 5f);
             _told = Mathf.Max(0f, _told - dt);
             Tell(_shown);

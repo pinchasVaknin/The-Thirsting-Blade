@@ -782,8 +782,7 @@ def hunter_hut(h):
         o = V((s * .05, F - .12, LINTEL - .04)); tip = [o, o + V((s * .16, -.07, .06)), o + V((s * .30, -.13, .20)), o + V((s * .31, -.15, .42))]
         h.pole(tip, [.020, .018, .014, .005], "lime", 7)
         for k, d in ((1, (.02, -.12, .15)), (2, (.14, -.05, .10))): h.pole([tip[k], tip[k] + V((s * d[0], d[1], d[2]))], [.013, .003], "lime", 6)
-    # Skins: one hung on the wall outside, one to sleep on, two on the wall within.
-    pelt(h, (X[2] + .92, F - .13, 1.42), (.62, 0, 0), (0, 0, .74)); pelt(h, (X[2] + 1.0, .45, FLOOR + .035), (.72, 0, 0), (0, .95, 0), sag=.02); pelt(h, (X[1] + .35, B - .10, 1.65), (.48, 0, 0), (0, 0, .60))
+    # The skins are the user's own models: LonelyPlaces.SetPelts hangs and lays them there.
     h.box((X[2] + .25, -.45, FLOOR), (R - .14, 1.42, FLOOR + .03), "straw", grain=1); h.pole([(X[2] + .55, 1.45, FLOOR + .10), (R - .35, 1.45, FLOOR + .10)], [.09, .09], "noren", 9)
     # The bow and its arrows, snares, a work bench.
     bow = [V((X[2] - .55 + (.12 * math.cos(t * 1.45) - .12), B - .09, 1.55 + t * .80)) for t in (-1, -.75, -.4, 0, .4, .75, 1)]; h.pole(bow, [.006, .012, .015, .017, .015, .012, .006], "bow_lacquer", 8); h.pole([bow[0], bow[-1]], [.0025, .0025], "bow_string", 4)
@@ -792,7 +791,7 @@ def hunter_hut(h):
     if h.near:
         h.turned((L + .36, .3, .77), [(.05, 0), (.075, .02), (.085, .30), (.075, .30), (0, .05)], "quiver_hide", 12)
         for i in range(7): t = i * 2.4; h.pole([(L + .36 + math.cos(t) * .015 * i ** .5, .3 + math.sin(t) * .015 * i ** .5, .83), (L + .36 + math.cos(t) * .03 * i ** .5, .3 + math.sin(t) * .03 * i ** .5, 1.42)], [.004, .004], "arrow_reed", 5)
-        pelt(h, (L + .37, -.6, .785), (.20, 0, 0), (0, .32, 0)); h.box((L + .30, -.12, .77), (L + .33, .10, .785), "hammer_iron")
+        h.box((L + .30, -.12, .77), (L + .33, .10, .785), "hammer_iron")
         for i in range(3): x = L + .75 + i * .22; h.pole([(x + math.cos(k * .7) * .09, B - .10, 1.62 + math.sin(k * .7) * .11) for k in range(10)], [.006] * 10, "rope", 5)
 
 def forest_house(h, nx, ny, weather, kind):
@@ -875,14 +874,14 @@ def wheel_sign(h):
     h.stop((-.55, -.08, 0), (.55, .08, 2.1))
 
 def skin_frame(h):
-    """A hide laced into a frame of poles to dry, leaning on its props. Its good side looks to -y."""
+    """The pelt of a bear laced into a frame of poles to dry, leaning on its props. Its good side looks to -y."""
     lean = lambda x, z: V((x, z * .22, z))
     for x in (-.88, .88): h.pole([lean(x, -.06), lean(x * .97, 2.02)], [.036, .030], "log", 7); h.pole([(x, 1.05, -.05), lean(x * .97, 1.75)], [.028, .024], "log", 6)
     for z in (.22, 1.90): h.pole([lean(-1.02, z), lean(1.02, z + .02)], [.032, .028], "log", 7)
-    up = (lean(0, 1) - lean(0, 0)); at = lean(0, 1.09) + V((0, -.01, 0)); pelt(h, at, (1.05, 0, 0), up * .74, "raw_hide")
+    up = (lean(0, 1) - lean(0, 0)); at = lean(0, 1.09) + V((0, -.01, 0))  # the pelt itself: LonelyPlaces.SetPelts
     if h.version < 2:
         for x, y in PELT[3:12:2]:
-            for s in (-1, 1): a = at + V((s * x * 1.05, 0, 0)) + up * .74 * y; h.pole([a, lean(s * .87, max(.25, min(1.88, a.z + .10 * (1 if y > 0 else -1))))], [.005, .005], "rope", 4)
+            for s in (-1, 1): a = at + V((s * x * .80, 0, 0)) + up * .68 * y; h.pole([a, lean(s * .87, max(.25, min(1.88, a.z + .10 * (1 if y > 0 else -1))))], [.005, .005], "rope", 4)
     h.stop((-1.0, -.05, 0), (1.0, 1.05, 1.9))
 
 def wood_pile(h):

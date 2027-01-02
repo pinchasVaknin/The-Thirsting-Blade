@@ -69,8 +69,6 @@ namespace Game
             if (_ride != null && (_ride.IsOver || !player.Labours)) { _ride.Throw(); _ride = null; }
             if (_ride != null && _self.Fighter.IsDead) _ride.Throw();
             player.Rides = _ride != null && _ride.Mounted;
-            hud.Riding = player.Rides;
-            hud.HasHorse = Owns;
             bool free = player.isActiveAndEnabled && _self.Target == null && _self.Fighter.CanAct && !player.StandsStill && player.Partner == null && !player.Works && !player.PicksUp && !player.Sits && !talk.Busy;
             if (player.Intent.Whistle && Owns && !player.Rides && !player.Labours && !_self.Fighter.IsDead && _sinceWhistle > WhistleRests && !GameTime.Paused)
             {

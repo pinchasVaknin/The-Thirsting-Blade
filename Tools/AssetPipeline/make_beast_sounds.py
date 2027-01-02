@@ -43,3 +43,14 @@ d = .95; k = np.arange(int(SR * d)) / SR; hiss = rng.standard_normal(len(k)); f 
 band = lambda lo, hi: np.fft.irfft(np.fft.rfft(hiss) * np.exp(-((np.log(f + 1) - np.log((lo * hi) ** .5)) / np.log(hi / lo) * 2.2) ** 2), len(k))
 steps = np.clip(.45 + .55 * smooth(len(k), 260), 0, 1.6) ** 2
 wav("knife_cuts", (band(900, 4200) * steps + 2.2 * band(160, 700) * np.clip(.4 + .5 * smooth(len(k), 1300), 0, 1)) * curve(d, (0, 0), (.12, .8), (.62, 1), (.95, 0)), .4)
+
+# A brook, to be heard in a ring: water over stones, and bubbles that close with a small rising note.
+d = 9.0; n = int(SR * d); hiss = rng.standard_normal(n); f = np.fft.rfftfreq(n, 1 / SR)
+ring = lambda lo, hi: np.fft.irfft(np.fft.rfft(hiss) * np.exp(-((np.log(f + 1) - np.log((lo * hi) ** .5)) / np.log(hi / lo) * 2) ** 2), n)
+slow = lambda k: np.interp(np.arange(n), np.linspace(0, n, k + 1), (lambda v: np.append(v, v[0]))(rng.uniform(.55, 1, k)))
+s = ring(260, 1100) * slow(38) * 1.1 + ring(900, 4200) * slow(70) * .45 + ring(70, 220) * slow(16) * .8; s /= np.abs(s).max()
+for _ in range(620):
+    m = int(SR * rng.uniform(.012, .05)); p = rng.uniform(380, 1900); a = int(rng.uniform(0, n)); k = np.arange(m) / SR
+    s[(a + np.arange(m)) % n] += np.sin(2 * np.pi * (p * k + p * 2.2 * k * k)) * np.exp(-k * rng.uniform(70, 160)) * rng.uniform(.03, .22)
+s = s / np.abs(s).max() * .6
+with wave.open(f"{OUT}/brook.wav", "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((s * 32767).astype("<i2").tobytes())

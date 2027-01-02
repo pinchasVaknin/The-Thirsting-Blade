@@ -16,16 +16,15 @@ namespace Game
     public sealed class Menu : MonoBehaviour
     {
         private const string Controls =
-            "W A S D   walk          Shift   run          Space   dodge\n" +
-            "E   talk, sit down, take          R   draw or sheathe the sword\n\n" +
-            "With the sword drawn the mouse is your sword hand.\n" +
-            "The blade guards wherever you hold it.\n" +
-            "Hold the left button and sweep: a cut in that direction.\n" +
-            "Quick click: a thrust.   Right button: pull back a cut.\n" +
-            "Right button kept down, once the sword is awake: a burning cut.\n" +
-            "Q: a kick, to throw back whoever is too near.\n\n" +
-            "With a horse: C   whistle for it.   On it: W   ahead   Shift   gallop   S   stop\n" +
-            "B   bag      K   scroll of skills      M   map      H   help      Esc   pause";
+            "W A S D   walk      Shift   run      Ctrl   stoop, quietly      Space   dodge, over a fence\n" +
+            "E   talk, sit down, take      R   draw or sheathe the sword      Q   kick\n\n" +
+            "<b>The sword</b>   The mouse is your sword hand: the blade guards wherever you hold it.\n" +
+            "Left button held and swept: a cut in that direction.   Quick click: a thrust.\n" +
+            "Right button: pull back a cut.   Kept down, once the sword is awake: a burning cut.\n\n" +
+            "<b>The bow</b>   T   take it in hand, put it away\n" +
+            "Left button kept down: draw.   Let go: shoot.   Right button: let it down.\n\n" +
+            "<b>The horse</b>   C   whistle for it      W   ahead      Shift   gallop      S   stop      E   get off\n\n" +
+            "B   bag      K   scroll of skills      M   map      Esc   pause";
         private const int Most = 6;
         private const float Left = 150f, High = 58f;
 
@@ -69,9 +68,9 @@ namespace Game
             _choices.Close();
             Free(true);
             Choice begin = new Choice("New story", () => { if (Saved.Story == null) Begin(Scene.Path); else Ask("Begin again from the first page?", "Yes, begin again", () => Begin(Scene.Path)); });
-            Choice settings = new Choice("Settings", Settings), controls = new Choice("Controls", ShowControls), exit = new Choice("Exit", Exit);
-            if (Saved.Story is Scene there) _choices.Lay("", new Choice("Continue", () => Begin(there)), begin, settings, controls, exit);
-            else _choices.Lay("", begin, settings, controls, exit);
+            Choice settings = new Choice("Settings", Settings), exit = new Choice("Exit", Exit);
+            if (Saved.Story is Scene there) _choices.Lay("", new Choice("Continue", () => Begin(there)), begin, settings, exit);
+            else _choices.Lay("", begin, settings, exit);
         }
 
         private void Begin(Scene scene)
@@ -89,7 +88,7 @@ namespace Game
             GameTime.Paused = true;
             AudioListener.pause = true;
             Free(true);
-            _choices.Lay("Paused", new Choice("Continue", Resume), new Choice("Settings", Settings), new Choice("Controls", ShowControls),
+            _choices.Lay("Paused", new Choice("Continue", Resume), new Choice("Settings", Settings),
                 new Choice("Title screen", () => Ask("Leave now? The story goes on from the beginning of this scene.", "To the title screen", ToTitle)),
                 new Choice("Exit", () => Ask("Leave now? The story goes on from the beginning of this scene.", "Exit the game", Exit)));
         }
@@ -102,14 +101,16 @@ namespace Game
             Free(false);
         }
 
-        private void Settings() => _choices.Lay("Settings",
+        private void Settings() => _choices.Lay("Settings", new Choice("System", ShowSystem), new Choice("Help", ShowHelp), new Choice("Back", Back));
+
+        private void ShowSystem() => _choices.Lay("System",
             new Choice("Sound", () => $"{Saved.Sound * 100f:0} %", by => Saved.Sound = Mathf.Round(Saved.Sound * 10f + by) / 10f),
             new Choice("Mouse speed", () => $"{Saved.Mouse * 100f:0} %", by => Saved.Mouse = Mathf.Round(Saved.Mouse * 10f + by) / 10f),
-            new Choice("Help on the screen", () => Saved.Help ? "On" : "Off", _ => Saved.Help = !Saved.Help),
             new Choice("Screen", () => Saved.Window ? "Window" : "Full", _ => { Saved.Window = !Saved.Window; Saved.ShowScreen(); }),
             new Choice("Back", Back));
 
-        private void ShowControls() => _choices.Lay("Controls", new Choice("Back", Back));
+        /// <summary>All the keys; nothing of them stands on the screen while he plays (asked for by the user).</summary>
+        private void ShowHelp() => _choices.Lay("Help", new Choice("Back", Back));
 
         private void Ask(string question, string yes, Action does) => _choices.Lay(question, new Choice("No", Back), new Choice(yes, does));
 
@@ -204,16 +205,16 @@ namespace Game
 
         private void Show()
         {
-            bool fresh = _shown != _choices.Page, first = _title && _choices.Title.Length == 0, controls = _choices.Title == "Controls";
+            bool fresh = _shown != _choices.Page, first = _title && _choices.Title.Length == 0, controls = _choices.Title == "Help";
             _shown = _choices.Page;
-            float top = controls ? -300f : first ? 110f : 90f;
+            float top = controls ? -345f : first ? 110f : 90f;
             if (fresh)
             {
                 _name.enabled = _below.enabled = _title;
                 _page.text = _choices.Title;
                 _words.enabled = controls;
                 _dark.enabled = !_title;
-                _hint.enabled = _choices.Title == "Settings";
+                _hint.enabled = _choices.Title == "System";
             }
             for (int i = 0; i < Most; i++)
             {
@@ -250,10 +251,10 @@ namespace Game
             _below.color = Ember;
             _below.fontStyle = FontStyle.Italic;
             _page = Label(serif, 46, Left, 165f, 1300f, 70f);
-            _words = Label(plain, 25, Left, 20f, 1200f, 330f);
+            _words = Label(plain, 23, Left, 20f, 1200f, 330f);
             _words.text = Controls;
             _words.lineSpacing = 1.25f;
-            _words.rectTransform.anchoredPosition = new Vector2(Left, -75f);
+            _words.rectTransform.anchoredPosition = new Vector2(Left, -95f);
             _hint = Label(plain, 21, Left, -245f, 900f, 40f);
             _hint.text = "Left and right, or click on either side of a value";
             _hint.color = new Color(Dim.r, Dim.g, Dim.b, .6f);

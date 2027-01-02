@@ -12,7 +12,7 @@ namespace Game
 {
     /// <summary>
     /// "-forest": begins on the high road through the cedars, without the story; "-from 650" so many metres along it.
-    /// "-forest folder" goes the whole road faster than any horse, measures the frames and looks whether it is free; "-forest folder -pictures" photographs it, "-costs" says what is dear in the picture. FAILED must be 0 in forest.txt.
+    /// "-forest folder" goes the whole road faster than any horse, measures the frames and looks whether it is free; "-forest folder -pictures" photographs it, "-water" looks at the stream alone, "-costs" says what is dear in the picture. FAILED must be 0 in forest.txt.
     /// </summary>
     [DefaultExecutionOrder(-100)] // he stands there before the session asks where he begins
     public sealed class ForestWatch : MonoBehaviour, IPlayerIntentSource
@@ -79,6 +79,7 @@ namespace Game
             player.UseInput(this);
             yield return new WaitForSecondsRealtime(1.5f);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-costs") >= 0) yield return Costs();
+            else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-water") >= 0) yield return Waters();
             else if (pictures) yield return Photograph();
             else yield return Ride();
             _log.AppendLine($"FAILED {_failed} errors {_errors}");
@@ -182,6 +183,89 @@ namespace Game
                     end();
                 }
             }
+        }
+
+        /// <summary>The stream all along: does it hang in the air, how does it look, what does its mirror cost.</summary>
+        private IEnumerator Waters()
+        {
+            yield return Stand(new Vector3(24f, 0f, 800f), Quaternion.Euler(0f, -60f, 0f));
+            Brook brook = FindFirstObjectByType<Brook>();
+            if (brook == null) { Check(false, "there is a stream"); yield break; }
+            Vector3[] runs = brook.Runs;
+            int hangs = 0, uphill = 0;
+            for (int i = 1; i + 1 < runs.Length; i++)
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, runs[i + 1] - runs[i - 1]).normalized;
+                if (runs[i].y > runs[i - 1].y + .001f) uphill++;
+                foreach (float s in new[] { -1f, 1f }) // somewhere between the water and the end of its mesh the land is higher than it
+                {
+                    bool bank = false;
+                    for (float off = 2f; off < 8f && !bank; off += .25f) bank = TollGate.Earth(runs[i] + side * (s * off)).y > runs[i].y + .05f;
+                    if (!bank && hangs++ < 6) _log.AppendLine($"       no bank at {runs[i]}, side {s}");
+                }
+            }
+            Check(hangs == 0, $"it lies between banks everywhere, {hangs} places without");
+            Check(uphill == 0, $"it runs downhill, from {runs[0].y:0.0} to {runs[runs.Length - 1].y:0.0} m");
+            for (int k = 0; k < 9; k++)
+            {
+                int i = Mathf.RoundToInt(Mathf.Lerp(12f, runs.Length - 14f, k / 8f));
+                Vector3 way = runs[i + 6] - runs[i], side = Vector3.Cross(Vector3.up, way).normalized;
+                yield return Stand(runs[i] + side * (k % 2 == 0 ? 5f : -5f), Quaternion.LookRotation(k % 3 == 0 ? way - side * 3f * (k % 2 == 0 ? 1f : -1f) : k % 3 == 1 ? -way - side * 3f * (k % 2 == 0 ? 1f : -1f) : side * (k % 2 == 0 ? -1f : 1f)));
+                Check(brook.Mirrors, $"it mirrors at {runs[i].x:0}, {runs[i].z:0}");
+                Shoot($"water_{k}");
+                yield return null;
+            }
+            yield return Stand(new Vector3(28f, 0f, 803f), Quaternion.LookRotation(new Vector3(-14f, 0f, 0f)));
+            Shoot("water_bridge");
+            yield return null;
+            foreach ((string name, Vector3 at, Vector3 to) in new[] { ("hunter_yard", new Vector3(71f, 0f, 1070.5f), new Vector3(82f, 0f, 1073f)) })
+            {
+                yield return Stand(at, Quaternion.LookRotation(to - at));
+                foreach (GameObject thing in new[] { "HunterHut", "SkinFrame" }.Select(n => GameObject.Find(n)).Where(o => o != null))
+                {
+                    Transform t = thing.transform;
+                    bool hut = thing.name == "HunterHut";
+                    Look(name + "_" + thing.name, t.TransformPoint(hut ? new Vector3(-.5f, 1.7f, 5.5f) : new Vector3(.6f, 1.6f, 3.2f)), t.TransformPoint(hut ? new Vector3(-1f, 1.2f, 1.8f) : new Vector3(0f, 1f, -.2f)));
+                    if (hut) { Look(name + "_bed", t.TransformPoint(0f, 1.7f, 1.2f), t.TransformPoint(-1.9f, .45f, -.5f)); Look(name + "_bench", t.TransformPoint(.6f, 1.6f, .6f), t.TransformPoint(2.4f, .8f, .6f)); }
+                }
+                yield return Stand(new Vector3(28f, 0f, 803f), Quaternion.LookRotation(new Vector3(-14f, 0f, 0f)));
+            }
+            QualitySettings.vSyncCount = 0;
+            var timing = new FrameTiming[1];
+            foreach (bool off in new[] { false, true, false, true })
+            {
+                Brook.Off = off;
+                yield return new WaitForSecondsRealtime(1f);
+                float sum = 0f, gpu = 0f, began = Time.realtimeSinceStartup;
+                int n = 0, timed = 0;
+                while (Time.realtimeSinceStartup - began < 2f)
+                {
+                    yield return null;
+                    (sum, n) = (sum + Time.unscaledDeltaTime * 1000f, n + 1);
+                    FrameTimingManager.CaptureFrameTimings();
+                    if (FrameTimingManager.GetLatestTimings(1, timing) > 0 && timing[0].gpuFrameTime > 0) (gpu, timed) = (gpu + (float)timing[0].gpuFrameTime, timed + 1);
+                }
+                _log.AppendLine($"       {(off ? "without" : "with")} the mirror {sum / n:0.0} ms, gpu {gpu / Mathf.Max(1, timed):0.0}");
+            }
+            Brook.Off = false;
+        }
+
+        private void Look(string name, Vector3 eye, Vector3 at)
+        {
+            var view = new GameObject("Look").AddComponent<Camera>();
+            view.CopyFrom(Camera.main);
+            view.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at - eye));
+            view.fieldOfView = 60f;
+            var target = new RenderTexture(1280, 720, 24);
+            view.targetTexture = target;
+            view.Render();
+            RenderTexture.active = target;
+            var picture = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0f, 0f, 1280f, 720f), 0, 0);
+            File.WriteAllBytes(Path.Combine(_folder, name + ".png"), picture.EncodeToPNG());
+            RenderTexture.active = null;
+            DestroyImmediate(view.gameObject);
+            target.Release();
         }
 
         private IEnumerator Photograph()
